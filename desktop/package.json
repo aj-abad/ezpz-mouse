@@ -1,0 +1,35 @@
+{
+  "name": "ezpz-desktop",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "node --test tests/macroEditing.test.ts",
+    "dev": "nuxt dev --host 127.0.0.1 --port 3000",
+    "generate": "nuxt generate",
+    "mac-icon": "node scripts/build-mac-icon.mjs",
+    "icons": "node scripts/build-icons.mjs",
+    "shell": "node scripts/shell.mjs",
+    "ui": "node scripts/ui.mjs",
+    "postinstall": "nuxt prepare",
+    "typecheck": "nuxt typecheck"
+  },
+  "dependencies": {
+    "@fontsource-variable/schibsted-grotesk": "^5.3.0",
+    "@phosphor-icons/vue": "^2.2.1",
+    "motion-v": "^2.8.0",
+    "nuxt": "^4.6.3",
+    "reka-ui": "^2.11.0",
+    "tailwindcss": "^4.3.3",
+    "vue": "^3.5.44",
+    "vue-router": "^5.4.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.3",
+    "@types/node": "^26.6.6",
+    "typescript": "^5.9.3",
+    "vue-tsc": "^3.3.13"
+  }
+}
