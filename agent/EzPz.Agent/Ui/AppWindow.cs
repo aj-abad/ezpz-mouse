@@ -53,6 +53,7 @@ public sealed class AppWindow(AgentService service, IWindowShell shell) : IAppUi
             .SetSize(Width, Height)
             .SetResizable(false)
             .Center()
+            .SetUseOsDefaultLocation(false)
             .SetDevToolsEnabled(Environment.GetEnvironmentVariable("EZPZ_UI_URL") is not null)
             .SetLogVerbosity(0)
             .RegisterCustomSchemeHandler(shell.Scheme, Serve)

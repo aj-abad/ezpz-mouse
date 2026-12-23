@@ -31,6 +31,11 @@ public sealed partial class WindowsInput : IInputInjector
     private const uint MapVkToVscEx = 4;
 
     private static readonly Dictionary<string, ushort> VirtualKeys = BuildVirtualKeys();
+    private static readonly HashSet<ushort> ExtendedKeys =
+    [
+        0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28, 0x2C, 0x2D, 0x2E, 0x5B, 0x5C, 0x5D, 0x6F, 0xA3, 0xA5,
+    ];
+
     private static readonly Dictionary<uint, string> Codes = VirtualKeys.ToDictionary(pair => (uint)pair.Value, pair => pair.Key);
 
     [StructLayout(LayoutKind.Sequential)]
@@ -124,7 +129,8 @@ public sealed partial class WindowsInput : IInputInjector
         if (scan != 0)
         {
             keyboard.ScanCode = (ushort)(scan & 0xFF);
-            keyboard.Flags |= KeyEventScanCode | ((scan & 0xFF00) is 0xE000 or 0xE100 ? KeyEventExtendedKey : 0);
+            // MapVirtualKey can return the bare numpad scan code for these (Delete as 0x53), which types as the numpad key.
+            keyboard.Flags |= KeyEventScanCode | ((scan & 0xFF00) is 0xE000 or 0xE100 || ExtendedKeys.Contains(virtualKey) ? KeyEventExtendedKey : 0);
         }
         else
         {
