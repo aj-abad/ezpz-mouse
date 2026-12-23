@@ -17,6 +17,17 @@
     <ProjectReference Include="../EzPz.Platform.MacOS/EzPz.Platform.MacOS.csproj" />
     <Compile Include="../Shared/Platforms.cs" Link="Platforms.cs" />
   </ItemGroup>
+  <!-- `-p:Portable=true` folds the page and the webview's native libraries into the executable. -->
+  <PropertyGroup Condition="'$(Portable)' == 'true'">
+    <PortableUi>$(MSBuildThisFileDirectory)../../desktop/.output/public/</PortableUi>
+    <PortableNative>$(NuGetPackageRoot)photino.native/4.0.22/runtimes/win-x64/native/</PortableNative>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(Portable)' == 'true'">
+    <!-- Match URL paths even when MSBuild uses Windows separators for nested assets. -->
+    <EmbeddedResource Include="$(PortableUi)**" LogicalName="ui/$([System.String]::Copy('%(RecursiveDir)').Replace('\', '/'))%(Filename)%(Extension)" />
+    <EmbeddedResource Include="$(PortableNative)Photino.Native.dll" LogicalName="native/Photino.Native.dll" />
+    <EmbeddedResource Include="$(PortableNative)WebView2Loader.dll" LogicalName="native/WebView2Loader.dll" />
+  </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Photino.NET" Version="4.0.16" />
   </ItemGroup>

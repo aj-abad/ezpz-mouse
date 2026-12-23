@@ -11,6 +11,7 @@
     "generate": "nuxt generate",
     "mac-icon": "node scripts/build-mac-icon.mjs",
     "icons": "node scripts/build-icons.mjs",
+    "package": "node scripts/package.mjs",
     "shell": "node scripts/shell.mjs",
     "ui": "node scripts/ui.mjs",
     "postinstall": "nuxt prepare",

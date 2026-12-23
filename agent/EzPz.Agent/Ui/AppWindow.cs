@@ -30,8 +30,11 @@ public sealed class AppWindow(AgentService service, IWindowShell shell) : IAppUi
     private static extern ref bool MessageLoopStarted(PhotinoWindow? window);
 
     /// <summary>Whether the webview library and the page are here, as they are beside a packaged agent.</summary>
-    public static bool Available(IWindowShell shell) =>
-        NativeLibrary.TryLoad("Photino.Native", typeof(PhotinoWindow).Assembly, null, out _) && StartUrl(shell) is not null;
+    public static bool Available(IWindowShell shell)
+    {
+        EmbeddedSite.LoadNatives();
+        return NativeLibrary.TryLoad("Photino.Native", typeof(PhotinoWindow).Assembly, null, out _) && StartUrl(shell) is not null;
+    }
 
     /// <summary>Opens the window, or brings it forward. Any thread.</summary>
     public void Show() => shell.Post(() =>
@@ -198,13 +201,13 @@ public sealed class AppWindow(AgentService service, IWindowShell shell) : IAppUi
     });
 
     /// <summary>
-    /// The dev server in <c>EZPZ_UI_URL</c>, or the generated site: <c>EZPZ_UI_DIR</c>, or <c>ui</c> beside the agent.
+    /// The dev server, a generated site on disk, or the site embedded in the portable agent.
     /// </summary>
     private static Uri? StartUrl(IWindowShell shell)
     {
         if (Environment.GetEnvironmentVariable("EZPZ_UI_URL") is { Length: > 0 } url)
             return new Uri(url);
-        return File.Exists(Path.Combine(SiteRoot, "index.html")) ? shell.SiteUrl : null;
+        return File.Exists(Path.Combine(SiteRoot, "index.html")) || EmbeddedSite.HasPage ? shell.SiteUrl : null;
     }
 
     private static string SiteRoot { get; } = Path.GetFullPath(
@@ -220,13 +223,27 @@ public sealed class AppWindow(AgentService service, IWindowShell shell) : IAppUi
             contentType = "";
             return null;
         }
+        var onDisk = File.Exists(Path.Combine(SiteRoot, "index.html"));
+        Stream? Open(string name)
+        {
+            if (!onDisk)
+                return EmbeddedSite.OpenPage(name);
+            var file = Path.GetFullPath(Path.Combine(SiteRoot, name));
+            return file.StartsWith(SiteRoot + Path.DirectorySeparatorChar, StringComparison.Ordinal) && File.Exists(file)
+                ? File.OpenRead(file)
+                : null;
+        }
+
         var path = Uri.UnescapeDataString(uri.AbsolutePath).TrimStart('/');
-        var file = Path.GetFullPath(Path.Combine(SiteRoot, path));
+        var stream = Open(path);
         // A route the page handles itself, such as the root, gets the page.
-        if (!file.StartsWith(SiteRoot + Path.DirectorySeparatorChar, StringComparison.Ordinal) || !File.Exists(file))
-            file = Path.GetExtension(path) is "" ? Path.Combine(SiteRoot, "index.html") : "";
-        contentType = ContentType(file);
-        return file is "" || !File.Exists(file) ? null : File.OpenRead(file);
+        if (stream is null && Path.GetExtension(path) is "")
+        {
+            path = "index.html";
+            stream = Open(path);
+        }
+        contentType = stream is null ? "" : ContentType(path);
+        return stream;
     }
 
     private static string ContentType(string file) => Path.GetExtension(file).ToLowerInvariant() switch
