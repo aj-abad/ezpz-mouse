@@ -25,7 +25,8 @@ public sealed partial class WindowsLoginItem : ILoginItem
         RemoveRunKey(name);
         var current = Schtasks("/Query", "/TN", name, "/XML", "ONE");
         if (current.ExitCode == 0 && CommandPattern().Match(current.Output) is { Success: true } command
-            && string.Equals(System.Net.WebUtility.HtmlDecode(command.Groups[1].Value).Trim('"'), executable, StringComparison.OrdinalIgnoreCase))
+            && string.Equals(System.Net.WebUtility.HtmlDecode(command.Groups[1].Value).Trim('"'), executable, StringComparison.OrdinalIgnoreCase)
+            && BackgroundArgumentsPattern().IsMatch(current.Output))
             return;
 
         var definition = Path.Combine(Path.GetTempPath(), $"ezpz-task-{Environment.ProcessId}.xml");
@@ -91,6 +92,7 @@ public sealed partial class WindowsLoginItem : ILoginItem
               <Actions Context="Author">
                 <Exec>
                   <Command>"{SecurityElement.Escape(executable)}"</Command>
+                  <Arguments>--background</Arguments>
                 </Exec>
               </Actions>
             </Task>
@@ -122,4 +124,7 @@ public sealed partial class WindowsLoginItem : ILoginItem
 
     [GeneratedRegex(@"<Command>([^<]+)</Command>")]
     private static partial Regex CommandPattern();
+
+    [GeneratedRegex(@"<Arguments>\s*--background\s*</Arguments>")]
+    private static partial Regex BackgroundArgumentsPattern();
 }

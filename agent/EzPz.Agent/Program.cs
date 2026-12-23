@@ -11,8 +11,10 @@ if (args is ["--ui", .. var uiArgs])
     return await DriveUiAsync(uiArgs);
 if (args is ["--haptic", .. var hapticArgs])
     return await PlayHapticAsync(hapticArgs);
-// `--window` opens the agent's own window, where it has one, and asks a running agent for it.
-var openWindow = args.Contains("--window");
+// The packaged configurator opens the window on a double-click. The background agent and its workers
+// still start without a window unless explicitly asked to open one.
+var openWindow = args.Contains("--window") || (args.Length == 0 &&
+    string.Equals(Path.GetFileNameWithoutExtension(Environment.ProcessPath), "ezpz-configurator", StringComparison.OrdinalIgnoreCase));
 if (!args.Contains("--worker"))
     return await SuperviseAsync(openWindow);
 

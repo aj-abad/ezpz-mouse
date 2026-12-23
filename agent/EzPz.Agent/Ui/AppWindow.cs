@@ -207,7 +207,7 @@ public sealed class AppWindow(AgentService service, IWindowShell shell) : IAppUi
     {
         if (Environment.GetEnvironmentVariable("EZPZ_UI_URL") is { Length: > 0 } url)
             return new Uri(url);
-        return File.Exists(Path.Combine(SiteRoot, "index.html")) || EmbeddedSite.HasPage ? shell.SiteUrl : null;
+        return EmbeddedSite.HasPage || File.Exists(Path.Combine(SiteRoot, "index.html")) ? shell.SiteUrl : null;
     }
 
     private static string SiteRoot { get; } = Path.GetFullPath(
@@ -223,7 +223,10 @@ public sealed class AppWindow(AgentService service, IWindowShell shell) : IAppUi
             contentType = "";
             return null;
         }
-        var onDisk = File.Exists(Path.Combine(SiteRoot, "index.html"));
+        // A portable copy carries the matching configurator. Only a deliberate UI directory override
+        // (or a non-portable build) should use files on disk.
+        var onDisk = (!EmbeddedSite.HasPage || Environment.GetEnvironmentVariable("EZPZ_UI_DIR") is { Length: > 0 })
+            && File.Exists(Path.Combine(SiteRoot, "index.html"));
         Stream? Open(string name)
         {
             if (!onDisk)

@@ -1,5 +1,5 @@
-// Builds the portable Windows agent: one ezpz-agent.exe with the page and the webview's native libraries inside.
-// Output: artifacts/portable/ezpz-agent.exe
+// Builds the portable Windows agent and configurator. Each executable includes the page and native webview libraries.
+// Output: artifacts/portable/ezpz-agent.exe and ezpz-configurator.exe
 import { execFileSync, execSync } from "node:child_process";
 import { copyFileSync, mkdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -24,6 +24,8 @@ execFileSync(
 
 // Keep debug symbols and duplicate native libraries in the build directory.
 mkdirSync(out, { recursive: true });
-const executable = join(out, "ezpz-agent.exe");
-copyFileSync(join(publish, "ezpz-agent.exe"), executable);
-console.log(`Portable build: ${executable}`);
+for (const name of ["ezpz-agent.exe", "ezpz-configurator.exe"]) {
+  const executable = join(out, name);
+  copyFileSync(join(publish, "ezpz-agent.exe"), executable);
+  console.log(`Portable build: ${executable}`);
+}
