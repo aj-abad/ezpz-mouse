@@ -27,11 +27,11 @@ export const GROUPS: { id: GroupId; label: string }[] = [
 export interface Control {
   id: ControlId;
   group: GroupId;
-  /** Where the control sits on `MouseDrawing` (296 × 454), in its units. */
+  /** Position in the viewBox of MouseDrawing. */
   spot: Point;
 }
 
-const DRAWING = { width: 296, height: 454 };
+const DRAWING = { width: 390, height: 270 };
 
 export const STAGE = { width: 1060, height: 540 };
 export const LIST = { x: 720, width: 340, padding: 6, header: 30, row: 44 };
@@ -44,9 +44,9 @@ export interface Frame {
   edge: number;
 }
 
-export const OVERVIEW: Frame = { image: { x: 240, y: 86, scale: 0.94 }, edge: LIST.x };
+export const OVERVIEW: Frame = { image: { x: 66, y: 80, scale: 1.45 }, edge: LIST.x };
 /** With a control open, the drawing steps back to make room for its settings. */
-export const FOCUS: Frame = { image: { x: 173, y: 113, scale: 0.82 }, edge: INSPECTOR.x };
+export const FOCUS: Frame = { image: { x: 30, y: 89, scale: 1.32 }, edge: INSPECTOR.x };
 
 const mix = (from: number, to: number, t: number) => from + (to - from) * t;
 export const mixFrames = (from: Frame, to: Frame, t: number): Frame => ({
@@ -65,16 +65,16 @@ const STEEP = 1 / Math.tan((75 * Math.PI) / 180);
 /** In list order, top to bottom, grouped as `GROUPS`. */
 export const CONTROLS: Control[] = [
   // The wheel carries two dots: turning it, and clicking it.
-  { id: "wheel", group: "scrolling", spot: { x: 184, y: 118 } },
-  { id: "thumbwheel", group: "scrolling", spot: { x: 80, y: 215 } },
-  { id: "middle", group: "buttons", spot: { x: 184, y: 85 } },
-  { id: "smartshift", group: "buttons", spot: { x: 184, y: 202 } },
-  { id: "back", group: "buttons", spot: { x: 80, y: 325 } },
-  { id: "forward", group: "buttons", spot: { x: 80, y: 295 } },
-  { id: "gesture", group: "buttons", spot: { x: 80, y: 265 } },
-  { id: "haptic", group: "buttons", spot: { x: 43.5, y: 258 } },
-  // The sensor is underneath, so its spot sits on the ring that marks it on the palm rest.
-  { id: "sensor", group: "pointer", spot: { x: 186, y: 333 } },
+  { id: "wheel", group: "scrolling", spot: { x: 111, y: 112 } },
+  { id: "thumbwheel", group: "scrolling", spot: { x: 254, y: 79.5 } },
+  { id: "middle", group: "buttons", spot: { x: 84, y: 141 } },
+  { id: "smartshift", group: "buttons", spot: { x: 174, y: 53.5 } },
+  { id: "back", group: "buttons", spot: { x: 292, y: 83.5 } },
+  { id: "forward", group: "buttons", spot: { x: 261.5, y: 115.5 } },
+  { id: "gesture", group: "buttons", spot: { x: 229, y: 149.5 } },
+  { id: "haptic", group: "buttons", spot: { x: 312, y: 146 } },
+  // The underside sensor is represented on the palm rest.
+  { id: "sensor", group: "pointer", spot: { x: 223, y: 44 } },
 ];
 
 /** Where each group's heading and each control's row sit in the list, for the controls this mouse has. */
