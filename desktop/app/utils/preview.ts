@@ -314,7 +314,17 @@ export function previewState(): AgentState {
         { button: "forward", mode: "action", action: { type: "profile", profile: "work" } },
       ],
     }),
-    profile(GAME_PROFILE_ID, "Game", "game-controller"),
+    profile(GAME_PROFILE_ID, "Game", "game-controller", {
+      bindings: [
+        { button: "gesture", mode: "action", action: { type: "hold", keys: ["NumpadMultiply"] } },
+        {
+          button: "smartshift",
+          mode: "action",
+          action: { type: "hold", keys: ["NumpadSubtract"] },
+        },
+        { button: "haptic", mode: "action", action: { type: "hold", keys: ["NumpadAdd"] } },
+      ],
+    }),
   ];
   return withMacroUses({
     connected: true,

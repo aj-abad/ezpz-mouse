@@ -24,7 +24,18 @@ public sealed record Profile(
 
     /// <summary>The built-in profile fullscreen programs run. There's always one, on or off.</summary>
     public const string GameId = "game";
-    public static readonly Profile Game = new(GameId, "Game", [], Icon: "game-controller");
+
+    /// <summary>
+    /// The buttons with no mouse button of their own hold keys instead, so a game can bind them. Systems define only
+    /// five mouse buttons and some games refuse F13 to F24; these numpad keys don't depend on Num Lock.
+    /// </summary>
+    public static readonly Profile Game = new(GameId, "Game",
+        [
+            ButtonBinding.Hold("gesture", "NumpadMultiply"),
+            ButtonBinding.Hold("smartshift", "NumpadSubtract"),
+            ButtonBinding.Hold("haptic", "NumpadAdd"),
+        ],
+        Icon: "game-controller");
 
     [JsonIgnore]
     public bool IsGame => Id == GameId;
@@ -102,17 +113,20 @@ public sealed record HostShortcut(int Host, IReadOnlyList<string> Keys);
 /// for the platform's own keys.
 /// </param>
 /// <param name="Game">When the game profile runs; null until it's first set, which leaves it off.</param>
+/// <param name="GameSeeded">
+/// Whether the game profile has had its default bindings, so clearing them lasts. False in settings from before it had any.
+/// </param>
 public sealed record AgentSettings(
     IReadOnlyList<ButtonBinding>? Bindings = null, bool StartAtLogin = true, IReadOnlyList<LegacyMapping>? Mappings = null,
     IReadOnlyList<Profile>? Profiles = null, string? ActiveProfile = null, int MultiClickMs = ClickCounter.DefaultWindowMs,
     IReadOnlyList<GesturePreset>? GesturePresets = null, IReadOnlyList<Macro>? Macros = null, bool? ScrollInverted = null,
     IReadOnlyList<HostShortcut>? HostShortcuts = null, IReadOnlyList<RoseMenu>? RoseMenus = null,
-    NavigationKeys? NavigationKeys = null, GameSettings? Game = null)
+    NavigationKeys? NavigationKeys = null, GameSettings? Game = null, bool GameSeeded = false)
 {
     public const int MinMultiClickMs = 150;
     public const int MaxMultiClickMs = 600;
 
-    public static readonly AgentSettings Empty = new();
+    public static readonly AgentSettings Empty = new(GameSeeded: true);
 
     /// <summary>Every profile, with the game profile last whether or not it's been saved yet.</summary>
     [JsonIgnore]
@@ -225,6 +239,17 @@ public sealed record AgentSettings(
         return PresetLibrary.Migrated(
             this with { Bindings = null, Mappings = null, Profiles = profiles, ActiveProfile = ActiveProfile ?? profiles[0].Id });
     }
+
+    /// <summary>Gives a game profile saved without bindings the default ones, once.</summary>
+    public AgentSettings WithGameSeeded()
+    {
+        if (GameSeeded)
+            return this;
+        var seeded = this with { GameSeeded = true };
+        return Profiles?.Any(p => p.IsGame && p.AllBindings.Count == 0) == true
+            ? seeded.WithProfile(Profile.GameId, p => p with { Bindings = Profile.Game.Bindings })
+            : seeded;
+    }
 }
 
 public sealed record LegacyMapping(string Button, string Key);
@@ -265,7 +290,7 @@ public sealed class SettingsStore
                 return AgentSettings.Empty;
             var settings = JsonSerializer.Deserialize(System.IO.File.ReadAllText(SettingsPath), AgentJson.Default.AgentSettings)
                 ?? AgentSettings.Empty;
-            var migrated = settings.Migrated();
+            var migrated = settings.Migrated().WithGameSeeded();
             if (!ReferenceEquals(migrated, settings))
                 Save(migrated);
             return migrated;
