@@ -27,7 +27,7 @@
 
 <script setup lang="ts">
 import { useAgent } from "~/composables/useAgent";
-import { IconCircleHalf, IconKeyboard, IconPath, IconStack } from "~/utils/icons";
+import { IconAsterisk, IconKeyboard, IconPath, IconStack } from "~/utils/icons";
 const { state, device, pipeConnected } = useAgent();
 const ready = computed(() => pipeConnected.value && !!device.value);
 
@@ -48,7 +48,7 @@ const links = computed(() => [
   {
     href: "/radial-menus",
     label: "Radial menus",
-    icon: IconCircleHalf,
+    icon: IconAsterisk,
     count: state.value?.roseMenus.length ?? 0,
   },
   {

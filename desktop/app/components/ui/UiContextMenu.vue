@@ -13,6 +13,7 @@
         class="z-50 min-w-48 origin-(--reka-context-menu-content-transform-origin) rounded-xl bg-field p-1 shadow-lg ring-1 ring-line data-[state=closed]:animate-menu-out data-[state=open]:animate-menu-in"
         @close-auto-focus.prevent>
         <UiScrollArea
+          overlay
           class="max-h-[calc(var(--reka-context-menu-content-available-height,100dvh)-0.5rem)]"
           :viewport-attrs="{ tabindex: -1 }">
           <template v-for="(entry, i) in items" :key="i">

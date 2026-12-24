@@ -24,6 +24,7 @@
             :aria-label="`${label}: search actions`"
             class="h-10 shrink-0 border-b border-line bg-transparent px-3 text-sm outline-none! placeholder:text-ink-3" />
           <UiScrollArea
+            overlay
             class="max-h-[calc(min(22rem,var(--reka-popover-content-available-height))-2.5rem)]"
             :viewport-attrs="{ tabindex: -1 }">
             <ListboxContent class="p-1">

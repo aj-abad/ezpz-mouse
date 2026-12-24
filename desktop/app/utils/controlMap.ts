@@ -1,12 +1,3 @@
-/**
- * The main screen is drawn at a fixed design size and scaled to fit the window, so the line from the
- * mouse to the list can be laid out by hand. Only one line shows at a time, for the control under the
- * pointer or open; it runs from a spot on the drawing at 75° to its row's height, then straight right to its row.
- *
- * Where the drawing and the list sit is a `Frame`. Opening a control moves from `OVERVIEW` to `FOCUS`, and
- * everything placed against the drawing is worked out from the frame, so it can be blended between the two.
- */
-
 import type { AgentState, ThumbWheelSettings } from "~/composables/useAgent";
 
 export type ControlId =
@@ -40,36 +31,10 @@ export interface Control {
   spot: Point;
 }
 
-const DRAWING = { width: 390, height: 270 };
+/** The viewBox of MouseDrawing. */
+export const DRAWING = { width: 390, height: 270 };
 
-export const STAGE = { width: 1060, height: 540 };
-export const LIST = { x: 720, width: 340, padding: 6, header: 30, row: 44 };
-/** A control's settings, wider than the list so editors like the gesture pad have room. */
-export const INSPECTOR = { x: 590, width: 470 };
-
-export interface Frame {
-  image: { x: number; y: number; scale: number };
-  /** Where lines end: the left edge of the list, or of the settings. */
-  edge: number;
-}
-
-export const OVERVIEW: Frame = { image: { x: 66, y: 80, scale: 1.45 }, edge: LIST.x };
-/** With a control open, the drawing steps back to make room for its settings. */
-export const FOCUS: Frame = { image: { x: 30, y: 89, scale: 1.32 }, edge: INSPECTOR.x };
-
-const mix = (from: number, to: number, t: number) => from + (to - from) * t;
-export const mixFrames = (from: Frame, to: Frame, t: number): Frame => ({
-  image: {
-    x: mix(from.image.x, to.image.x, t),
-    y: mix(from.image.y, to.image.y, t),
-    scale: mix(from.image.scale, to.image.scale, t),
-  },
-  edge: mix(from.edge, to.edge, t),
-});
-
-/** Lines stop short of their row, so the round cap doesn't poke into the card. */
-const LINE_GAP = 4;
-const STEEP = 1 / Math.tan((75 * Math.PI) / 180);
+export const LIST = { padding: 6, header: 30, row: 44 };
 
 /** In list order, top to bottom, grouped as `GROUPS`. */
 export const CONTROLS: Control[] = [
@@ -102,48 +67,6 @@ export function layoutList(present: readonly Control[]) {
     });
   }
   return { headers, rows, height: y + LIST.padding };
-}
-
-export const imageSize = ({ image }: Frame) => ({
-  width: DRAWING.width * image.scale,
-  height: DRAWING.height * image.scale,
-});
-
-export const dotAt = (control: Control, { image }: Frame): Point => ({
-  x: image.x + control.spot.x * image.scale,
-  y: image.y + control.spot.y * image.scale,
-});
-
-/** Where the line meets the list: the left edge of the row, level with its middle. */
-export const rowAnchor = (top: number, frame: Frame): Point => ({
-  x: frame.edge - LINE_GAP,
-  y: top + LIST.row / 2,
-});
-
-export function route(control: Control, top: number, frame: Frame): Point[] {
-  const dot = dotAt(control, frame);
-  const end = rowAnchor(top, frame);
-  return [dot, { x: dot.x + Math.abs(dot.y - end.y) * STEEP, y: end.y }, end];
-}
-
-const ELBOW_RADIUS = 8;
-
-/** The route as an SVG path, with its elbow rounded off. */
-export function routePath(control: Control, top: number, frame: Frame) {
-  const [from, elbow, to] = route(control, top, frame) as [Point, Point, Point];
-  const into = Math.hypot(elbow.x - from.x, elbow.y - from.y);
-  const out = Math.hypot(to.x - elbow.x, to.y - elbow.y);
-  const radius = Math.min(ELBOW_RADIUS, into / 2, out / 2);
-  if (radius < 0.5) return `M${from.x},${from.y} L${to.x},${to.y}`;
-  const before = {
-    x: elbow.x - ((elbow.x - from.x) / into) * radius,
-    y: elbow.y - ((elbow.y - from.y) / into) * radius,
-  };
-  const after = {
-    x: elbow.x + ((to.x - elbow.x) / out) * radius,
-    y: elbow.y + ((to.y - elbow.y) / out) * radius,
-  };
-  return `M${from.x},${from.y} L${before.x},${before.y} Q${elbow.x},${elbow.y} ${after.x},${after.y} L${to.x},${to.y}`;
 }
 
 export const isDefaultThumbWheel = (wheel: ThumbWheelSettings | undefined) =>

@@ -51,6 +51,7 @@ import type { CSSProperties, HTMLAttributes } from "vue";
 const {
   orientation = "vertical",
   selectViewport = false,
+  overlay = false,
   viewportAttrs = {},
   contentClass,
   contentStyle,
@@ -58,6 +59,8 @@ const {
   orientation?: "vertical" | "horizontal" | "both";
   /** Compose the two primitives on one viewport so Select keeps keyboard scrolling and focus management. */
   selectViewport?: boolean;
+  /** Draws the scrollbar over the content instead of keeping a gutter for it, for content with its own room at the edge. */
+  overlay?: boolean;
   viewportAttrs?: HTMLAttributes;
   contentClass?: string;
   contentStyle?: CSSProperties;
@@ -65,8 +68,8 @@ const {
 const root = useTemplateRef<InstanceType<typeof ScrollAreaRoot>>("root");
 const viewport = computed(() => root.value?.viewport);
 const viewportClass = computed(() => ({
-  "pr-2": orientation !== "horizontal",
-  "pb-2": orientation !== "vertical",
+  "pr-2": !overlay && orientation !== "horizontal",
+  "pb-2": !overlay && orientation !== "vertical",
 }));
 
 // Expose the actual scroll element to timeline zooming, keyboard navigation and list drag auto-scrolling.

@@ -1,42 +1,27 @@
 <template>
   <div class="flex flex-col gap-2">
-    <ul v-if="programs.length" class="flex flex-wrap gap-1.5" :aria-label="label">
-      <li
-        v-for="program in programs"
-        :key="program"
-        class="flex h-7 items-center gap-1 rounded-full bg-fill pr-1 pl-2.5 text-xs font-medium">
-        {{ program }}
-        <button
-          type="button"
-          :aria-label="`Remove ${program}`"
-          class="grid size-5 place-items-center rounded-full text-ink-3 hover:bg-fill-strong hover:text-ink"
-          @click="
-            emit(
-              'change',
-              programs.filter((p) => p !== program),
-            )
-          ">
-          <IconX class="size-3" />
-        </button>
-      </li>
-    </ul>
-    <form class="flex gap-1.5" @submit.prevent="addTyped">
+    <form
+      class="h-8 flex gap-1.5 ring-1 ring-inset ring-line rounded-lg focus-within:ring-ink"
+      @submit.prevent="addTyped">
       <input
         v-model="typed"
         aria-label="Program file name"
         :placeholder="isMac ? 'adobe photoshop 2026' : 'photoshop.exe'"
-        class="h-8 min-w-0 flex-1 rounded-lg bg-field px-3 text-xs ring-1 ring-line ring-inset outline-none! placeholder:text-ink-3 focus:ring-ink" />
-      <UiButton size="sm" type="submit" :disabled="!typed.trim()">Add</UiButton>
+        class="h-full min-w-0 flex-1 rounded-lg px-3 text-xs outline-none! placeholder:text-ink-3" />
+      <div class="m-1">
+        <UiButton size="sm" type="submit" :disabled="!typed.trim()" class="h-full">Add</UiButton>
+      </div>
     </form>
     <button
       type="button"
       class="flex h-8 items-center gap-1.5 self-start rounded-lg px-1 text-xs font-medium text-ink-2 hover:text-ink"
       :aria-expanded="browsing"
       @click="toggleBrowse">
-      <IconCaretRight class="size-3.5 transition-transform" :class="browsing && 'rotate-90'" />
       Pick from open programs
+      <IconCaretRight class="size-3.5 transition-transform" :class="browsing && 'rotate-90'" />
     </button>
     <UiScrollArea
+      overlay
       v-if="browsing"
       class="h-40 rounded-lg ring-1 ring-line ring-inset"
       content-class="p-1">
@@ -61,6 +46,26 @@
         }}</span>
       </button>
     </UiScrollArea>
+    <ul v-if="programs.length" class="flex flex-wrap gap-1.5" :aria-label="label">
+      <li
+        v-for="program in programs"
+        :key="program"
+        class="flex h-7 items-center gap-1 rounded-full bg-fill pr-1 pl-2.5 text-xs font-medium">
+        {{ program }}
+        <button
+          type="button"
+          :aria-label="`Remove ${program}`"
+          class="grid size-5 place-items-center rounded-full text-ink-3 hover:bg-fill-strong hover:text-ink"
+          @click="
+            emit(
+              'change',
+              programs.filter((p) => p !== program),
+            )
+          ">
+          <IconX class="size-3" />
+        </button>
+      </li>
+    </ul>
   </div>
 </template>
 

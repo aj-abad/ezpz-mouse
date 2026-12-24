@@ -27,6 +27,7 @@ import CarFilled from "@material-design-icons/svg/filled/directions_car.svg?raw"
 import HardDrivesFilled from "@material-design-icons/svg/filled/dns.svg?raw";
 import PenNibFilled from "@material-design-icons/svg/filled/draw.svg?raw";
 import PencilSimpleFilled from "@material-design-icons/svg/filled/edit.svg?raw";
+import AsteriskFilled from "@material-design-icons/svg/filled/emergency.svg?raw";
 import TrophyFilled from "@material-design-icons/svg/filled/emoji_events.svg?raw";
 import CompassFilled from "@material-design-icons/svg/filled/explore.svg?raw";
 import PuzzlePieceFilled from "@material-design-icons/svg/filled/extension.svg?raw";
@@ -154,6 +155,7 @@ import DotsSixVertical from "@material-design-icons/svg/outlined/drag_indicator.
 import PenNib from "@material-design-icons/svg/outlined/draw.svg?raw";
 import PencilSimple from "@material-design-icons/svg/outlined/edit.svg?raw";
 import NotePencil from "@material-design-icons/svg/outlined/edit_note.svg?raw";
+import Asterisk from "@material-design-icons/svg/outlined/emergency.svg?raw";
 import Trophy from "@material-design-icons/svg/outlined/emoji_events.svg?raw";
 import WarningCircle from "@material-design-icons/svg/outlined/error.svg?raw";
 import CaretDown from "@material-design-icons/svg/outlined/expand_more.svg?raw";
@@ -301,6 +303,7 @@ export const IconArrowLeft = icon(ArrowLeft);
 export const IconArrowRight = icon(ArrowRight);
 export const IconArrowUp = icon(ArrowUp);
 export const IconArrowsLeftRight = icon(ArrowsLeftRight);
+export const IconAsterisk = icon(Asterisk, AsteriskFilled);
 export const IconAtom = icon(Atom, AtomFilled);
 export const IconBank = icon(Bank, BankFilled);
 export const IconBarbell = icon(Barbell, BarbellFilled);

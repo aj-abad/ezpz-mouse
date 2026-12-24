@@ -5,20 +5,17 @@
     <div class="w-50">
       <ProfilesList />
     </div>
-    <div class="grow relative px-6 flex items-center">
+    <div class="grow relative min-w-0 px-6 flex items-center justify-center">
       <ControlMap
         :items="items"
         :selected="selectedId"
-        :active="hoveredId ?? selectedId"
-        :frame="frame"
+        :hovered="hoveredId"
         :pulse="pulse"
         :menu="(id) => menuFor(items.find((item) => item.control.id === id)!)"
         @select="open"
         @hover="(id) => (hoveredId = id)" />
     </div>
 
-    <!-- Opening a control pushes the list off to the left and brings its settings in from the right, while the
-         drawing steps back to make room; going back reverses it. Both overlap while they cross, so neither waits. -->
     <div class="w-64 bg-green-500 ml-auto">
       <UiSegmented
         :model-value="layer"
@@ -176,7 +173,7 @@
 
 <script setup lang="ts">
 import { useTimeoutFn } from "@vueuse/core";
-import { animate, AnimatePresence, motion, useReducedMotion } from "motion-v";
+import { AnimatePresence, motion } from "motion-v";
 
 import type { ButtonBinding, ButtonState } from "~/composables/useAgent";
 import { useAgent } from "~/composables/useAgent";
@@ -189,17 +186,7 @@ import { rememberUndo } from "~/composables/useUndo";
 import { describeAction, MOUSE_BUTTONS, NOTHING } from "~/utils/actions";
 import { describeBinding } from "~/utils/bindings";
 import type { ControlId } from "~/utils/controlMap";
-import {
-  CONTROLS,
-  FOCUS,
-  INSPECTOR,
-  isDefaultThumbWheel,
-  layoutList,
-  LIST,
-  mixFrames,
-  OVERVIEW,
-  STAGE,
-} from "~/utils/controlMap";
+import { CONTROLS, isDefaultThumbWheel, layoutList, LIST } from "~/utils/controlMap";
 import {
   IconArrowCounterClockwise,
   IconArrowLeft,
@@ -208,7 +195,7 @@ import {
   IconWarning,
 } from "~/utils/icons";
 import type { MenuEntry } from "~/utils/menu";
-import { BASE, EXIT, FAST, PULSE } from "~/utils/motion";
+import { EXIT, FAST, PULSE } from "~/utils/motion";
 
 definePageMeta({
   title: "Profiles",
@@ -332,23 +319,8 @@ const selected = computed(
   () => items.value.find((item) => item.control.id === selectedId.value) ?? null,
 );
 
-// How far the stage has moved from the overview to a control's settings, from 0 to 1. The drawing, its dots
-// and the line are all placed from the frame this gives, so they move together on the same spring.
-const focus = ref(selectedId.value ? 1 : 0);
-const frame = computed(() => mixFrames(OVERVIEW, FOCUS, focus.value));
-const reduceMotion = useReducedMotion();
-let focusing: ReturnType<typeof animate> | undefined;
-watch(
-  () => !!selected.value,
-  (open) => {
-    focusing?.stop();
-    focusing = animate(focus.value, open ? 1 : 0, {
-      ...(reduceMotion.value ? { duration: 0 } : BASE),
-      onUpdate: (value) => (focus.value = value),
-    });
-  },
-);
-onBeforeUnmount(() => focusing?.stop());
+// A clicked row is removed without a pointerleave, which would leave its popover open.
+watch(selectedId, () => (hoveredId.value = null));
 
 // Each says what the control is; what it does by default is said by its settings.
 const DESCRIPTIONS: Partial<Record<ControlId, string>> = {
