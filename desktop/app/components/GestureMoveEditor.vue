@@ -2,7 +2,7 @@
   <section aria-label="Selected movement" class="flex min-w-0 flex-col gap-4">
     <div class="flex h-22 shrink-0 items-center gap-3 rounded-xl bg-fill/50 px-4" aria-label="Movement guide">
       <span class="grid size-12 shrink-0 place-items-center rounded-full bg-panel ring-1 ring-line">
-        <component :is="ARROWS[direction]" class="size-6 text-accent" weight="bold" aria-hidden="true" />
+        <component :is="ARROWS[direction]" class="size-6 text-accent" aria-hidden="true" />
       </span>
       <div class="min-w-0 flex-1">
         <h3 class="text-sm font-semibold">Move {{ direction }}</h3>
@@ -27,18 +27,18 @@
       </UiScrollArea>
     </div>
     <p class="text-xs leading-relaxed text-ink-3">
-      For more than four actions on one button, use a rose menu: its folders can nest as deep as you like.
+      For more than four actions on one button, use a radial menu: its folders can nest as deep as you like.
     </p>
   </section>
 </template>
 
 <script setup lang="ts">
-import { PhArrowDown, PhArrowLeft, PhArrowRight, PhArrowUp } from "@phosphor-icons/vue";
+import { IconArrowDown, IconArrowLeft, IconArrowRight, IconArrowUp } from "~/utils/icons";
 import type { ButtonAction, Direction, GesturePreset } from "~/composables/useAgent";
 
 const { preset, direction } = defineProps<{ preset: GesturePreset; direction: Direction }>();
 const emit = defineEmits<{ change: [direction: Direction, action: ButtonAction] }>();
-const ARROWS = { up: PhArrowUp, down: PhArrowDown, left: PhArrowLeft, right: PhArrowRight };
+const ARROWS = { up: IconArrowUp, down: IconArrowDown, left: IconArrowLeft, right: IconArrowRight };
 const actionField = useTemplateRef("actionField");
 defineExpose({ focusAction: () => actionField.value?.querySelector("button")?.focus() });
 

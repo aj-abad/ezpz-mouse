@@ -13,7 +13,7 @@ const string Usage = """
                                                direction repeats, --trace saves them as JSON lines
       mx haptic <waveform>                     Play a haptic waveform, such as Completed or Knock
       mx hold <button>=<key> ... [--seconds N] Hold keyboard keys while mouse buttons are held
-      mx rose [count] [--layer]                Show the rose overlay with a ghost circling it, without the mouse
+      mx rose [count] [--layer]                Show the radial menu overlay with a ghost circling it, without the mouse
       mx icon <program> <file.png>             Save a program's icon, as profiles show it, such as chrome.exe
 
     Buttons: middle, back, forward, gesture, smartshift, haptic
@@ -61,7 +61,7 @@ catch (Exception error) when (error is InvalidOperationException or NotSupported
 static async Task<int> Rose(EzPz.Platform.IPlatform platform, string[] args)
 {
     if (platform.RoseOverlay is not { } overlay)
-        return Fail("This platform has no rose overlay yet.");
+        return Fail("This platform has no radial menu overlay yet.");
     int count = args.Where(a => a != "--layer").Select(int.Parse).FirstOrDefault(8);
     bool layer = args.Contains("--layer");
     const string Circle = "M128,24a104,104,0,1,0,104,104A104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Z";

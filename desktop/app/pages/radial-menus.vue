@@ -1,9 +1,9 @@
 <template>
   <div class="flex h-full min-w-0 gap-3">
-    <section aria-label="Rose menus" class="flex w-44 shrink-0 flex-col rounded-2xl bg-panel p-2">
+    <section aria-label="Radial menus" class="flex w-44 shrink-0 flex-col rounded-2xl bg-panel p-2">
       <div class="flex items-center justify-between px-2 py-2">
         <h2 class="text-xs font-semibold text-ink-2">Menus</h2>
-        <span class="text-[11px] text-ink-3">{{ cards.length }}</span>
+        <span class="text-xxs text-ink-3">{{ cards.length }}</span>
       </div>
       <UiScrollArea class="min-h-0 flex-1">
         <button
@@ -12,9 +12,16 @@
           type="button"
           :aria-current="card.menu.id === menu?.id ? 'true' : undefined"
           class="mb-1 flex w-full items-start gap-2 rounded-xl px-2 py-2.5 text-left"
-          :class="card.menu.id === menu?.id ? 'bg-field ring-1 ring-line ring-inset' : 'hover:bg-fill/60'"
+          :class="
+            card.menu.id === menu?.id ? 'bg-field ring-1 ring-line ring-inset' : 'hover:bg-fill/60'
+          "
           @click="openId = card.menu.id">
-          <svg width="28" height="28" viewBox="-14 -14 28 28" class="mt-0.5 shrink-0" aria-hidden="true">
+          <svg
+            width="28"
+            height="28"
+            viewBox="-14 -14 28 28"
+            class="mt-0.5 shrink-0"
+            aria-hidden="true">
             <circle r="13" class="fill-canvas stroke-line" />
             <line
               v-for="i in card.menu.items.length"
@@ -26,18 +33,21 @@
           </svg>
           <span class="flex min-w-0 flex-1 flex-col gap-0.5">
             <span class="truncate text-[13px] font-medium">{{ card.menu.name }}</span>
-            <span class="text-[11px] text-ink-3">{{ card.tag }}{{ card.used ? ` · ${card.used}` : "" }}</span>
+            <span class="text-xxs text-ink-3"
+              >{{ card.tag }}{{ card.used ? ` · ${card.used}` : "" }}</span
+            >
           </span>
         </button>
         <p v-if="!cards.length" class="px-2 py-3 text-xs leading-relaxed text-ink-3">
-          No rose menus yet. A rose shows its options around the pointer while a button is held.
+          No radial menus yet. A radial menu shows its options around the pointer while a button is
+          held.
         </p>
       </UiScrollArea>
       <button
         type="button"
         class="mt-2 flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-dashed border-fill-strong text-xs font-medium text-ink-2 hover:bg-fill"
         @click="createNew">
-        <PhPlus class="size-3.5" /> New rose menu
+        <IconPlus class="size-3.5" /> New radial menu
       </button>
     </section>
 
@@ -49,19 +59,26 @@
         <div class="min-w-0 flex-1">
           <input
             :value="menu.name"
-            aria-label="Rose menu name"
+            aria-label="Radial menu name"
             maxlength="60"
             class="-ml-1.5 w-full rounded-md bg-transparent px-1.5 text-base font-semibold outline-none hover:ring-1 hover:ring-line focus:ring-1 focus:ring-accent"
             @change="rename" />
-          <p class="mt-0.5 truncate text-[11px] text-ink-3">
+          <p class="mt-0.5 truncate text-xxs text-ink-3">
             {{ countsText }} · {{ uses.length }} {{ uses.length === 1 ? "use" : "uses" }} ·
             {{ unfinished ? "Unfinished changes" : "Changes save automatically" }}
           </p>
         </div>
-        <UiButton variant="ghost" size="sm" class="px-2.5! text-xs!" :disabled="!!unfinished" @click="duplicate">
+        <UiButton
+          variant="ghost"
+          size="sm"
+          class="px-2.5! text-xs!"
+          :disabled="!!unfinished"
+          @click="duplicate">
           Duplicate
         </UiButton>
-        <UiButton variant="ghost" size="sm" class="px-2.5! text-xs!" @click="askDelete">Delete</UiButton>
+        <UiButton variant="ghost" size="sm" class="px-2.5! text-xs!" @click="askDelete"
+          >Delete</UiButton
+        >
       </header>
 
       <div class="rose-workspace min-h-0 flex-1 overflow-hidden">
@@ -71,14 +88,26 @@
         <UiScrollArea class="border-l border-line" content-class="flex flex-col gap-3 px-5 py-4">
           <h3 class="text-xs font-medium text-ink-2">How it works</h3>
           <ul class="flex list-disc flex-col gap-1.5 pl-4 text-xs leading-relaxed text-ink-3">
-            <li>Hold the button: the rose opens around the pointer, which stays still while a ghost cursor moves.</li>
-            <li>Move toward an option and let go to run it. Letting go in the middle runs nothing.</li>
-            <li>Push on to the rim of a folder to open it. Folders can hold folders, as deep as you like.</li>
+            <li>
+              Hold the button: the menu opens around the pointer, which stays still while a ghost
+              cursor moves.
+            </li>
+            <li>
+              Move toward an option and let go to run it. Letting go in the middle runs nothing.
+            </li>
+            <li>
+              Push on to the rim of a folder to open it. Folders can hold folders, as deep as you
+              like.
+            </li>
             <li>In a folder, rest in the middle for a moment to go back.</li>
           </ul>
           <details class="border-t border-line pt-3" open>
             <summary class="cursor-pointer text-xs font-medium text-ink-2">
-              {{ uses.length ? `Shown by ${uses.length} ${uses.length === 1 ? "button" : "buttons"}` : "How to use this menu" }}
+              {{
+                uses.length
+                  ? `Shown by ${uses.length} ${uses.length === 1 ? "button" : "buttons"}`
+                  : "How to use this menu"
+              }}
             </summary>
             <ul v-if="uses.length" class="mt-2 flex flex-col gap-1 text-xs text-ink-3">
               <li v-for="use in uses" :key="use">{{ use }}</li>
@@ -87,10 +116,13 @@
               {{
                 uses.length
                   ? "Editing this shared menu updates every button listed above."
-                  : "In Profiles, select a button and choose this menu under Rose menu while held."
+                  : "In Profiles, select a button and choose this menu under Radial menu while held."
               }}
             </p>
-            <button type="button" class="mt-2 text-xs font-medium text-ink hover:underline" @click="goTo('profiles')">
+            <button
+              type="button"
+              class="mt-2 text-xs font-medium text-ink hover:underline"
+              @click="goTo('profiles')">
               Go to Profiles →
             </button>
           </details>
@@ -115,7 +147,11 @@
             ><DialogTitle class="text-base font-semibold">Delete “{{ menu.name }}”?</DialogTitle
             ><DialogDescription class="mt-2 text-sm leading-relaxed text-ink-3"
               >{{ uses.join(" and ") }}
-              {{ uses.length === 1 ? "keeps its quick press and loses its rose" : "keep their quick press and lose their rose" }}.</DialogDescription
+              {{
+                uses.length === 1
+                  ? "keeps its quick press and loses its radial menu"
+                  : "keep their quick press and lose their radial menu"
+              }}.</DialogDescription
             >
             <div class="mt-5 flex justify-end gap-2">
               <UiButton variant="secondary" size="sm" @click="confirming = false">Cancel</UiButton
@@ -129,16 +165,24 @@
       v-else
       class="flex min-w-0 flex-1 flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-line bg-panel/60 p-8 text-center">
       <p class="max-w-80 text-sm leading-relaxed text-ink-3">
-        A rose menu puts up to eight actions around the pointer while you hold a button, and folders inside it hold more.
+        A radial menu puts up to eight actions around the pointer while you hold a button, and
+        folders inside it hold more.
       </p>
-      <UiButton size="sm" @click="createNew">New rose menu</UiButton>
+      <UiButton size="sm" @click="createNew">New radial menu</UiButton>
     </section>
   </div>
 </template>
 
 <script setup lang="ts">
-import { PhPlus } from "@phosphor-icons/vue";
-import { DialogContent, DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from "reka-ui";
+import { IconPlus } from "~/utils/icons";
+import {
+  DialogContent,
+  DialogDescription,
+  DialogOverlay,
+  DialogPortal,
+  DialogRoot,
+  DialogTitle,
+} from "reka-ui";
 import type { RoseItem, RoseMenu } from "~/composables/useAgent";
 
 const { openRose: openId, goTo } = usePage();
@@ -149,7 +193,11 @@ const uses = computed(() => (menu.value ? roses.usedBy(menu.value.id) : []));
 const cards = computed(() =>
   roses.menus.value.map((m) => {
     const count = roses.usedBy(m.id).length;
-    return { menu: m, tag: `${m.items.length} options`, used: count ? `${count} ${count === 1 ? "use" : "uses"}` : "" };
+    return {
+      menu: m,
+      tag: `${m.items.length} options`,
+      used: count ? `${count} ${count === 1 ? "use" : "uses"}` : "",
+    };
   }),
 );
 
@@ -183,8 +231,10 @@ watch(
 );
 
 const countsText = computed(() => {
-  const folders = (items: RoseItem[]): number => items.reduce((n, i) => n + (i.items ? 1 + folders(i.items) : 0), 0);
-  const options = (items: RoseItem[]): number => items.reduce((n, i) => n + (i.items ? options(i.items) : 1), 0);
+  const folders = (items: RoseItem[]): number =>
+    items.reduce((n, i) => n + (i.items ? 1 + folders(i.items) : 0), 0);
+  const options = (items: RoseItem[]): number =>
+    items.reduce((n, i) => n + (i.items ? options(i.items) : 1), 0);
   const d = draft.value!;
   const f = folders(d.items);
   return `${options(d.items)} options${f ? ` · ${f} ${f === 1 ? "folder" : "folders"}` : ""}`;

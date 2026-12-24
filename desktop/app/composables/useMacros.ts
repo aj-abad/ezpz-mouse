@@ -25,7 +25,7 @@ export function useMacros() {
 
   /**
    * "Back button · Default" for each button or thumb wheel running it, then "Window tiling gesture" for each gesture
-   * preset and "Quick tools rose" for each rose menu.
+   * preset and "Quick tools rose" for each radial menu.
    */
   function usedBy(id: string) {
     const profileName = (pid: string) => state.value?.profiles.find((p) => p.id === pid)?.name ?? pid;
@@ -35,7 +35,7 @@ export function useMacros() {
         use.preset
           ? `${presets.find(use.preset)?.name ?? "A gesture preset"} gesture`
           : use.rose
-            ? `${state.value?.roseMenus.find((m) => m.id === use.rose)?.name ?? "A rose menu"} rose`
+            ? `${state.value?.roseMenus.find((m) => m.id === use.rose)?.name ?? "A radial menu"}`
             : `${use.button === "thumbwheel" ? "Thumb wheel" : presets.buttonLabel(use.button ?? "")} · ${profileName(use.profile ?? "")}${use.layer ? " (second layer)" : ""}`,
       );
   }

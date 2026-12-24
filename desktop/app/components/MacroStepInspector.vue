@@ -1,6 +1,7 @@
 <template>
   <section class="flex min-h-0 flex-col border-l border-line" aria-label="Step inspector">
-    <h3 class="flex h-9 shrink-0 items-center border-b border-line px-3 text-xs font-medium text-ink-2">
+    <h3
+      class="flex h-9 shrink-0 items-center border-b border-line px-3 text-xs font-medium text-ink-2">
       {{ selected.length === 1 ? `Step ${index + 1} · ${LABELS[step!.type]}` : "Inspector" }}
     </h3>
     <UiScrollArea
@@ -8,16 +9,14 @@
       class="min-h-0 flex-1"
       content-class="p-3"
       :class="disabled && 'pointer-events-none opacity-50'"
-      :inert="disabled || undefined"
-    >
+      :inert="disabled || undefined">
       <template v-if="step && selected.length === 1">
         <label class="mb-2 block text-xs text-ink-2">{{ LABELS[step.type] }}</label>
         <ShortcutCapture
           v-if="step.type === 'keys'"
           :model-value="step.keys"
           :label="`Step ${index + 1} keys`"
-          @update:model-value="(keys) => emit('update', index, { ...step!, keys })"
-        />
+          @update:model-value="(keys) => emit('update', index, { ...step!, keys })" />
         <textarea
           v-else-if="step.type === 'text'"
           :value="step.text ?? ''"
@@ -27,9 +26,9 @@
           class="h-24 w-full resize-none rounded-lg border border-line bg-field p-2 text-xs outline-none focus:border-accent"
           placeholder="Text to type"
           @change="
-            (event) => emit('update', index, { ...step!, text: (event.target as HTMLTextAreaElement).value })
-          "
-        />
+            (event) =>
+              emit('update', index, { ...step!, text: (event.target as HTMLTextAreaElement).value })
+          " />
         <template v-else-if="step.type === 'wait'">
           <label class="flex items-center gap-2 text-xs text-ink-3">
             <input
@@ -46,8 +45,7 @@
                     ...step!,
                     ms: Math.round(Number((event.target as HTMLInputElement).value)),
                   })
-              "
-            />
+              " />
             ms
           </label>
           <div class="mt-2 flex gap-1">
@@ -55,9 +53,8 @@
               v-for="ms in [50, 100, 250]"
               :key="ms"
               type="button"
-              class="rounded border border-line px-2 py-1 text-[11px] text-ink-2 hover:bg-fill"
-              @click="emit('update', index, { ...step!, ms })"
-            >
+              class="rounded border border-line px-2 py-1 text-xxs text-ink-2 hover:bg-fill"
+              @click="emit('update', index, { ...step!, ms })">
               {{ ms }} ms
             </button>
           </div>
@@ -67,15 +64,14 @@
           :model-value="step.mouse ?? 'middle'"
           :options="MOUSE"
           label="Mouse button"
-          @update:model-value="(mouse) => emit('update', index, { ...step!, mouse })"
-        />
-        <p class="mt-3 text-[11px] leading-relaxed text-ink-3">{{ HELP[step.type] }}</p>
+          @update:model-value="(mouse) => emit('update', index, { ...step!, mouse })" />
+        <p class="mt-3 text-xxs leading-relaxed text-ink-3">{{ HELP[step.type] }}</p>
       </template>
       <template v-else-if="selected.length > 1">
         <p class="text-xs font-medium">{{ selected.length }} steps selected</p>
         <p class="mt-2 text-xs leading-relaxed text-ink-3">
-          Move, duplicate, cut or delete these steps together. Ctrl/⌘-click toggles a step; Shift-click
-          selects a range.
+          Move, duplicate, cut or delete these steps together. Ctrl/⌘-click toggles a step;
+          Shift-click selects a range.
         </p>
         <div class="mt-3 flex flex-wrap gap-1.5">
           <button
@@ -83,8 +79,7 @@
             :key="factor"
             type="button"
             class="rounded border border-line px-2 py-1.5 text-xs hover:bg-fill"
-            @click="emit('scale', factor)"
-          >
+            @click="emit('scale', factor)">
             {{ factor }}× delays
           </button>
         </div>
@@ -119,5 +114,8 @@ const MOUSE = [
   { value: "forward", label: "Forward click" },
 ];
 const fields = useTemplateRef<{ viewport?: HTMLElement }>("fields");
-defineExpose({ focus: () => fields.value?.viewport?.querySelector<HTMLElement>("input, textarea, button")?.focus() });
+defineExpose({
+  focus: () =>
+    fields.value?.viewport?.querySelector<HTMLElement>("input, textarea, button")?.focus(),
+});
 </script>

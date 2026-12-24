@@ -52,7 +52,7 @@ internal sealed unsafe partial class WindowsRoseOverlay : IRoseOverlay
             {
                 if (view is null)
                     return;
-                _thread = new Thread(Run) { IsBackground = true, Name = "Rose overlay" };
+                _thread = new Thread(Run) { IsBackground = true, Name = "Radial menu overlay" };
                 _thread.Start();
                 return;
             }

@@ -32,11 +32,11 @@ export interface AgentState {
   /** Which buttons follow which preset, in every profile; `layer` for the second layer. */
   presetUses: { preset: string; profile: string; button: string; layer?: boolean }[];
   macros: Macro[];
-  /** Where each macro runs: a button or the thumb wheel in a profile, a gesture preset, or a rose menu. */
+  /** Where each macro runs: a button or the thumb wheel in a profile, a gesture preset, or a radial menu. */
   macroUses: MacroUse[];
-  /** The library's rose menus, which buttons show by ID. */
+  /** The library's radial menus, which buttons show by ID. */
   roseMenus: RoseMenu[];
-  /** Which buttons show which rose menu, in every profile; `layer` for the second layer. */
+  /** Which buttons show which radial menu, in every profile; `layer` for the second layer. */
   roseUses: { menu: string; profile: string; button: string; layer?: boolean }[];
   /** The profile other profiles' buttons can follow with an `inherit` binding. */
   baseProfile: string;
@@ -102,7 +102,7 @@ export interface MacroUse {
   profile?: string | null;
   button?: string | null;
   preset?: string | null;
-  /** A rose menu with an option that runs it. */
+  /** A radial menu with an option that runs it. */
   rose?: string | null;
   /** In the profile's second layer. */
   layer?: boolean;
@@ -225,7 +225,7 @@ export interface RoseItem {
   action: ButtonAction;
   /** What the rose shows; the agent names the action when there's none. */
   label?: string | null;
-  /** A Phosphor icon name, from `ROSE_ICONS`. */
+  /** A stored icon name, from `ROSE_ICONS`. */
   icon?: string | null;
   /** The icon's SVG path data on a 256-unit square, which the agent's overlay draws. */
   iconPath?: string | null;
@@ -262,7 +262,7 @@ export interface ButtonBinding {
   tripleClick?: ButtonAction | null;
   /** For `gesture`: the preset it follows. */
   preset?: string | null;
-  /** For `rose`: the rose menu it shows. */
+  /** For `rose`: the radial menu it shows. */
   menu?: string | null;
   /** For `rose`, from before the library: its options carried whole, which the agent moves into the library. */
   rose?: { items: RoseItem[] } | null;
@@ -365,7 +365,7 @@ const OPTIMISTIC = new Set([
 ]);
 
 /**
- * Each preset, rose menu, macro, and layer of each profile is its own setting, so changes to two in a row don't stand in for
+ * Each preset, radial menu, macro, and layer of each profile is its own setting, so changes to two in a row don't stand in for
  * each other.
  */
 function settingKey(method: string, params: Record<string, unknown>) {

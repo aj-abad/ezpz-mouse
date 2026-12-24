@@ -7,7 +7,7 @@
         ref="trigger"
         class="group flex h-8 items-center gap-1.5 rounded-lg px-2 transition-colors hover:bg-fill data-[state=open]:bg-fill">
         {{ device.name }}
-        <PhCaretDown
+        <IconCaretDown
           class="size-4 text-ink-3 transition-transform group-data-[state=open]:rotate-180" />
       </PopoverTrigger>
     </UiContextMenu>
@@ -55,7 +55,7 @@
 </template>
 
 <script setup lang="ts">
-import { PhCaretDown, PhCopy, PhInfo, PhPower } from "@phosphor-icons/vue";
+import { IconCaretDown, IconCopy, IconInfo, IconPower } from "~/utils/icons";
 import { PopoverAnchor, PopoverRoot, PopoverTrigger } from "reka-ui";
 import type { DeviceState } from "~/composables/useAgent";
 import type { MenuEntry } from "~/utils/menu";
@@ -68,21 +68,21 @@ const trigger = useTemplateRef("trigger");
 const menu = computed<MenuEntry[]>(() => {
   const startAtLogin = state.value?.startAtLogin ?? true;
   return [
-    { label: "Mouse details", icon: PhInfo, select: () => (open.value = true) },
+    { label: "Mouse details", icon: IconInfo, select: () => (open.value = true) },
     {
       label: "Copy firmware version",
-      icon: PhCopy,
+      icon: IconCopy,
       select: () => copyText(device.firmware, "firmware version"),
     },
     {
       label: "Copy product ID",
-      icon: PhCopy,
+      icon: IconCopy,
       select: () => copyText(device.productId, "product ID"),
     },
     "separator",
     {
       label: "Start at sign-in",
-      icon: PhPower,
+      icon: IconPower,
       checked: startAtLogin,
       select: () =>
         attempt("setStartAtLogin", { enabled: !startAtLogin }, "Couldn't change start at sign-in"),

@@ -66,7 +66,7 @@
             :aria-label="`Remove ${program}`"
             class="grid size-5 place-items-center rounded-full text-ink-3 hover:bg-fill-strong hover:text-ink"
             @click="setPrograms(programs.filter((p) => p !== program))">
-            <PhX class="size-3" />
+            <IconX class="size-3" />
           </button>
         </li>
       </ul>
@@ -88,7 +88,7 @@
           class="flex h-8 items-center gap-1.5 self-start rounded-lg px-1 text-xs font-medium text-ink-2 hover:text-ink"
           :aria-expanded="browsing"
           @click="toggleBrowse">
-          <PhCaretRight class="size-3.5 transition-transform" :class="browsing && 'rotate-90'" />
+          <IconCaretRight class="size-3.5 transition-transform" :class="browsing && 'rotate-90'" />
           Pick from open programs
         </button>
         <UiScrollArea v-if="browsing" class="h-40 rounded-lg ring-1 ring-line ring-inset" content-class="p-1">
@@ -113,7 +113,7 @@
 </template>
 
 <script setup lang="ts">
-import { PhCaretRight, PhX } from "@phosphor-icons/vue";
+import { IconCaretRight, IconX } from "~/utils/icons";
 import type { ProfileSummary, ProgramInfo } from "~/composables/useAgent";
 
 const { profile } = defineProps<{ profile: ProfileSummary }>();

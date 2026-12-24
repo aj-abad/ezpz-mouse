@@ -29,9 +29,9 @@ public static class Protocol
 /// <param name="GesturePresets">Every preset: the built-in ones, as edited if they have been, then the user's own.</param>
 /// <param name="BuiltInPresets">The built-in presets as they come, so a client can tell an edited one and reset it.</param>
 /// <param name="PresetUses">Which buttons follow which preset, in every profile.</param>
-/// <param name="MacroUses">Which buttons, thumb wheels, gesture presets and rose menus run which macro.</param>
-/// <param name="RoseMenus">The library's rose menus, which buttons show by ID.</param>
-/// <param name="RoseUses">Which buttons show which rose menu, in every profile.</param>
+/// <param name="MacroUses">Which buttons, thumb wheels, gesture presets and radial menus run which macro.</param>
+/// <param name="RoseMenus">The library's radial menus, which buttons show by ID.</param>
+/// <param name="RoseUses">Which buttons show which radial menu, in every profile.</param>
 /// <param name="BaseProfile">The profile whose buttons others can follow with an <c>inherit</c> binding.</param>
 /// <param name="SelectedProfile">The profile chosen by hand or a <c>profile</c> action; it never follows programs.</param>
 /// <param name="LayerActive">Whether the running profile's second layer is on.</param>
@@ -61,7 +61,7 @@ public sealed record RoseUse(string Menu, string Profile, string Button, bool La
 
 /// <summary>
 /// Where a macro runs: a button or the thumb wheel in a profile, a direction of a gesture preset, or an option of a
-/// rose menu.
+/// radial menu.
 /// </summary>
 /// <param name="Layer">Whether it's in the profile's second layer rather than its main one.</param>
 public sealed record MacroUse(

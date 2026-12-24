@@ -8,7 +8,7 @@ namespace EzPz.Agent;
 /// A named set of button bindings and thumb wheel settings, with a second layer over them. One runs at a time: the
 /// profile bound to the program in front, or else the one chosen last among those bound to no program.
 /// </summary>
-/// <param name="Icon">A Phosphor icon name the app draws for the profile, or null for its initial.</param>
+/// <param name="Icon">A stored icon name the app draws for the profile, or null for its initial.</param>
 /// <param name="Layer">The second layer, which runs over the main one while a button holds or toggles it on.</param>
 /// <param name="Programs">
 /// Program IDs, such as "chrome.exe", that run this profile while they're in front. A profile with programs is
@@ -70,7 +70,7 @@ public sealed record HostShortcut(int Host, IReadOnlyList<string> Keys);
 /// </param>
 /// <param name="Macros">The saved macros, which <c>macro</c> actions run by ID. They belong to no profile.</param>
 /// <param name="HostShortcuts">Keys for the Easy-Switch channels. They belong to no profile.</param>
-/// <param name="RoseMenus">The rose menus buttons show by ID. They belong to no profile.</param>
+/// <param name="RoseMenus">The radial menus buttons show by ID. They belong to no profile.</param>
 /// <param name="NavigationKeys">
 /// What the back and forward buttons send in programs that ignore them, where the platform has such programs; null
 /// for the platform's own keys.

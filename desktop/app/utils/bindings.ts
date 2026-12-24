@@ -10,7 +10,7 @@ export function describeBinding(binding: ButtonBinding): string {
     return `Same as ${state?.profiles.find((p) => p.id === state.baseProfile)?.name ?? "Default"}`;
   if (binding.mode === "rose") {
     const menu = state?.roseMenus.find((m) => m.id === binding.menu);
-    return menu ? `Rose · ${menu.name}` : "Rose · deleted menu";
+    return menu ? `Radial · ${menu.name}` : "Radial · deleted menu";
   }
   const double = hasAction(binding.doubleClick) ? binding.doubleClick : null;
   const triple = hasAction(binding.tripleClick) ? binding.tripleClick : null;

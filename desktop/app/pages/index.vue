@@ -1,8 +1,5 @@
 <template>
-  <GesturePresets v-if="page === 'gestures'" />
-  <RoseMenusPage v-else-if="page === 'roses'" />
-  <MacrosPage v-else-if="page === 'macros'" />
-  <FitStage v-else-if="device" :width="STAGE.width" :height="STAGE.height">
+  <FitStage v-if="device" :width="STAGE.width" :height="STAGE.height">
     <!-- The layer being edited. The drawing starts lower than this, so it sits in the space above it. -->
     <div class="absolute top-0 left-0 z-10 flex w-76 flex-col gap-2">
       <UiSegmented
@@ -98,11 +95,11 @@
                   <span
                     class="ml-auto flex min-w-0 items-center gap-1.5 text-[13px]"
                     :class="item.customized ? 'text-ink-2' : 'text-ink-3'">
-                    <PhWarning v-if="item.shared" class="size-3.5 shrink-0 text-warn" />
+                    <IconWarning v-if="item.shared" class="size-3.5 shrink-0 text-warn" />
                     <span v-if="item.shared" class="sr-only">Also used by another app:</span>
                     <span class="truncate">{{ item.summary }}</span>
                   </span>
-                  <PhCaretRight
+                  <IconCaretRight
                     class="size-4 shrink-0 text-ink-3 transition-transform"
                     :class="hoveredId === item.control.id && 'translate-x-0.5 text-ink'" />
                 </button>
@@ -130,7 +127,7 @@
               type="button"
               class="-ml-1 mb-2 inline-flex items-center gap-1.5 rounded-full px-1 text-sm text-ink-3 hover:text-ink"
               @click="selectedId = null">
-              <PhArrowLeft class="size-4" />
+              <IconArrowLeft class="size-4" />
               All controls
             </button>
             <h2 class="text-lg font-semibold">{{ selected.label }}</h2>
@@ -138,7 +135,7 @@
             <p
               v-if="selected.shared"
               class="mt-3 flex gap-2 rounded-lg bg-warn-fill px-3 py-2 text-[13px] text-warn">
-              <PhWarning class="mt-px size-4 shrink-0" />
+              <IconWarning class="mt-px size-4 shrink-0" />
               {{ state?.optionsPlusRunning ? "Logi Options+" : "Another app" }} also responds to
               this control. Set it here so a press does one thing.
             </p>
@@ -199,12 +196,12 @@
 
 <script setup lang="ts">
 import {
-  PhArrowCounterClockwise,
-  PhArrowLeft,
-  PhCaretRight,
-  PhSlidersHorizontal,
-  PhWarning,
-} from "@phosphor-icons/vue";
+  IconArrowCounterClockwise,
+  IconArrowLeft,
+  IconCaretRight,
+  IconSlidersHorizontal,
+  IconWarning,
+} from "~/utils/icons";
 import { animate, AnimatePresence, motion, useReducedMotion } from "motion-v";
 import type { ButtonBinding, ButtonState } from "~/composables/useAgent";
 import type { LayerId } from "~/composables/useProfileView";
@@ -237,15 +234,8 @@ const layerHint = computed(() => {
     : "A button holds or toggles the second layer.";
 });
 
-// The page follows the chosen profile when a button or another window changes it.
-watch(
-  () => state.value?.selectedProfile,
-  (now, before) => now && before && now !== before && view.view(now),
-);
-
-const selectedId = ref<ControlId | null>(null);
 const hoveredId = ref<ControlId | null>(null);
-const { page, goTo } = usePage();
+const { openControl: selectedId, goTo } = usePage();
 
 const LABELS: Partial<Record<ControlId, string>> = BUTTON_LABELS;
 const roses = useRoseMenus();
@@ -338,7 +328,7 @@ const selected = computed(
 
 // How far the stage has moved from the overview to a control's settings, from 0 to 1. The drawing, its dots
 // and the line are all placed from the frame this gives, so they move together on the same spring.
-const focus = ref(0);
+const focus = ref(selectedId.value ? 1 : 0);
 const frame = computed(() => mixFrames(OVERVIEW, FOCUS, focus.value));
 const reduceMotion = useReducedMotion();
 let focusing: ReturnType<typeof animate> | undefined;
@@ -411,33 +401,18 @@ function describe(button: ButtonState) {
   return MOUSE_BUTTONS[button.id] ?? "Default";
 }
 
-const isMac = navigator.userAgent.includes("Mac");
-
 // Escape closes the panel, unless it's closing a menu or popover first; those are still in the page when it arrives.
-// Ctrl+Z puts back the last change, except in a field, where it undoes typing.
 function onKey(event: KeyboardEvent) {
-  if (event.defaultPrevented) return;
-  if (page.value === "macros") return;
-  if (event.key === "Escape" && selectedId.value && page.value === "profiles") {
-    if (!document.querySelector("[data-dismissable-layer]")) selectedId.value = null;
-    return;
-  }
-  const command = isMac ? event.metaKey : event.ctrlKey;
-  if (!command || event.altKey || !["KeyZ", "KeyY"].includes(event.code)) return;
-  if ((event.target as HTMLElement | null)?.closest("input, textarea, [contenteditable]")) return;
-  event.preventDefault();
-  void (event.shiftKey || event.code === "KeyY" ? redoLast() : undoLast());
+  if (event.defaultPrevented || event.key !== "Escape" || !selectedId.value) return;
+  if (!document.querySelector("[data-dismissable-layer]")) selectedId.value = null;
 }
-
-// Ctrl+Z puts back changes to the profile shown, on this mouse; changes to another one would be out of sight.
-watch([() => view.profile.value?.id, () => device.value?.productId], forgetUndo);
 onMounted(() => window.addEventListener("keydown", onKey));
 onBeforeUnmount(() => window.removeEventListener("keydown", onKey));
 
 // The mouse's own back button closes the panel, and forward opens the last one closed again.
-let closed: ControlId | null = null;
+const closed = useState<ControlId | null>("closedControl", () => null);
 watch(selectedId, (now, before) => {
-  if (!now && before) closed = before;
+  if (!now && before) closed.value = before;
 });
 const MOUSE_BACK = 3;
 const MOUSE_FORWARD = 4;
@@ -447,7 +422,7 @@ function onMouseButton(event: MouseEvent) {
   event.preventDefault();
   if (event.type !== "mouseup") return;
   if (event.button === MOUSE_BACK) selectedId.value = null;
-  else if (!selectedId.value && closed) selectedId.value = closed;
+  else if (!selectedId.value && closed.value) selectedId.value = closed.value;
 }
 onMounted(() => {
   window.addEventListener("mousedown", onMouseButton);
@@ -548,17 +523,17 @@ function menuFor(item: Item): MenuEntry[] {
       ? []
       : [
           open
-            ? { label: "All controls", icon: PhArrowLeft, select: () => (selectedId.value = null) }
+            ? { label: "All controls", icon: IconArrowLeft, select: () => (selectedId.value = null) }
             : {
                 label: "Open settings",
-                icon: PhSlidersHorizontal,
+                icon: IconSlidersHorizontal,
                 select: () => (selectedId.value = item.control.id),
               },
           "separator" as const,
         ]),
     {
       label: "Reset to default",
-      icon: PhArrowCounterClockwise,
+      icon: IconArrowCounterClockwise,
       disabled: !item.customized,
       select: () => reset(item),
     },

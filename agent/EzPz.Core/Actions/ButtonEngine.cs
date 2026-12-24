@@ -247,7 +247,7 @@ public sealed class ButtonEngine : IAsyncDisposable
             if (binding.IsGesture && binding.Gesture is null)
                 throw new ArgumentException($"{binding.Button}: resolve the gesture preset first.", nameof(bindings));
             if (binding.IsRose && binding.Rose is null)
-                throw new ArgumentException($"{binding.Button}: resolve the rose menu first.", nameof(bindings));
+                throw new ArgumentException($"{binding.Button}: resolve the radial menu first.", nameof(bindings));
             if (binding.Inherits)
                 throw new ArgumentException($"{binding.Button}: resolve the base profile's binding first.", nameof(bindings));
             map[ReprogControls.KnownButtons[binding.Button]] = binding;

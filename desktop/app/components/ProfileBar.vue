@@ -25,7 +25,7 @@
             @keydown.f2.prevent="editing = profile.id">
             <ProfileAvatar :profile="profile" class="size-4.5" />
             <span class="truncate text-sm font-medium">{{ profile.name }}</span>
-            <PhAppWindow v-if="profile.programs.length" class="size-3.5 shrink-0 text-ink-3" />
+            <IconAppWindow v-if="profile.programs.length" class="size-3.5 shrink-0 text-ink-3" />
             <span
               v-if="profile.id === state?.selectedProfile && profile.id !== shownId"
               class="size-1.5 shrink-0 rounded-full bg-accent"
@@ -45,7 +45,7 @@
         aria-label="Edit profile"
         class="grid size-8 shrink-0 place-items-center rounded-full text-ink-3 hover:bg-fill hover:text-ink"
         @click="editing = shown.id">
-        <PhPencilSimple class="size-3.5" />
+        <IconPencilSimple class="size-3.5" />
       </button>
     </UiTooltip>
 
@@ -56,7 +56,7 @@
           aria-label="New profile"
           class="grid size-8 shrink-0 place-items-center rounded-full text-ink-3 ring-1 ring-line ring-inset transition-colors duration-150 ring-dashed hover:bg-fill hover:text-ink"
           @click="create()">
-          <PhPlus class="size-4" />
+          <IconPlus class="size-4" />
         </button>
       </UiTooltip>
     </UiContextMenu>
@@ -64,7 +64,7 @@
 </template>
 
 <script setup lang="ts">
-import { PhAppWindow, PhCheckCircle, PhCopy, PhPencilSimple, PhPlus, PhTrash } from "@phosphor-icons/vue";
+import { IconAppWindow, IconCheckCircle, IconCopy, IconPencilSimple, IconPlus, IconTrash } from "~/utils/icons";
 import { PopoverAnchor, PopoverRoot } from "reka-ui";
 import type { ProfileSummary } from "~/composables/useAgent";
 import type { MenuEntry } from "~/utils/menu";
@@ -129,17 +129,17 @@ function menuFor(profile: ProfileSummary): MenuEntry[] {
     switchable(profile)
       ? {
           label: "Use this profile",
-          icon: PhCheckCircle,
+          icon: IconCheckCircle,
           disabled: profile.id === state.value?.selectedProfile,
           select: () => choose(profile),
         }
-      : { label: "Runs with its programs", icon: PhAppWindow, disabled: true, select: () => {} },
-    { label: "Name, icon and programs…", icon: PhPencilSimple, select: () => (editing.value = profile.id) },
-    { label: "Duplicate", icon: PhCopy, select: () => create(profile) },
+      : { label: "Runs with its programs", icon: IconAppWindow, disabled: true, select: () => {} },
+    { label: "Name, icon and programs…", icon: IconPencilSimple, select: () => (editing.value = profile.id) },
+    { label: "Duplicate", icon: IconCopy, select: () => create(profile) },
     "separator",
     {
       label: "Delete",
-      icon: PhTrash,
+      icon: IconTrash,
       danger: true,
       disabled: profiles.value.length <= 1 || lastSwitchable(profile),
       select: () => remove(profile),
@@ -148,7 +148,7 @@ function menuFor(profile: ProfileSummary): MenuEntry[] {
 }
 
 const addMenu = computed<MenuEntry[]>(() => [
-  { label: "New profile", icon: PhPlus, select: () => create() },
-  ...(shown.value ? [{ label: `Duplicate ${shown.value.name}`, icon: PhCopy, select: () => create(shown.value!) }] : []),
+  { label: "New profile", icon: IconPlus, select: () => create() },
+  ...(shown.value ? [{ label: `Duplicate ${shown.value.name}`, icon: IconCopy, select: () => create(shown.value!) }] : []),
 ]);
 </script>

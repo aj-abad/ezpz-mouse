@@ -128,7 +128,7 @@ public class RoseTests
         ButtonBinding Rose(RoseMenu? menu, ButtonAction? click = null) => new("gesture", ButtonBinding.RoseMode, click, Rose: menu);
         Assert.Null(Rose(Menu(2)).Problem(Platform));
         Assert.Null(Rose(Menu(8), Press("KeyV")).Problem(Platform));
-        Assert.Contains("needs a rose menu", Rose(null).Problem(Platform));
+        Assert.Contains("needs a radial menu", Rose(null).Problem(Platform));
         Assert.Contains("2 to 8", Rose(Menu(1)).Problem(Platform));
         Assert.Contains("2 to 8", Rose(Menu(9)).Problem(Platform));
         Assert.Contains("taps keys", Rose(new([new(new(ActionTypes.Hold, ["KeyC"])), RoseItem.Empty])).Problem(Platform));

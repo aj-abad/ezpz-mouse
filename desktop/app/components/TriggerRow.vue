@@ -1,7 +1,10 @@
 <template>
   <div
     class="grid grid-cols-[8rem_minmax(0,1fr)] items-start gap-2 rounded-xl transition-colors duration-300"
-    :class="[fired && 'bg-accent/10 ring-4 ring-accent/10', selected && 'bg-accent/8 ring-4 ring-accent/8']">
+    :class="[
+      fired && 'bg-accent/10 ring-4 ring-accent/10',
+      selected && 'bg-accent/8 ring-4 ring-accent/8',
+    ]">
     <component
       :is="selectable ? 'button' : 'div'"
       :type="selectable ? 'button' : undefined"
@@ -9,7 +12,9 @@
       class="flex min-h-10 min-w-0 flex-col justify-center rounded-lg text-left"
       :style="{ paddingLeft: `${indent * 12}px` }"
       @click="selectable && emit('select')">
-      <span class="flex items-center gap-2 text-sm font-medium whitespace-nowrap" :class="muted && 'text-ink-3'">
+      <span
+        class="flex items-center gap-2 text-sm font-medium whitespace-nowrap"
+        :class="muted && 'text-ink-3'">
         <span v-if="dots" class="flex w-5 justify-center gap-0.5" aria-hidden="true">
           <i v-for="n in dots" :key="n" class="size-1.5 rounded-full bg-ink-2" />
         </span>
@@ -24,7 +29,7 @@
         </span>
         {{ label }}
       </span>
-      <span v-if="caption" class="text-[11px] text-ink-3">{{ caption }}</span>
+      <span v-if="caption" class="text-xxs text-ink-3">{{ caption }}</span>
     </component>
     <div class="min-w-0">
       <slot />

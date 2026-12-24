@@ -13,7 +13,7 @@
       :class="BUTTON"
       class="hover:bg-fill hover:text-ink size-12"
       @click="minimize">
-      <PhMinus class="size-4" />
+      <IconMinus class="size-4" />
     </button>
     <button
       type="button"
@@ -22,13 +22,13 @@
       :class="BUTTON"
       class="hover:bg-danger hover:text-white size-12"
       @click="close">
-      <PhX class="size-4" />
+      <IconX class="size-4" />
     </button>
   </div>
 </template>
 
 <script setup lang="ts">
-import { PhMinus, PhX } from "@phosphor-icons/vue";
+import { IconMinus, IconX } from "~/utils/icons";
 
 const BUTTON = "grid size-8 place-items-center text-ink-2";
 

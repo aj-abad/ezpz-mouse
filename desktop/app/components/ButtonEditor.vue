@@ -27,7 +27,7 @@
           draft.inherit
             ? `Follows ${baseName}`
             : clickTab === 1 && roseMode
-              ? "Runs on a short press that doesn't open the rose"
+              ? "Runs on a short press that doesn't open the radial menu"
               : clickTab === 1 ? (preset || waits ? "Runs on release" : "Runs on press") : "Runs on release"
         }}</span>
         <button
@@ -80,7 +80,7 @@
           for another click.
         </p>
         <p v-else-if="draft.inherit">{{ inheritText }}</p>
-        <p v-else-if="roseMode">A rose button runs one click; double and triple clicks aren't available.</p>
+        <p v-else-if="roseMode">A radial menu button runs one click; double and triple clicks aren't available.</p>
         <p v-else>
           Use the double-click tab to add another action. Triple clicks become available after that.
         </p>
@@ -99,10 +99,10 @@
       </div>
       <UiSegmented v-model="heldChoice" :options="HELD_OPTIONS" :label="`What ${button.name} does while held`" />
       <template v-if="roseMode">
-        <UiSelect v-model="menuChoice" :options="menuOptions" :label="`${button.name} rose menu`" />
+        <UiSelect v-model="menuChoice" :options="menuOptions" :label="`${button.name} radial menu`" />
         <UiScrollArea class="h-48 rounded-xl bg-fill/60 ring-1 ring-line ring-inset" content-class="p-3">
           <p v-if="!menu" class="text-[13px] leading-relaxed text-ink-3">
-            Hold this button to open a ring of options around the pointer. Choose a shared rose menu for its options,
+            Hold this button to open a ring of options around the pointer. Choose a shared radial menu for its options,
             or make a new one.
           </p>
           <template v-else>
@@ -151,7 +151,7 @@
     >
       {{
         unfinished === "menu"
-          ? "Choose a rose menu to save this button."
+          ? "Choose a radial menu to save this button."
           : unfinished
             ? `Choose an action for “${unfinished}” to save this button.`
             : downgraded
@@ -177,7 +177,7 @@ const { button, binding, inherited, apply } = defineProps<{
 const emit = defineEmits<{
   /** Opens the presets page, on this preset if one is given. */
   openPresets: [id: string | null];
-  /** Opens the rose menus page, on this menu if one is given. */
+  /** Opens the radial menus page, on this menu if one is given. */
   openRoses: [id: string | null];
 }>();
 
@@ -204,7 +204,7 @@ interface Draft {
   preset: string | null;
   /** Whether the button shows a rose while held instead of following a gesture preset. */
   rose: boolean;
-  /** The rose menu shown, once one is chosen. */
+  /** The radial menu shown, once one is chosen. */
   menu: string | null;
   /** The button does whatever the base profile does with it, and nothing of its own. */
   inherit: boolean;
@@ -326,7 +326,7 @@ watch(waits, (now) => {
 
 const HELD_OPTIONS = [
   { value: "gestures", label: "Gestures" },
-  { value: "rose", label: "Rose menu" },
+  { value: "rose", label: "Radial menu" },
 ];
 const heldChoice = computed({
   get: () => (draft.value.rose ? "rose" : "gestures"),
@@ -346,14 +346,14 @@ function startRose() {
   if (draft.value.double) {
     removeDouble();
     clickTab.value = 1;
-    downgraded.value = "A rose runs one quick press, so the double and triple clicks were removed.";
+    downgraded.value = "A radial menu runs one quick press, so the double and triple clicks were removed.";
   }
 }
 
 const menuOptions = computed(() => [
-  ...(draft.value.menu ? [] : [{ value: "none", label: "Choose a rose menu" }]),
+  ...(draft.value.menu ? [] : [{ value: "none", label: "Choose a radial menu" }]),
   ...roses.menus.value.map((m) => ({ value: m.id, label: m.name })),
-  { value: "new", label: "New rose menu…" },
+  { value: "new", label: "New radial menu…" },
 ]);
 const menuChoice = computed({
   get: () => draft.value.menu ?? "none",

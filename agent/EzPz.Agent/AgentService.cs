@@ -769,7 +769,7 @@ public sealed class AgentService(IPlatform platform, SettingsStore store) : IAsy
                 break;
             case "setRoseMenu":
                 var menu = args.GetProperty("menu").Deserialize(AgentJson.Default.RoseMenu)
-                    ?? throw new ArgumentException("Missing the rose menu.");
+                    ?? throw new ArgumentException("Missing the radial menu.");
                 MenuArg(menu);
                 CheckMacros(menu.AllActions);
                 CheckProfileActions(menu.AllActions);
@@ -880,7 +880,7 @@ public sealed class AgentService(IPlatform platform, SettingsStore store) : IAsy
                     if (binding is { IsGesture: true, Gesture: null, Preset: { } preset } && _settings.FindPreset(preset) is null)
                         throw new ArgumentException($"{binding.Button}: that gesture preset was deleted.");
                     if (binding is { IsRose: true, Rose: null, Menu: { } shown } && _settings.FindRose(shown) is null)
-                        throw new ArgumentException($"{binding.Button}: that rose menu was deleted.");
+                        throw new ArgumentException($"{binding.Button}: that radial menu was deleted.");
                     if (binding.Inherits && _settings.BaseProfile.Id == bindingsFor)
                         throw new ArgumentException($"{binding.Button}: {_settings.BaseProfile.Name} is the profile others follow, so it can't follow one itself.");
                     CheckMacros(binding.AllActions);
@@ -1182,9 +1182,9 @@ public sealed class AgentService(IPlatform platform, SettingsStore store) : IAsy
     private void MenuArg(RoseMenu menu)
     {
         if (menu.Id is not { } id || !IsId(id))
-            throw new ArgumentException($"'{menu.Id}' isn't a rose menu ID.");
+            throw new ArgumentException($"'{menu.Id}' isn't a radial menu ID.");
         if (string.IsNullOrWhiteSpace(menu.Name) || menu.Name.Length > 60)
-            throw new ArgumentException("A rose menu needs a name of at most 60 characters.");
+            throw new ArgumentException("A radial menu needs a name of at most 60 characters.");
         if (menu.Problem(platform) is { } problem)
             throw new ArgumentException(problem);
         if (menu.Icon is { } icon && !(icon.Length is > 0 and <= 40 && icon.All(c => c is '-' or (>= 'a' and <= 'z') or (>= '0' and <= '9'))))

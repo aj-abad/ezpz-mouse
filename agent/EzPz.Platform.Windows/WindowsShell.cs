@@ -2,7 +2,6 @@ using System.Collections.Concurrent;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using EzPz.Imaging;
-using Microsoft.Win32;
 
 namespace EzPz.Platform.Windows;
 
@@ -104,7 +103,7 @@ public static unsafe partial class WindowsShell
 
     /// <summary>
     /// Sizes the window for its monitor, centered, and draws it the app's way: rounded, with the system's
-    /// acrylic behind a see-through page where Windows has it, in the system's light or dark. The window thread.
+    /// acrylic behind a see-through page where Windows has it, always dark. The window thread.
     /// </summary>
     public static void Style(nint hwnd, int width, int height)
     {
@@ -120,7 +119,7 @@ public static unsafe partial class WindowsShell
         SetWindowPos(hwnd, 0, work.Left + (work.Right - work.Left - w) / 2, work.Top + (work.Bottom - work.Top - h) / 2,
             w, h, NoZOrder | NoActivate);
 
-        int dark = AppsUseDarkTheme() ? 1 : 0;
+        int dark = 1;
         DwmSetWindowAttribute(hwnd, ImmersiveDarkMode, &dark, sizeof(int));
         int corners = RoundCorners;
         DwmSetWindowAttribute(hwnd, CornerPreference, &corners, sizeof(int));
@@ -140,12 +139,6 @@ public static unsafe partial class WindowsShell
             var margins = new Margins { Top = 1 };
             DwmExtendFrameIntoClientArea(hwnd, &margins);
         }
-    }
-
-    private static bool AppsUseDarkTheme()
-    {
-        using var key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize");
-        return key?.GetValue("AppsUseLightTheme") is int light && light == 0;
     }
 
     /// <summary>

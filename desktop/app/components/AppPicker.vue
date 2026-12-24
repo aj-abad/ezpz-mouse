@@ -3,9 +3,9 @@
     <PopoverTrigger
       :aria-label="`${label}: ${name || 'choose an app'}`"
       class="flex h-10 w-full items-center gap-2 rounded-lg bg-field px-3 text-left text-sm ring-1 ring-line ring-inset hover:ring-fill-strong data-[state=open]:ring-ink">
-      <PhAppWindow class="size-4 shrink-0 text-ink-3" />
+      <IconAppWindow class="size-4 shrink-0 text-ink-3" />
       <span class="min-w-0 flex-1 truncate" :class="!name && 'text-ink-3'">{{ name || "Choose an app" }}</span>
-      <PhCaretDown class="size-4 shrink-0 text-ink-3" />
+      <IconCaretDown class="size-4 shrink-0 text-ink-3" />
     </PopoverTrigger>
     <PopoverPortal>
       <PopoverContent
@@ -32,7 +32,7 @@
                 @select="pick(app)">
                 <span class="min-w-0 flex-1 truncate">{{ app.name }}</span>
                 <ListboxItemIndicator class="absolute right-2.5">
-                  <PhCheck class="size-4" />
+                  <IconCheck class="size-4" />
                 </ListboxItemIndicator>
               </ListboxItem>
               <p v-if="apps && !found.length" class="px-3 py-6 text-center text-sm text-ink-3">
@@ -47,7 +47,7 @@
 </template>
 
 <script setup lang="ts">
-import { PhAppWindow, PhCaretDown, PhCheck } from "@phosphor-icons/vue";
+import { IconAppWindow, IconCaretDown, IconCheck } from "~/utils/icons";
 import {
   ListboxContent,
   ListboxFilter,

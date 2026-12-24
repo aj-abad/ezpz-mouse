@@ -3,11 +3,15 @@
     <div class="flex items-center justify-between gap-3">
       <nav aria-label="Folder" class="flex min-w-0 items-center gap-1 text-xs">
         <template v-for="(crumb, i) in crumbs" :key="i">
-          <PhCaretRight v-if="i" class="size-3 shrink-0 text-ink-3" />
+          <IconCaretRight v-if="i" class="size-3 shrink-0 text-ink-3" />
           <button
             type="button"
             class="min-w-0 truncate rounded-md px-1.5 py-0.5"
-            :class="i === crumbs.length - 1 ? 'bg-fill font-medium text-ink' : 'text-ink-3 hover:bg-fill hover:text-ink'"
+            :class="
+              i === crumbs.length - 1
+                ? 'bg-fill font-medium text-ink'
+                : 'text-ink-3 hover:bg-fill hover:text-ink'
+            "
             :aria-current="i === crumbs.length - 1 ? 'location' : undefined"
             @click="goTo(i)">
             {{ crumb }}
@@ -21,16 +25,18 @@
           :disabled="count <= ROSE_MIN"
           class="grid size-7 place-items-center rounded-lg text-ink-2 hover:bg-fill disabled:opacity-30"
           @click="setCount(count - 1)">
-          <PhMinus class="size-3.5" />
+          <IconMinus class="size-3.5" />
         </button>
-        <span class="w-5 text-center text-sm font-medium tabular-nums" aria-live="polite">{{ count }}</span>
+        <span class="w-5 text-center text-sm font-medium tabular-nums" aria-live="polite">{{
+          count
+        }}</span>
         <button
           type="button"
           aria-label="More options"
           :disabled="count >= ROSE_MAX"
           class="grid size-7 place-items-center rounded-lg text-ink-2 hover:bg-fill disabled:opacity-30"
           @click="setCount(count + 1)">
-          <PhPlus class="size-3.5" />
+          <IconPlus class="size-3.5" />
         </button>
       </div>
     </div>
@@ -43,7 +49,13 @@
           :key="i"
           :d="sector(i)"
           class="cursor-pointer transition-colors duration-150"
-          :class="live === i ? 'fill-accent/40' : editing === i ? 'fill-accent/15' : 'fill-transparent hover:fill-fill'"
+          :class="
+            live === i
+              ? 'fill-accent/40'
+              : editing === i
+                ? 'fill-accent/15'
+                : 'fill-transparent hover:fill-fill'
+          "
           @click="editing = i"
           @dblclick="slot.folder && open(i)" />
         <line
@@ -75,11 +87,14 @@
         <circle
           :r="INNER"
           class="fill-panel stroke-fill-strong"
-          :class="[live === null && liveOpen && 'stroke-accent', path.length && 'cursor-pointer hover:fill-fill']"
+          :class="[
+            live === null && liveOpen && 'stroke-accent',
+            path.length && 'cursor-pointer hover:fill-fill',
+          ]"
           @click="path.length && goTo(path.length - 1)" />
       </svg>
       <component
-        :is="path.length ? PhArrowLeft : PhX"
+        :is="path.length ? IconArrowLeft : IconX"
         class="pointer-events-none absolute top-1/2 left-1/2 size-4 -translate-1/2 text-ink-3" />
       <button
         v-for="(slot, i) in slots"
@@ -104,7 +119,7 @@
         <span v-if="slot.inherited" class="size-1 rounded-full bg-accent" aria-hidden="true" />
       </button>
     </div>
-    <p class="-mt-1 text-center text-[11px] leading-relaxed text-ink-3">
+    <p class="-mt-1 text-center text-xxs leading-relaxed text-ink-3">
       {{
         path.length
           ? "Rest in the middle to go back a folder. Letting go there runs nothing."
@@ -115,7 +130,8 @@
     <section class="flex flex-col gap-3" :aria-label="`Option ${editing + 1}`">
       <div class="flex items-center justify-between">
         <h4 class="text-xs font-medium text-ink-3">
-          Option {{ editing + 1 }} <span class="text-ink-3/70">· {{ POSITIONS[count]?.[editing] }}</span>
+          Option {{ editing + 1 }}
+          <span class="text-ink-3/70">· {{ POSITIONS[count]?.[editing] }}</span>
         </h4>
         <UiCheckbox
           :model-value="!!current.passThrough"
@@ -124,7 +140,9 @@
           @update:model-value="setPassThrough" />
       </div>
 
-      <p v-if="current.passThrough" class="rounded-lg bg-fill/60 px-3 py-2.5 text-[13px] leading-relaxed text-ink-3">
+      <p
+        v-if="current.passThrough"
+        class="rounded-lg bg-fill/60 px-3 py-2.5 text-[13px] leading-relaxed text-ink-3">
         {{ passThroughText }}
       </p>
       <template v-else>
@@ -133,8 +151,10 @@
           :options="KINDS"
           :label="`Option ${editing + 1} kind`"
           @update:model-value="(kind) => setKind(kind as 'action' | 'folder')" />
-        <div v-if="current.items" class="flex h-10 items-center gap-2 rounded-lg bg-fill/60 px-3 text-[13px]">
-          <PhFolder class="size-4 shrink-0 text-ink-3" />
+        <div
+          v-if="current.items"
+          class="flex h-10 items-center gap-2 rounded-lg bg-fill/60 px-3 text-[13px]">
+          <IconFolder class="size-4 shrink-0 text-ink-3" />
           <span class="min-w-0 flex-1 truncate text-ink-2">{{ folderSummary(current.items) }}</span>
           <UiButton size="sm" @click="open(editing)">Open folder ›</UiButton>
         </div>
@@ -142,7 +162,7 @@
           v-else
           :key="`${pathKey}:${editing}`"
           :model-value="current.action"
-          :label="`Rose option ${editing + 1}`"
+          :label="`Radial menu option ${editing + 1}`"
           :allow-hold="false"
           :allow-repeat="false"
           layers="toggle"
@@ -152,9 +172,14 @@
           <PopoverRoot v-model:open="iconsOpen">
             <PopoverTrigger
               class="grid size-9 shrink-0 place-items-center rounded-lg bg-field ring-1 ring-line ring-inset hover:ring-fill-strong"
-              :aria-label="current.icon ? `Icon: ${current.icon.replaceAll('-', ' ')}` : 'Choose an icon'">
-              <component :is="ROSE_ICONS[current.icon]" v-if="current.icon && ROSE_ICONS[current.icon]" class="size-4.5" />
-              <PhImageSquare v-else class="size-4.5 text-ink-3" />
+              :aria-label="
+                current.icon ? `Icon: ${current.icon.replaceAll('-', ' ')}` : 'Choose an icon'
+              ">
+              <component
+                :is="ROSE_ICONS[current.icon]"
+                v-if="current.icon && ROSE_ICONS[current.icon]"
+                class="size-4.5" />
+              <IconImageSquare v-else class="size-4.5 text-ink-3" />
             </PopoverTrigger>
             <UiPopoverContent :open="iconsOpen" class="w-80 p-2">
               <div class="grid grid-cols-8 gap-1" role="group" aria-label="Icons">
@@ -165,7 +190,7 @@
                   class="grid size-8 place-items-center rounded-md text-xs text-ink-3"
                   :class="!current.icon ? 'bg-ink text-on-ink' : 'hover:bg-fill'"
                   @click="setIcon(null)">
-                  <PhProhibit class="size-4" />
+                  <IconProhibit class="size-4" />
                 </button>
                 <button
                   v-for="(icon, name) in ROSE_ICONS"
@@ -174,7 +199,11 @@
                   :aria-label="name.replaceAll('-', ' ')"
                   :aria-pressed="current.icon === name"
                   class="grid size-8 place-items-center rounded-md"
-                  :class="current.icon === name ? 'bg-ink text-on-ink' : 'text-ink-2 hover:bg-fill hover:text-ink'"
+                  :class="
+                    current.icon === name
+                      ? 'bg-ink text-on-ink'
+                      : 'text-ink-2 hover:bg-fill hover:text-ink'
+                  "
                   @click="setIcon(name)">
                   <component :is="icon" class="size-4" />
                 </button>
@@ -184,10 +213,18 @@
           <input
             :value="current.label ?? ''"
             :maxlength="MAX_LABEL"
-            :placeholder="current.items ? 'Folder name' : current.action.type === 'none' ? 'Label' : describeAction(current.action)"
+            :placeholder="
+              current.items
+                ? 'Folder name'
+                : current.action.type === 'none'
+                  ? 'Label'
+                  : describeAction(current.action)
+            "
             :aria-label="`Option ${editing + 1} label`"
             class="h-9 min-w-0 flex-1 rounded-lg bg-field px-3 text-sm ring-1 ring-line ring-inset outline-none! placeholder:text-ink-3 focus:ring-ink"
-            @change="(event) => patch({ label: (event.target as HTMLInputElement).value.trim() || null })" />
+            @change="
+              (event) => patch({ label: (event.target as HTMLInputElement).value.trim() || null })
+            " />
         </div>
       </template>
     </section>
@@ -196,19 +233,24 @@
 
 <script setup lang="ts">
 import {
-  PhArrowLeft,
-  PhCaretRight,
-  PhFolder,
-  PhImageSquare,
-  PhMinus,
-  PhPlus,
-  PhProhibit,
-  PhX,
-} from "@phosphor-icons/vue";
+  IconArrowLeft,
+  IconCaretRight,
+  IconFolder,
+  IconImageSquare,
+  IconMinus,
+  IconPlus,
+  IconProhibit,
+  IconX,
+} from "~/utils/icons";
 import { PopoverRoot, PopoverTrigger } from "reka-ui";
 import type { RoseItem } from "~/composables/useAgent";
 
-const { modelValue, name, below, liveButtons = [] } = defineProps<{
+const {
+  modelValue,
+  name,
+  below,
+  liveButtons = [],
+} = defineProps<{
   /** The menu's own options; folders hold theirs. */
   modelValue: RoseItem[];
   /** The menu's name, which starts the folder trail. */
@@ -297,7 +339,9 @@ const passThroughText = computed(() => {
   if (below === undefined)
     return "Where a button shows this menu in its second layer, this option runs the main layer's option in the same place.";
   const item = belowItem(editing.value);
-  return item ? `Runs the main layer's option here: ${describeRoseItem(item)}.` : "The main layer has no option here, so this one does nothing.";
+  return item
+    ? `Runs the main layer's option here: ${describeRoseItem(item)}.`
+    : "The main layer has no option here, so this one does nothing.";
 });
 
 const folderSummary = (options: RoseItem[]) => {
@@ -312,7 +356,8 @@ const slots = computed(() =>
     const item = inherited ? (belowItem(i) ?? { action: NOTHING }) : own;
     const folder = !!item.items;
     const empty = !folder && item.action.type === "none";
-    const text = inherited && below === undefined ? "Main layer" : empty ? "—" : describeRoseItem(item);
+    const text =
+      inherited && below === undefined ? "Main layer" : empty ? "—" : describeRoseItem(item);
     return { item, inherited, empty, folder: folder && !inherited, dim: inherited, text };
   }),
 );
@@ -334,11 +379,17 @@ function setCount(n: number) {
 }
 
 function patch(change: Partial<RoseItem>) {
-  emitLevel((level) => level.map((item, i) => (i === editing.value ? { ...item, ...change } : item)));
+  emitLevel((level) =>
+    level.map((item, i) => (i === editing.value ? { ...item, ...change } : item)),
+  );
 }
 
 function setPassThrough(on: boolean) {
-  patch(on ? { action: NOTHING, label: null, icon: null, iconPath: null, items: null, passThrough: true } : { passThrough: false });
+  patch(
+    on
+      ? { action: NOTHING, label: null, icon: null, iconPath: null, items: null, passThrough: true }
+      : { passThrough: false },
+  );
 }
 
 // A folder turned back into an action keeps its options until another option is picked, so turning it back is free.
@@ -402,7 +453,10 @@ watch(lastRose, (event) => {
   live.value = here ? event.option : null;
   liveOpen.value = here && !event.ran;
   if (event.ran || event.option === null || !here)
-    unlight = setTimeout(() => ((live.value = null), (liveOpen.value = false)), event.ran ? 700 : 400);
+    unlight = setTimeout(
+      () => ((live.value = null), (liveOpen.value = false)),
+      event.ran ? 700 : 400,
+    );
 });
 onBeforeUnmount(() => clearTimeout(unlight));
 </script>

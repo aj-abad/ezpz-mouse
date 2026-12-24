@@ -207,6 +207,8 @@ public static unsafe partial class MacShell
             SetUInt(window, "setStyleMask:", GetUInt(window, "styleMask") | FullSizeContentView);
             SendBool(window, "setTitlebarAppearsTransparent:", true);
             Send(window, "setTitleVisibility:", TitleHidden);
+            // Dark whatever the system says, the backdrop included.
+            Send(window, "setAppearance:", Send(ClassOf("NSAppearance"), "appearanceNamed:", NSString("NSAppearanceNameDarkAqua")));
             SendBool(window, "setOpaque:", false);
             Send(window, "setBackgroundColor:", Send(ClassOf("NSColor"), "clearColor"));
             Send(Send(window, "standardWindowButton:", ZoomButton), "setEnabled:", 0);

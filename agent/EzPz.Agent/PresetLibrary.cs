@@ -32,7 +32,7 @@ public static class PresetLibrary
 
     /// <summary>
     /// Settings with each gesture and rose carried whole on a binding turned into a button that follows a preset or
-    /// shows a rose menu. Ones that do the same share one, and ones matching an existing preset or menu use it.
+    /// shows a radial menu. Ones that do the same share one, and ones matching an existing preset or menu use it.
     /// Returns the same instance when there's nothing to move.
     /// </summary>
     public static AgentSettings Migrated(AgentSettings settings)
@@ -86,7 +86,7 @@ public static class PresetLibrary
         return settings with { Profiles = profiles, GesturePresets = own, RoseMenus = menus };
     }
 
-    /// <summary>Whether two rose menus show the same options; names and icons aside.</summary>
+    /// <summary>Whether two radial menus show the same options; names and icons aside.</summary>
     public static bool SameItems(RoseMenu a, RoseMenu b) =>
         JsonSerializer.Serialize(new RoseMenu(a.Items), AgentJson.Default.RoseMenu)
         == JsonSerializer.Serialize(new RoseMenu(b.Items), AgentJson.Default.RoseMenu);

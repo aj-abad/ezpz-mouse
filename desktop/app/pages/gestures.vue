@@ -1,9 +1,11 @@
 <template>
   <div class="flex h-full min-w-0 gap-3">
-    <section aria-label="Gesture presets" class="flex w-44 shrink-0 flex-col rounded-2xl bg-panel p-2">
+    <section
+      aria-label="Gesture presets"
+      class="flex w-44 shrink-0 flex-col rounded-2xl bg-panel p-2">
       <div class="flex items-center justify-between px-2 py-2">
         <h2 class="text-xs font-semibold text-ink-2">Presets</h2>
-        <span class="text-[11px] text-ink-3">{{ cards.length }}</span>
+        <span class="text-xxs text-ink-3">{{ cards.length }}</span>
       </div>
       <UiScrollArea class="min-h-0 flex-1">
         <button
@@ -12,30 +14,33 @@
           type="button"
           :aria-current="card.preset.id === preset?.id ? 'true' : undefined"
           class="mb-1 flex w-full items-start gap-2 rounded-xl px-2 py-2.5 text-left"
-          :class="card.preset.id === preset?.id ? 'bg-field ring-1 ring-line ring-inset' : 'hover:bg-fill/60'"
-          @click="openId = card.preset.id"
-        >
+          :class="
+            card.preset.id === preset?.id
+              ? 'bg-field ring-1 ring-line ring-inset'
+              : 'hover:bg-fill/60'
+          "
+          @click="openId = card.preset.id">
           <PresetCompass :preset="card.preset" :size="28" class="mt-0.5 shrink-0" />
           <span class="flex min-w-0 flex-1 flex-col gap-0.5">
             <span class="truncate text-[13px] font-medium">{{ card.preset.name }}</span>
-            <span class="text-[11px] text-ink-3">{{ card.tag }}{{ card.used ? ` · ${card.used}` : "" }}</span>
+            <span class="text-xxs text-ink-3"
+              >{{ card.tag }}{{ card.used ? ` · ${card.used}` : "" }}</span
+            >
           </span>
         </button>
       </UiScrollArea>
       <button
         type="button"
         class="mt-2 flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-dashed border-fill-strong text-xs font-medium text-ink-2 hover:bg-fill"
-        @click="createNew"
-      >
-        <PhPlus class="size-3.5" /> New preset
+        @click="createNew">
+        <IconPlus class="size-3.5" /> New preset
       </button>
     </section>
 
     <section
       v-if="preset && draft"
       :aria-label="preset.name"
-      class="flex min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-line bg-panel"
-    >
+      class="flex min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-line bg-panel">
       <header class="flex shrink-0 items-center gap-2 border-b border-line px-5 py-3">
         <div class="min-w-0 flex-1">
           <h2 v-if="isBuiltIn" class="text-base font-semibold">{{ preset.name }}</h2>
@@ -45,9 +50,8 @@
             aria-label="Preset name"
             maxlength="60"
             class="-ml-1.5 w-full rounded-md bg-transparent px-1.5 text-base font-semibold outline-none hover:ring-1 hover:ring-line focus:ring-1 focus:ring-accent"
-            @change="rename"
-          />
-          <p class="mt-0.5 truncate text-[11px] text-ink-3">
+            @change="rename" />
+          <p class="mt-0.5 truncate text-xxs text-ink-3">
             {{ countsText(draft) }} · {{ uses.length }} {{ uses.length === 1 ? "use" : "uses" }} ·
             {{ unfinished ? "Unfinished changes" : "Changes save automatically" }}
           </p>
@@ -78,10 +82,10 @@
         <UiScrollArea content-class="flex flex-col gap-3 px-5 py-4">
           <div class="flex items-center justify-between">
             <h3 class="text-xs font-medium text-ink-2">Mouse movement</h3>
-            <span class="text-[11px] text-ink-3">{{ countsText(draft) }}</span>
+            <span class="text-xxs text-ink-3">{{ countsText(draft) }}</span>
           </div>
           <GestureMap :preset="draft" :selected="selected" @select="select" />
-          <p class="text-center text-[11px] leading-relaxed text-ink-3">
+          <p class="text-center text-xxs leading-relaxed text-ink-3">
             Hold the button, then move the mouse.
           </p>
 
@@ -106,8 +110,7 @@
             <button
               type="button"
               class="mt-2 text-xs font-medium text-ink hover:underline"
-              @click="goTo('profiles')"
-            >
+              @click="goTo('profiles')">
               Go to Profiles →
             </button>
           </details>
@@ -120,8 +123,7 @@
       <footer
         class="flex h-12 shrink-0 items-center border-t border-line px-5 text-xs"
         :class="unfinished ? 'text-warn' : 'text-ink-3'"
-        role="status"
-      >
+        role="status">
         <p class="line-clamp-2">
           {{
             unfinished
@@ -155,7 +157,7 @@
 </template>
 
 <script setup lang="ts">
-import { PhPlus } from "@phosphor-icons/vue";
+import { IconPlus } from "~/utils/icons";
 import {
   DialogContent,
   DialogDescription,
@@ -178,7 +180,11 @@ const cards = computed(() =>
     const count = presets.usedBy(p.id).length;
     return {
       preset: p,
-      tag: presets.builtIn(p.id) ? (presets.changed(p) ? "Built-in, edited" : "Built-in") : "Custom",
+      tag: presets.builtIn(p.id)
+        ? presets.changed(p)
+          ? "Built-in, edited"
+          : "Built-in"
+        : "Custom",
       used: count ? `${count} ${count === 1 ? "use" : "uses"}` : "",
     };
   }),

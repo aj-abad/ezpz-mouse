@@ -1,69 +1,9 @@
 <template>
   <div class="relative flex h-full flex-col">
     <div v-if="isMac" class="h-7 shrink-0" />
-    <header class="flex h-12 shrink-0 items-center gap-3 border-b border-line pl-5">
-      <div class="flex w-36 shrink-0 items-center gap-2.5">
-        <span class="text-sm font-semibold">ezPz</span>
-      </div>
-      <div v-if="device" class="flex min-w-0 items-center gap-3">
-        <DeviceInfo :device="device" />
-        <span class="flex items-center gap-1.5 text-xs text-ink-3">
-          <BatteryIcon
-            :percent="device.battery.percent"
-            :charging="device.battery.charging"
-            class="size-4" />
-          <span class="tabular-nums">{{ device.battery.percent }}%</span>
-          <PhLightning
-            v-if="device.battery.charging"
-            weight="fill"
-            class="size-3 text-good"
-            aria-label="Charging" />
-        </span>
-      </div>
-      <span class="flex-1" />
-      <WindowControls v-if="!isMac" />
-    </header>
-
+    <LayoutHeader />
     <div class="flex min-h-0 flex-1">
-      <aside class="flex w-42 shrink-0 flex-col border-r border-line bg-panel/40 px-3 pt-4 pb-4">
-        <nav aria-label="Workspace" class="flex flex-col gap-1">
-          <button
-            type="button"
-            :disabled="!ready"
-            :class="navClass('profiles')"
-            :aria-current="page === 'profiles' ? 'page' : undefined"
-            @click="goTo('profiles')">
-            <PhStack class="size-4.5" :weight="page === 'profiles' ? 'fill' : 'regular'" /> Profiles
-          </button>
-          <p class="mt-5 px-3 pb-1 text-xs font-semibold text-ink-3">Shared library</p>
-          <button
-            v-for="item in library"
-            :key="item.id"
-            type="button"
-            :disabled="!ready"
-            :class="navClass(item.id)"
-            :aria-current="page === item.id ? 'page' : undefined"
-            @click="goTo(item.id)">
-            <component
-              :is="item.icon"
-              class="size-4.5"
-              :weight="page === item.id ? 'fill' : 'regular'" />
-            {{ item.label }}
-            <span class="ml-auto text-[11px] font-normal text-ink-3 tabular-nums">{{
-              item.count
-            }}</span>
-          </button>
-        </nav>
-        <div class="mt-auto flex flex-col gap-3 px-2 pt-5">
-          <div class="h-8"><EasySwitch v-if="ready && device?.hosts" :hosts="device.hosts" /></div>
-          <p class="flex h-4 items-center gap-1.5 px-1 text-[11px] text-ink-3">
-            <span class="size-1.5 shrink-0 rounded-full" :class="ready ? 'bg-good' : 'bg-warn'" />{{
-              ready ? "Mouse connected" : pipeConnected ? "Mouse disconnected" : "Reconnecting…"
-            }}
-          </p>
-        </div>
-      </aside>
-
+      <LayoutNav />
       <div class="flex min-w-0 flex-1 flex-col">
         <header class="flex h-20 shrink-0 items-center gap-5 px-6 py-3">
           <div class="min-w-0 flex-1">
@@ -75,13 +15,13 @@
             orientation="horizontal"
             class="max-w-[55%]"
             content-class="py-1"
-            :viewport-attrs="{ tabindex: -1 }"
-            ><ProfileBar
-          /></UiScrollArea>
+            :viewport-attrs="{ tabindex: -1 }">
+            <ProfileBar />
+          </UiScrollArea>
           <span
             v-else-if="page !== 'profiles'"
-            class="flex shrink-0 items-center gap-1.5 rounded-full bg-fill/60 px-2.5 py-1 text-[11px] text-ink-2"
-            ><PhStack class="size-3.5" /> Shared across profiles</span
+            class="flex shrink-0 items-center gap-1.5 rounded-full bg-fill/60 px-2.5 py-1 text-xxs text-ink-2"
+            ><IconStack class="size-3.5" /> Shared across profiles</span
           >
         </header>
 
@@ -90,7 +30,7 @@
             v-if="ready && shared"
             role="status"
             class="flex h-full items-center gap-2 rounded-xl bg-warn-fill px-3 text-xs text-warn">
-            <PhWarning class="mt-px size-4 shrink-0" />
+            <IconWarning class="mt-px size-4 shrink-0" />
             <p>
               {{ state?.optionsPlusRunning ? "Logi Options+" : "Another app" }} conflicts with
               {{ shared }} {{ shared === 1 ? "control" : "controls" }} on this profile.
@@ -111,7 +51,7 @@
             <div
               role="alert"
               class="flex items-center gap-2.5 rounded-xl bg-field py-1.5 pr-1.5 pl-4 text-sm shadow-lg ring-1 ring-danger/40">
-              <PhWarningCircle class="size-4 shrink-0 text-danger" />
+              <IconWarningCircle class="size-4 shrink-0 text-danger" />
               <p class="line-clamp-3 min-w-0 flex-1 wrap-break-word py-1" :title="failure.message">
                 {{ failure.message }}
               </p>
@@ -120,7 +60,7 @@
                 aria-label="Dismiss"
                 class="grid size-7 shrink-0 place-items-center rounded-full text-ink-3 hover:bg-fill hover:text-ink"
                 @click="dismissFailure">
-                <PhX class="size-3.5" />
+                <IconX class="size-3.5" />
               </button>
             </div>
           </motion.div>
@@ -152,47 +92,67 @@
 
 <script setup lang="ts">
 import {
-  PhLightning,
-  PhMouseSimple,
-  PhPath,
-  PhStack,
-  PhWarning,
-  PhWarningCircle,
-  PhX,
-  PhKeyboard,
-  PhCircleHalf,
-} from "@phosphor-icons/vue";
+  IconPath,
+  IconStack,
+  IconWarning,
+  IconWarningCircle,
+  IconX,
+  IconKeyboard,
+  IconCircleHalf,
+} from "~/utils/icons";
 import { AnimatePresence, motion } from "motion-v";
 import type { Page } from "~/composables/usePage";
-
+import { EXIT, BASE } from "#imports";
 const { state, device, pipeConnected, failure, dismissFailure } = useAgent();
 const ready = computed(() => pipeConnected.value && !!device.value);
-const { page, goTo } = usePage();
+const { page } = usePage();
+
+// These outlive the pages, so they're here rather than on one.
+const view = useProfileView();
+// The profile shown follows the chosen one when a button or another window changes it.
+watch(
+  () => state.value?.selectedProfile,
+  (now, before) => now && before && now !== before && view.view(now),
+);
+// Ctrl+Z puts back changes to the profile shown, on this mouse; changes to another one would be out of sight.
+watch([() => view.profile.value?.id, () => device.value?.productId], forgetUndo);
+
+// Ctrl+Z puts back the last change, except in a field, where it undoes typing. Macros keeps its own history.
+function onKey(event: KeyboardEvent) {
+  if (event.defaultPrevented || page.value === "macros") return;
+  const command = isMac ? event.metaKey : event.ctrlKey;
+  if (!command || event.altKey || !["KeyZ", "KeyY"].includes(event.code)) return;
+  if ((event.target as HTMLElement | null)?.closest("input, textarea, [contenteditable]")) return;
+  event.preventDefault();
+  void (event.shiftKey || event.code === "KeyY" ? redoLast() : undoLast());
+}
+onMounted(() => window.addEventListener("keydown", onKey));
+onBeforeUnmount(() => window.removeEventListener("keydown", onKey));
 const shared = computed(() => (state.value ? sharedControlCount(state.value) : 0));
 const library = computed(() => [
   {
     id: "gestures" as const,
     label: "Gestures",
-    icon: PhPath,
+    icon: IconPath,
     count: state.value?.gesturePresets.length ?? 0,
   },
   {
     id: "roses" as const,
-    label: "Roses",
-    icon: PhCircleHalf,
+    label: "Radial menus",
+    icon: IconCircleHalf,
     count: state.value?.roseMenus.length ?? 0,
   },
   {
     id: "macros" as const,
     label: "Macros",
-    icon: PhKeyboard,
+    icon: IconKeyboard,
     count: state.value?.macros.length ?? 0,
   },
 ]);
 const titles: Record<Page, string> = {
   profiles: "Profiles",
   gestures: "Gestures",
-  roses: "Rose menus",
+  roses: "Radial menus",
   macros: "Macros",
 };
 const descriptions: Record<Page, string> = {
@@ -202,7 +162,7 @@ const descriptions: Record<Page, string> = {
   macros: "Build reusable sequences of keys, text and clicks.",
 };
 const navClass = (id: Page) => [
-  "flex h-9 w-full items-center gap-2.5 rounded-lg px-3 text-sm font-medium transition-colors disabled:opacity-40",
+  "flex h-9 w-full items-center gap-2.5 rounded-lg px-3 text-sm whitespace-nowrap font-medium transition-colors disabled:opacity-40",
   page.value === id ? "bg-accent/12 text-ink" : "text-ink-2 hover:bg-fill/60 hover:text-ink",
 ];
 const isMac = navigator.userAgent.includes("Mac");

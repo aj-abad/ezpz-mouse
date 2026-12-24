@@ -208,7 +208,7 @@ public sealed record GestureActions(
 /// Saved moves that buttons follow: editing one changes every button that uses it, in every profile. It has no
 /// clicks; those stay on each button. Built-in presets keep their IDs, so an edited one is stored under the same ID.
 /// </summary>
-/// <param name="Icon">A Phosphor icon name, as profiles have, or null.</param>
+/// <param name="Icon">A stored icon name, as profiles have, or null.</param>
 public sealed record GesturePreset(
     string Id, string Name, ButtonAction Up, ButtonAction Down, ButtonAction Left, ButtonAction Right, string? Icon = null)
 {
@@ -308,10 +308,10 @@ public sealed record ButtonBinding(
             GestureMode when Preset is null => "A gesture binding needs a preset or its five actions.",
             GestureMode when Action is null => "A gesture binding needs an action for its click.",
             GestureMode => Action.Problem(platform) ?? Clicks.Problem(platform) ?? ClickHoldsLayer(Action),
-            RoseMode when Rose is null && Menu is null => "A rose binding needs a rose menu.",
-            RoseMode when DoubleClick is not null || TripleClick is not null => "A rose's quick press runs alone, without double or triple clicks.",
+            RoseMode when Rose is null && Menu is null => "A radial menu binding needs a radial menu.",
+            RoseMode when DoubleClick is not null || TripleClick is not null => "A radial menu's quick press runs alone, without double or triple clicks.",
             RoseMode when Action is { Type: ActionTypes.Hold } or { Repeat: true } or { HoldsLayer: true } =>
-                "A rose's quick press runs when you let go, so it can't hold keys or a layer, or repeat.",
+                "A radial menu's quick press runs when you let go, so it can't hold keys or a layer, or repeat.",
             RoseMode => Action?.Problem(platform) ?? Rose?.Problem(platform),
             InheritMode when Action is not null || Gesture is not null || Rose is not null || Menu is not null
                 || Preset is not null || DoubleClick is not null || TripleClick is not null =>

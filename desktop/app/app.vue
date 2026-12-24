@@ -13,9 +13,6 @@
 import { MotionConfig } from "motion-v";
 import { TooltipProvider } from "reka-ui";
 
-// Phosphor's bold stroke at 16px matches the 1.5–1.6px strokes the UI was drawn with.
-provide("weight", "bold");
-
 useWindowDrag();
 
 // The window is see-through over the system's backdrop; app.css makes the page's surfaces see-through to match.
@@ -25,7 +22,8 @@ if (shell) document.documentElement.dataset.glass = "";
 // paste, and a dev build keeps it everywhere for the inspector.
 function blockNativeMenu(event: MouseEvent) {
   const target = event.target as HTMLElement | null;
-  if (!import.meta.dev && !target?.closest("input, textarea, [contenteditable]")) event.preventDefault();
+  if (!import.meta.dev && !target?.closest("input, textarea, [contenteditable]"))
+    event.preventDefault();
 }
 onMounted(() => window.addEventListener("contextmenu", blockNativeMenu));
 onBeforeUnmount(() => window.removeEventListener("contextmenu", blockNativeMenu));

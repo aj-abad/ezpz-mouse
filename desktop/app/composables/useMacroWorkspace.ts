@@ -1,13 +1,13 @@
 import {
-  PhArrowDown,
-  PhArrowUp,
-  PhCopy,
-  PhPencilSimple,
-  PhPlus,
-  PhScissors,
-  PhTrash,
-  PhClipboardText,
-} from "@phosphor-icons/vue";
+  IconArrowDown,
+  IconArrowUp,
+  IconCopy,
+  IconPencilSimple,
+  IconPlus,
+  IconScissors,
+  IconTrash,
+  IconClipboardText,
+} from "~/utils/icons";
 import type { MacroStep } from "~/composables/useAgent";
 import type { MenuEntry, MenuAction } from "~/utils/menu";
 
@@ -209,23 +209,23 @@ export function useMacroWorkspace() {
     });
   }
   const headerActions = computed<MenuAction[]>(() => [
-    { label: "Rename", icon: PhPencilSimple, select: () => focusName() },
-    { label: "Duplicate macro", icon: PhCopy, disabled: !!problem.value, select: () => void duplicate() },
-    { label: "Delete macro", icon: PhTrash, danger: true, select: () => askDelete() },
+    { label: "Rename", icon: IconPencilSimple, select: () => focusName() },
+    { label: "Duplicate macro", icon: IconCopy, disabled: !!problem.value, select: () => void duplicate() },
+    { label: "Delete macro", icon: IconTrash, danger: true, select: () => askDelete() },
   ]);
   function macroMenu(id: string): MenuEntry[] {
     return [
-      { label: "Rename", icon: PhPencilSimple, disabled: recording.value, select: () => focusName(id) },
+      { label: "Rename", icon: IconPencilSimple, disabled: recording.value, select: () => focusName(id) },
       {
         label: "Duplicate macro",
-        icon: PhCopy,
+        icon: IconCopy,
         disabled: recording.value || !!macroProblem(documents.get(id)!.macro),
         select: () => void duplicate(id),
       },
       "separator",
       {
         label: "Delete macro",
-        icon: PhTrash,
+        icon: IconTrash,
         danger: true,
         disabled: recording.value,
         select: () => askDelete(id),
@@ -242,39 +242,39 @@ export function useMacroWorkspace() {
   function stepMenu(index: number): MenuEntry[] {
     const disabled = recording.value;
     return [
-      { label: "Cut", icon: PhScissors, shortcut: `${command}X`, disabled, select: () => void copy(true) },
-      { label: "Copy", icon: PhCopy, shortcut: `${command}C`, disabled, select: () => void copy() },
+      { label: "Cut", icon: IconScissors, shortcut: `${command}X`, disabled, select: () => void copy(true) },
+      { label: "Copy", icon: IconCopy, shortcut: `${command}C`, disabled, select: () => void copy() },
       {
         label: "Paste after selection",
-        icon: PhClipboardText,
+        icon: IconClipboardText,
         shortcut: `${command}V`,
         disabled,
         select: () => void paste(),
       },
-      { label: "Duplicate", icon: PhCopy, shortcut: `${command}D`, disabled, select: duplicateSteps },
+      { label: "Duplicate", icon: IconCopy, shortcut: `${command}D`, disabled, select: duplicateSteps },
       "separator",
       {
         label: "Move earlier",
-        icon: PhArrowUp,
+        icon: IconArrowUp,
         shortcut: "Alt+↑",
         disabled: disabled || Math.min(...selection.value) <= 0,
         select: () => nudge(-1),
       },
       {
         label: "Move later",
-        icon: PhArrowDown,
+        icon: IconArrowDown,
         shortcut: "Alt+↓",
         disabled: disabled || Math.max(...selection.value) >= (draft.value?.steps.length ?? 0) - 1,
         select: () => nudge(1),
       },
       {
         label: "Insert delay before",
-        icon: PhPlus,
+        icon: IconPlus,
         disabled,
         select: () => insert([{ type: "wait", ms: 50 }], index, "Insert delay"),
       },
       "separator",
-      { label: "Delete", icon: PhTrash, shortcut: "⌫", danger: true, disabled, select: remove },
+      { label: "Delete", icon: IconTrash, shortcut: "⌫", danger: true, disabled, select: remove },
     ];
   }
   function scaleDelays(factor: number) {

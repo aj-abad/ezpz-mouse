@@ -6,10 +6,14 @@
     </div>
     <UiScrollArea
       ref="scrollArea"
-      :viewport-attrs="{ role: 'listbox', 'aria-label': 'Macro step list', 'aria-multiselectable': true, tabindex: selected.length ? -1 : 0 }"
+      :viewport-attrs="{
+        role: 'listbox',
+        'aria-label': 'Macro step list',
+        'aria-multiselectable': true,
+        tabindex: selected.length ? -1 : 0,
+      }"
       content-class="p-1.5"
-      class="relative min-h-0 flex-1"
-    >
+      class="relative min-h-0 flex-1">
       <UiContextMenu v-for="entry in entries" :key="entry.index" :items="menu(entry.index)">
         <button
           type="button"
@@ -28,29 +32,25 @@
           @click="(event) => !disabled && !skipClick && emit('select', entry.index, event)"
           @contextmenu="!disabled && emit('context', entry.index)"
           @dblclick="!disabled && emit('edit')"
-          @pointerdown="(event) => startPointer(event, entry.index)"
-        >
+          @pointerdown="(event) => startPointer(event, entry.index)">
           <span
             v-if="dragging && boundary === entry.index"
             aria-hidden="true"
-            class="absolute inset-x-0 top-0 h-0.5 bg-accent"
-          />
-          <PhDotsSixVertical class="size-3.5 shrink-0 text-ink-3" aria-hidden="true" />
+            class="absolute inset-x-0 top-0 h-0.5 bg-accent" />
+          <IconDotsSixVertical class="size-3.5 shrink-0 text-ink-3" aria-hidden="true" />
           <span class="w-4 shrink-0 text-right text-ink-3 tabular-nums">{{ entry.index + 1 }}</span>
           <component :is="ICONS[entry.step.type]" class="size-3.5 shrink-0 text-ink-3" />
           <span class="min-w-0 flex-1 truncate">{{ macroStepText(entry.step, keyLabel) }}</span>
-          <span class="shrink-0 text-[11px] text-ink-3 tabular-nums">{{ entry.at }} ms</span>
+          <span class="shrink-0 text-xxs text-ink-3 tabular-nums">{{ entry.at }} ms</span>
           <span
             v-if="dragging && boundary === entry.index + 1 && boundary === steps.length"
             aria-hidden="true"
-            class="absolute inset-x-0 bottom-0 h-0.5 bg-accent"
-          />
+            class="absolute inset-x-0 bottom-0 h-0.5 bg-accent" />
         </button>
       </UiContextMenu>
       <p
         v-if="!steps.length"
-        class="grid h-full min-h-20 place-items-center px-5 text-center text-xs leading-relaxed text-ink-3"
-      >
+        class="grid h-full min-h-20 place-items-center px-5 text-center text-xs leading-relaxed text-ink-3">
         Record a shortcut or add a step.<br />Drag steps to reorder them.
       </p>
     </UiScrollArea>
@@ -58,7 +58,13 @@
 </template>
 
 <script setup lang="ts">
-import { PhCursorClick, PhDotsSixVertical, PhHourglass, PhKeyboard, PhTextT } from "@phosphor-icons/vue";
+import {
+  IconCursorClick,
+  IconDotsSixVertical,
+  IconHourglass,
+  IconKeyboard,
+  IconTextT,
+} from "~/utils/icons";
 import type { MacroStep } from "~/composables/useAgent";
 import type { MenuEntry } from "~/utils/menu";
 const {
@@ -82,7 +88,7 @@ const emit = defineEmits<{
   move: [boundary: number];
   edit: [];
 }>();
-const ICONS = { keys: PhKeyboard, text: PhTextT, wait: PhHourglass, click: PhCursorClick };
+const ICONS = { keys: IconKeyboard, text: IconTextT, wait: IconHourglass, click: IconCursorClick };
 const entries = computed(() => macroEntries(steps));
 const scrollArea = useTemplateRef<{ viewport?: HTMLElement }>("scrollArea");
 const list = computed(() => scrollArea.value?.viewport);
@@ -123,7 +129,8 @@ function startPointer(event: PointerEvent, index: number) {
   };
   const finish = (e: PointerEvent) => {
     cleanup();
-    if (e.type === "pointerup" && dragging.value && boundary.value >= 0) emit("move", boundary.value);
+    if (e.type === "pointerup" && dragging.value && boundary.value >= 0)
+      emit("move", boundary.value);
     dragging.value = false;
     boundary.value = -1;
     setTimeout(() => (skipClick.value = false), 0);

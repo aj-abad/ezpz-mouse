@@ -9,7 +9,7 @@ namespace EzPz.Actions;
 /// can hold folders in turn.
 /// </summary>
 /// <param name="Label">What the rose shows; the agent falls back to a short name for the action.</param>
-/// <param name="Icon">A Phosphor icon name, for the app to show.</param>
+/// <param name="Icon">A stored icon name, for the app to show.</param>
 /// <param name="IconPath">
 /// The icon's SVG path data on a 256-unit square, which the overlay draws; the agent has no icon font of its own.
 /// </param>
@@ -46,19 +46,19 @@ public sealed record RoseItem(
     public string? Problem(IPlatform platform)
     {
         if (Label is { Length: > MaxLabel })
-            return $"A rose option's label is at most {MaxLabel} characters.";
+            return $"A radial menu option's label is at most {MaxLabel} characters.";
         if (IconPath is { } path && (path.Length > MaxIconPath || !Svg.SvgPath.TryParse(path, out _)))
-            return "A rose option's icon isn't a path the agent can draw.";
+            return "A radial menu option's icon isn't a path the agent can draw.";
         if (PassThrough)
             return IsFolder ? "An option that shows the main layer's can't be a folder of its own." : null;
         if (Items is { } items)
             return Action.IsSet ? "A folder opens its options, so it runs no action of its own." : RoseMenu.ItemsProblem(items, platform);
         if (Action.Type == ActionTypes.Hold)
-            return "A rose option runs when you let go, so it taps keys rather than holding them.";
+            return "A radial menu option runs when you let go, so it taps keys rather than holding them.";
         if (Action.HoldsLayer)
-            return "A rose option runs when you let go, so it can toggle the second layer but not hold it.";
+            return "A radial menu option runs when you let go, so it can toggle the second layer but not hold it.";
         if (Action.Repeat)
-            return "A rose option runs once, so it can't repeat.";
+            return "A radial menu option runs once, so it can't repeat.";
         return Action.Problem(platform);
     }
 
@@ -82,7 +82,7 @@ public sealed record RoseItem(
 /// </summary>
 /// <param name="Id">The menu's ID in the library; null for a rose carried whole on a binding from before it.</param>
 /// <param name="Name">What the library calls it.</param>
-/// <param name="Icon">A Phosphor icon name, as profiles have, or null.</param>
+/// <param name="Icon">A stored icon name, as profiles have, or null.</param>
 public sealed record RoseMenu(IReadOnlyList<RoseItem> Items, string? Id = null, string? Name = null, string? Icon = null)
 {
     public const int MinItems = 2;
@@ -93,7 +93,7 @@ public sealed record RoseMenu(IReadOnlyList<RoseItem> Items, string? Id = null, 
     public static string? ItemsProblem(IReadOnlyList<RoseItem>? items, IPlatform platform)
     {
         if (items is not { Count: >= MinItems and <= MaxItems })
-            return $"A rose and each of its folders have {MinItems} to {MaxItems} options.";
+            return $"A radial menu and each of its folders have {MinItems} to {MaxItems} options.";
         return items.Select(item => item.Problem(platform)).FirstOrDefault(problem => problem is not null);
     }
 

@@ -24,7 +24,7 @@
             <component :is="entry.icon ?? 'span'" class="size-4 shrink-0" :class="!entry.danger && 'text-ink-2'" />
             <span class="flex-1 truncate">{{ entry.label }}</span>
             <span v-if="entry.shortcut" class="ml-4 text-xs text-ink-3">{{ entry.shortcut }}</span>
-            <PhCheck v-if="entry.checked" class="size-4 shrink-0" />
+            <IconCheck v-if="entry.checked" class="size-4 shrink-0" />
           </ContextMenuItem>
         </template>
         </UiScrollArea>
@@ -34,7 +34,7 @@
 </template>
 
 <script setup lang="ts">
-import { PhCheck } from "@phosphor-icons/vue";
+import { IconCheck } from "~/utils/icons";
 import {
   ContextMenuContent,
   ContextMenuItem,

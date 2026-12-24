@@ -60,7 +60,7 @@
           :aria-label="`Put back ${chordLabel(DEFAULT_NAVIGATION_KEYS[navButton])}`"
           :title="`Put back ${chordLabel(DEFAULT_NAVIGATION_KEYS[navButton])}`"
           @click="setNavigationKeys(null)">
-          <PhArrowCounterClockwise class="size-4" />
+          <IconArrowCounterClockwise class="size-4" />
         </button>
       </template>
       <button v-if="macroKeys" type="button" class="text-xs font-medium text-accent hover:underline" @click="useAsShortcut">
@@ -81,7 +81,7 @@
 </template>
 
 <script setup lang="ts">
-import { PhArrowCounterClockwise } from "@phosphor-icons/vue";
+import { IconArrowCounterClockwise } from "~/utils/icons";
 import type { ButtonAction } from "~/composables/useAgent";
 import { DEFAULT_NAVIGATION_KEYS } from "~/composables/useAgent";
 
@@ -191,7 +191,7 @@ const canRepeat = computed(() => !inherits && !!modelValue && allowRepeat && rep
 const keepRepeat = (action: ButtonAction): ButtonAction =>
   allowRepeat && modelValue?.repeat && repeatable(action) ? { ...action, repeat: true } : action;
 const actionHint = computed(() => {
-  if (inherits) return "Clicks, gestures and roses all come from that profile, and change with it.";
+  if (inherits) return "Clicks, gestures and radial menus all come from that profile, and change with it.";
   if (modelValue?.type === "hold") return "Keys stay down until you release the button.";
   if (modelValue?.type === "press") return "One key combination, saved only on this action.";
   if (modelValue?.type === "macro") return "Shared macro. Editing it updates every assignment.";

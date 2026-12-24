@@ -28,12 +28,12 @@
       :d="line.path"
       stroke-linecap="round"
       stroke-linejoin="round"
-      class="stroke-ink [stroke-width:2]" />
+      class="stroke-ink stroke-2" />
 
     <g
       v-for="dot in dots"
       :key="dot.id"
-      class="light-dots transition-opacity duration-150 ease-out [&>*]:origin-center [&>*]:[transform-box:fill-box]"
+      class="light-dots transition-opacity duration-150 ease-out *:origin-center *:transform-fill"
       :class="selected && dot.id !== selected && dot.id !== active && 'opacity-50'">
       <!-- Pressing the control on the mouse sends a ring out from its dot, so you can find it by pressing it. -->
       <motion.circle
@@ -60,7 +60,10 @@
         r="12.5"
         stroke-width="1"
         class="drop-shadow-[0_1px_3px_rgb(0_0_0/0.22)] transition-[fill,stroke,scale]"
-        :class="[dot.id === active ? 'fill-ink stroke-ink' : 'fill-white stroke-black/15', dot.id === pressed && 'scale-90']" />
+        :class="[
+          dot.id === active ? 'fill-ink stroke-ink' : 'fill-white stroke-black/15',
+          dot.id === pressed && 'scale-90',
+        ]" />
       <circle
         :cx="dot.x"
         :cy="dot.y"
@@ -74,7 +77,10 @@
   </svg>
 
   <!-- What you click; the dot it sits on is drawn above. Kept out of the tab order, as the list reaches every control. -->
-  <UiContextMenu v-for="(item, i) in items" :key="item.control.id" :items="menu?.(item.control.id) ?? []">
+  <UiContextMenu
+    v-for="(item, i) in items"
+    :key="item.control.id"
+    :items="menu?.(item.control.id) ?? []">
     <button
       type="button"
       tabindex="-1"
@@ -86,7 +92,7 @@
       @pointerdown="pressed = item.control.id"
       @pointerup="pressed = null"
       @pointerenter="emit('hover', item.control.id)"
-      @pointerleave="(pressed = null), emit('hover', null)" />
+      @pointerleave="((pressed = null), emit('hover', null))" />
   </UiContextMenu>
 </template>
 
@@ -115,6 +121,10 @@ const lines = computed(() =>
   items.map(({ control, top }) => ({ id: control.id, path: routePath(control, top, frame) })),
 );
 const dots = computed(() =>
-  items.map(({ control, customized }) => ({ id: control.id, customized, ...dotAt(control, frame) })),
+  items.map(({ control, customized }) => ({
+    id: control.id,
+    customized,
+    ...dotAt(control, frame),
+  })),
 );
 </script>

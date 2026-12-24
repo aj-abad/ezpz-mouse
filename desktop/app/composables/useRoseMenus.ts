@@ -1,6 +1,6 @@
 import type { RoseItem, RoseMenu } from "~/composables/useAgent";
 
-/** The rose menu library, who shows each menu, and changes to it that Ctrl+Z puts back. */
+/** The radial menu library, who shows each menu, and changes to it that Ctrl+Z puts back. */
 export function useRoseMenus() {
   const { state, attempt } = useAgent();
   const presets = useGesturePresets();
@@ -27,14 +27,14 @@ export function useRoseMenus() {
   async function change(menu: RoseMenu) {
     const before = find(menu.id);
     if (!(await save(menu))) return false;
-    rememberUndo(() => (before ? save(before) : remove(menu.id, menu.name)), () => save(menu), "Edit rose menu");
+    rememberUndo(() => (before ? save(before) : remove(menu.id, menu.name)), () => save(menu), "Edit radial menu");
     return true;
   }
 
   /** Deletes a menu. Buttons showing it keep pointing at it, so undo brings their rose back too. */
   async function discard(menu: RoseMenu) {
     if (!(await remove(menu.id, menu.name))) return false;
-    rememberUndo(() => save(menu), () => remove(menu.id, menu.name), "Delete rose menu");
+    rememberUndo(() => save(menu), () => remove(menu.id, menu.name), "Delete radial menu");
     return true;
   }
 
@@ -44,7 +44,7 @@ export function useRoseMenus() {
     return (await change({ ...from, id })) ? id : null;
   }
 
-  const blank = (): Omit<RoseMenu, "id"> => ({ name: "New rose menu", items: emptyOptions(4) });
+  const blank = (): Omit<RoseMenu, "id"> => ({ name: "New radial menu", items: emptyOptions(4) });
 
   return { menus, find, usedBy, change, discard, create, blank };
 }

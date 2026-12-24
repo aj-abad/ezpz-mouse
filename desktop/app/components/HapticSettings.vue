@@ -37,7 +37,7 @@
           class="flex items-center gap-2.5 rounded-xl bg-field px-3 py-2.5 text-left text-sm hover:bg-fill disabled:opacity-40"
           @click="attempt('playHaptic', { waveform }, 'Couldn\'t play the effect')">
           <span class="grid size-7 shrink-0 place-items-center rounded-full bg-ink text-on-ink">
-            <PhPlay weight="fill" class="size-3" />
+            <IconPlay filled class="size-3" />
           </span>
           {{ humanize(waveform) }}
         </button>
@@ -47,7 +47,7 @@
 </template>
 
 <script setup lang="ts">
-import { PhPlay } from "@phosphor-icons/vue";
+import { IconPlay } from "~/utils/icons";
 import type { DeviceState } from "~/composables/useAgent";
 
 const { device } = defineProps<{ device: DeviceState }>();
