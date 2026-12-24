@@ -1,5 +1,6 @@
 <template>
   <div class="flex h-full min-w-0 gap-3">
+    <LayoutPageActions><SharedBadge /></LayoutPageActions>
     <section aria-label="Radial menus" class="flex w-44 shrink-0 flex-col rounded-2xl bg-panel p-2">
       <div class="flex items-center justify-between px-2 py-2">
         <h2 class="text-xs font-semibold text-ink-2">Menus</h2>
@@ -189,6 +190,11 @@ import { usePage } from "~/composables/usePage";
 import { unfinishedRoseItem, useRoseMenus } from "~/composables/useRoseMenus";
 import { canonical } from "~/utils/gestures";
 import { IconPlus } from "~/utils/icons";
+
+definePageMeta({
+  title: "Radial menus",
+  description: "Ring menus around the pointer, with folders as deep as you like.",
+});
 
 const { openRose: openId, goTo } = usePage();
 const { state } = useAgent();

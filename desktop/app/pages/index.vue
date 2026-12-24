@@ -1,22 +1,12 @@
 <template>
-  <FitStage v-if="device" :width="STAGE.width" :height="STAGE.height">
-    <!-- The layer being edited. The drawing starts lower than this, so it sits in the space above it. -->
-    <div class="absolute top-0 left-0 z-10 flex w-76 flex-col gap-2">
-      <UiSegmented
-        :model-value="layer"
-        :options="LAYER_OPTIONS"
-        label="Layer to edit"
-        @update:model-value="(value) => (layer = value as LayerId)" />
-      <p class="flex min-h-8 items-start gap-1.5 px-1 text-xs leading-relaxed text-ink-3">
-        <span
-          v-if="layerOn"
-          class="mt-1.5 size-1.5 shrink-0 rounded-full bg-good"
-          aria-hidden="true" />
-        <span>{{ layerHint }}</span>
-      </p>
+  <div class="flex bg-red-500/10 h-full">
+    <div class="w-50">
+      <ProfilesList />
     </div>
-
-    <ControlMap
+    <div class="grow bg-red-200">
+      <h1 class="text-lg font-medium">Profiles</h1>
+    </div>
+    <!-- <ControlMap
       :items="items"
       :selected="selectedId"
       :active="hoveredId ?? selectedId"
@@ -24,24 +14,21 @@
       :pulse="pulse"
       :menu="(id) => menuFor(items.find((item) => item.control.id === id)!)"
       @select="open"
-      @hover="(id) => (hoveredId = id)" />
-
+      @hover="(id) => (hoveredId = id)" /> -->
     <!-- Opening a control pushes the list off to the left and brings its settings in from the right, while the
          drawing steps back to make room; going back reverses it. Both overlap while they cross, so neither waits. -->
-    <AnimatePresence :initial="false">
-      <motion.div
-        v-if="!selected"
-        key="list"
-        class="absolute top-0 rounded-2xl bg-panel"
-        :style="{ left: `${LIST.x}px`, width: `${LIST.width}px`, height: `${layout.height}px` }"
-        :initial="{ opacity: 0, x: -8 }"
-        :animate="{ opacity: 1, x: 0 }"
-        :exit="{ opacity: 0, x: -8, transition: EXIT }"
-        :transition="BASE">
+    <div class="w-64 bg-green-500 ml-auto">
+      <UiSegmented
+        :model-value="layer"
+        :options="LAYER_OPTIONS"
+        label="Layer to edit"
+        @update:model-value="(value) => (layer = value as LayerId)" />
+
+      <div v-if="!selected" key="list" class="rounded-2xl bg-panel">
         <template v-for="group in groups" :key="group.id">
           <h3
             :id="`group-${group.id}`"
-            class="absolute inset-x-0 flex items-end px-4.5 pb-2 text-xs font-medium text-ink-3"
+            class="inset-x-0 flex items-end px-4.5 pb-2 text-xs font-medium text-ink-3"
             :style="{ top: `${group.top}px`, height: `${LIST.header}px` }">
             {{ group.label }}
           </h3>
@@ -49,7 +36,7 @@
             <li
               v-for="(item, i) in group.items"
               :key="item.control.id"
-              class="absolute"
+              class=""
               :style="{
                 top: `${item.top}px`,
                 height: `${LIST.row}px`,
@@ -79,7 +66,7 @@
                   class="flex size-full items-center pr-2.5 pl-3"
                   @pointerenter="hoveredId = item.control.id"
                   @pointerleave="hoveredId = null">
-                  <SensorSettings class="w-full" :device="device" />
+                  <SensorSettings class="w-full" :device v-if="device" />
                 </div>
                 <button
                   v-else
@@ -107,18 +94,11 @@
             </li>
           </ul>
         </template>
-      </motion.div>
-
-      <motion.section
+      </div>
+      <section
         v-else-if="selected"
         :key="selected.control.id"
-        class="absolute top-0 bottom-0 flex flex-col rounded-2xl bg-panel"
-        :style="{ left: `${INSPECTOR.x}px`, width: `${INSPECTOR.width}px` }"
-        :aria-label="selected.label"
-        :initial="{ opacity: 0, x: 8 }"
-        :animate="{ opacity: 1, x: 0 }"
-        :exit="{ opacity: 0, x: 8, transition: EXIT }"
-        :transition="BASE">
+        class="flex flex-col rounded-2xl bg-panel">
         <!-- Every control's settings share this frame: what it is, a warning if it's shared, its settings,
              and a way back to the default. -->
         <UiContextMenu :items="menuFor(selected)">
@@ -132,19 +112,14 @@
             </button>
             <h2 class="text-lg font-semibold">{{ selected.label }}</h2>
             <p class="mt-0.5 text-sm text-ink-3">{{ DESCRIPTIONS[selected.control.id] }}</p>
-            <p
-              v-if="selected.shared"
-              class="mt-3 flex gap-2 rounded-lg bg-warn-fill px-3 py-2 text-[13px] text-warn">
-              <IconWarning class="mt-px size-4 shrink-0" />
-              {{ state?.optionsPlusRunning ? "Logi Options+" : "Another app" }} also responds to
-              this control. Set it here so a press does one thing.
-            </p>
           </header>
         </UiContextMenu>
-
-        <UiScrollArea class="min-h-0 flex-1" content-class="flex flex-col gap-6 px-6 pb-6">
-          <WheelSettings v-if="selected.control.id === 'wheel'" :device="device" />
-          <ThumbWheelSettings v-else-if="selected.control.id === 'thumbwheel'" :device="device" />
+        <UiScrollArea
+          class="min-h-0 flex-1"
+          content-class="flex flex-col gap-6 px-6 pb-6"
+          v-if="device">
+          <WheelSettings v-if="selected.control.id === 'wheel'" :device />
+          <ThumbWheelSettings v-else-if="selected.control.id === 'thumbwheel'" :device />
           <template v-else-if="selected.button">
             <ButtonEditor
               :button="selected.button"
@@ -153,10 +128,9 @@
               :apply="apply"
               @open-presets="(id) => goTo('gestures', id)"
               @open-roses="(id) => goTo('roses', id)" />
-            <HapticSettings v-if="selected.control.id === 'haptic'" :device="device" />
+            <HapticSettings v-if="selected.control.id === 'haptic'" :device />
           </template>
         </UiScrollArea>
-
         <footer
           class="flex h-14 shrink-0 items-center justify-between border-t border-line pr-3 pl-6">
           <span class="flex items-center gap-2 text-[13px] text-ink-3">
@@ -179,13 +153,9 @@
             {{ second && !selected.global ? "Use main layer" : "Reset to default" }}
           </UiButton>
         </footer>
-      </motion.section>
-    </AnimatePresence>
-
+      </section>
+    </div>
     <p class="absolute bottom-0 left-0 h-5 text-sm text-ink-3" aria-live="polite">
-      <span v-if="!flashed" class="text-xs"
-        >Pointer speed, wheel feel and haptics apply to every profile.</span
-      >
       <AnimatePresence>
         <motion.span
           v-if="flashed"
@@ -199,7 +169,7 @@
         </motion.span>
       </AnimatePresence>
     </p>
-  </FitStage>
+  </div>
 </template>
 
 <script setup lang="ts">
@@ -238,7 +208,12 @@ import {
 import type { MenuEntry } from "~/utils/menu";
 import { BASE, EXIT, FAST, PULSE } from "~/utils/motion";
 
-const { state, device, lastGesture, lastClick, lastRose, lastPress, attempt } = useAgent();
+definePageMeta({
+  title: "Profiles",
+});
+
+const { state, device, pipeConnected, lastGesture, lastClick, lastRose, lastPress, attempt } =
+  useAgent();
 
 const view = useProfileView();
 const { layer, second, bindings, mainBindings } = view;
@@ -246,8 +221,8 @@ const bindingFor = (button: string) => bindings.value.find((b) => b.button === b
 const mainBindingFor = (button: string) => mainBindings.value.find((b) => b.button === button);
 
 const LAYER_OPTIONS = [
-  { value: "main", label: "Main layer" },
-  { value: "second", label: "Second layer" },
+  { value: "main", label: "Layer 1 " },
+  { value: "second", label: "Layer 2" },
 ];
 /** Whether the second layer is on right now, in the profile shown. */
 const layerOn = computed(
@@ -258,13 +233,6 @@ const reachesLayer = computed(() =>
     [b.action, b.doubleClick, b.tripleClick].some((a) => a?.type === "layer"),
   ),
 );
-const layerHint = computed(() => {
-  if (layerOn.value) return "The second layer is on now.";
-  if (!reachesLayer.value) return "Set a button to Hold or Toggle second layer to reach it.";
-  return second.value
-    ? "Runs while a button holds or toggles it. Controls left unset do what they do in the main layer."
-    : "A button holds or toggles the second layer.";
-});
 
 const hoveredId = ref<ControlId | null>(null);
 const { openControl: selectedId, goTo } = usePage();

@@ -8,7 +8,7 @@
         :aria-label="`Easy-Switch: channel ${hosts.current + 1}, ${current?.name || 'this computer'}`"
         :title="current?.name || undefined"
         class="group flex h-8 max-w-full min-w-0 items-center gap-2 rounded-full pr-2.5 pl-1.5 text-sm text-ink-2 ring-1 ring-line ring-inset transition-colors duration-150 hover:bg-fill hover:text-ink data-[state=open]:bg-fill data-[state=open]:text-ink">
-        <ChannelBadge :index="hosts.current" current class="size-5 text-xxs" />
+        <LayoutEasySwitchIcon :index="hosts.current" class="size-4 shrink-0 text-ink" />
         <span class="truncate font-medium">{{ current?.name || "This computer" }}</span>
         <IconCaretDown
           class="size-3.5 shrink-0 text-ink-3 transition-transform duration-150 group-data-[state=open]:rotate-180" />
@@ -21,7 +21,7 @@
         <li v-for="channel in hosts.channels" :key="channel.index">
           <UiContextMenu :items="channelMenu(channel)">
             <div
-              class="relative flex h-32 flex-col rounded-xl p-3 transition-colors duration-150"
+              class="relative flex h-32 flex-col rounded-xl p-3"
               :class="[
                 channel.index === hosts.current
                   ? 'bg-panel ring-2 ring-ink'
@@ -29,30 +29,31 @@
                     ? 'bg-panel hover:bg-fill'
                     : 'ring-1 ring-line ring-dashed',
               ]">
-              <ChannelBadge
-                :index="channel.index"
-                :current="channel.index === hosts.current"
-                class="size-6 text-xs" />
-              <component
-                :is="channel.paired ? IconLaptop : IconPlus"
-                class="mt-auto mb-1.5 size-6"
-                :class="channel.paired ? 'text-ink-2' : 'text-ink-3'" />
-              <InlineRename
-                v-if="renaming && channel.index === hosts.current"
-                class="-mx-1 flex-none"
-                :value="channel.name"
-                label="This computer's name on the mouse"
-                :maxlength="hosts.maxNameLength"
-                @save="rename"
-                @cancel="renaming = false" />
-              <template v-else>
-                <span
-                  class="truncate text-sm"
-                  :class="channel.paired ? 'font-medium' : 'text-ink-3'">
-                  {{ channel.paired ? channel.name || "Unnamed computer" : "Empty" }}
-                </span>
-                <span class="text-xs text-ink-3">{{ status(channel) }}</span>
-              </template>
+              <div class="size-8">
+                <LayoutEasySwitchIcon
+                  :index="channel.index"
+                  class="size-full shrink-0 text-ink-2"
+                  :class="channel.index === hosts.current ? 'text-ink' : undefined"
+                  v-if="channel.paired" />
+                <IconPlus v-else class="size-full text-ink-3" />
+              </div>
+              <div class="mt-auto flex flex-col">
+                <InlineRename
+                  v-if="renaming && channel.index === hosts.current"
+                  class="-mx-1 flex-none mt-auto"
+                  :value="channel.name"
+                  label="This computer's name on the mouse"
+                  :maxlength="hosts.maxNameLength"
+                  @save="rename"
+                  @cancel="renaming = false" />
+                <template v-else>
+                  <span
+                    class="truncate text-sm"
+                    :class="channel.paired ? 'font-medium' : 'text-ink-3'">
+                    {{ channel.paired ? channel.name || "Unnamed computer" : "Empty" }}
+                  </span>
+                </template>
+              </div>
               <!-- The whole card is the button; the rename field sits above it when it's open. -->
               <button
                 v-if="!(renaming && channel.index === hosts.current)"
@@ -73,7 +74,7 @@
           Keyboard shortcuts
         </h3>
         <div v-for="channel in others" :key="channel.index" class="flex items-center gap-2">
-          <ChannelBadge :index="channel.index" :current="false" class="size-6 shrink-0 text-xs" />
+          <LayoutEasySwitchIcon :index="channel.index" class="size-6 shrink-0 text-xs" />
           <span class="w-24 shrink-0 truncate text-sm" :title="label(channel)">{{
             label(channel)
           }}</span>

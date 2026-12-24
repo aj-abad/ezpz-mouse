@@ -261,8 +261,14 @@ export const PROFILE_ICONS: Record<string, Icon> = {
   sigma: IconSigma,
 };
 
+/** The default profile always wears this one, and no other profile is offered it. */
+export const DEFAULT_PROFILE_ICON = "house";
+export const PROFILE_ICON_CHOICES = Object.keys(PROFILE_ICONS).filter(
+  (name) => name !== DEFAULT_PROFILE_ICON,
+);
+
 /** The first icon no profile wears yet, so a new profile looks different from the rest. */
 export function unusedProfileIcon(profiles: { icon: string | null }[]) {
   const worn = new Set(profiles.map((p) => p.icon));
-  return Object.keys(PROFILE_ICONS).find((name) => !worn.has(name)) ?? null;
+  return PROFILE_ICON_CHOICES.find((name) => !worn.has(name)) ?? null;
 }

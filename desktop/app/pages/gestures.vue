@@ -1,5 +1,6 @@
 <template>
   <div class="flex h-full min-w-0 gap-3">
+    <LayoutPageActions><SharedBadge /></LayoutPageActions>
     <section
       aria-label="Gesture presets"
       class="flex w-44 shrink-0 flex-col rounded-2xl bg-panel p-2">
@@ -172,6 +173,11 @@ import { useGesturePresets } from "~/composables/useGesturePresets";
 import { usePage } from "~/composables/usePage";
 import { canonical, complete, countsText, DIRECTION_LABELS, DIRECTIONS } from "~/utils/gestures";
 import { IconPlus } from "~/utils/icons";
+
+definePageMeta({
+  title: "Gestures",
+  description: "Turn a held button and a movement into an action.",
+});
 
 const { openPreset: openId, goTo } = usePage();
 const { lastGesture, state } = useAgent();

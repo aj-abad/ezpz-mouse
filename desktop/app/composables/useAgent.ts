@@ -138,7 +138,7 @@ export interface DeviceState {
 export interface ProfileSummary {
   id: string;
   name: string;
-  /** A key of `PROFILE_ICONS`, or null for the profile's initial. */
+  /** A key of `PROFILE_ICONS`, or null for its first program's icon, or its initial without programs. */
   icon: string | null;
   /** Program IDs, such as "chrome.exe", that run it while they're in front; empty for one chosen by hand. */
   programs: string[];
@@ -372,6 +372,7 @@ const OPTIMISTIC = new Set([
   "setBindings",
   "switchProfile",
   "setProfileIcon",
+  "renameProfile",
   "setStartAtLogin",
   "setMultiClickMs",
   "setHostName",
@@ -393,7 +394,8 @@ function settingKey(method: string, params: Record<string, unknown>) {
   if (method === "setMacro") return `${method}:${(params.macro as { id: string }).id}`;
   if (method === "setBindings" || method === "setThumbWheel")
     return `${method}:${params.profile ?? ""}:${!!params.layer}`;
-  if (method === "setProfilePrograms") return `${method}:${params.id}`;
+  if (method === "setProfilePrograms" || method === "setProfileIcon" || method === "renameProfile")
+    return `${method}:${params.id}`;
   if (method === "setHostShortcut") return `${method}:${params.host}`;
   if (method === "setNavigationKeys") return `${method}:${params.button}`;
   return method;
