@@ -1,9 +1,8 @@
 <template>
   <div class="relative flex h-full flex-col">
-    <div v-if="isMac" class="h-7 shrink-0" />
     <LayoutHeader />
+    <LayoutNav />
     <div class="flex min-h-0 flex-1">
-      <LayoutNav />
       <div class="flex min-w-0 flex-1 flex-col">
         <header class="flex h-20 shrink-0 items-center gap-5 px-6 py-3">
           <div class="min-w-0 flex-1">
@@ -87,6 +86,7 @@
         </main>
       </div>
     </div>
+    <LayoutMouseStatus />
   </div>
 </template>
 

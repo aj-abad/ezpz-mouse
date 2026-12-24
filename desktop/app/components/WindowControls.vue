@@ -4,14 +4,14 @@
        stay out of the tab order: the keyboard has Alt+F4 and Win+Down, and Tab shouldn't stop on Close on its way
        to the settings. Screen readers still reach them by name. -->
   <div
-    class="flex items-center gap-1 transition-opacity duration-150"
+    class="flex items-center gap-1 transition-opacity duration-150 h-full"
     :class="!focused && 'opacity-50'">
     <button
       type="button"
       tabindex="-1"
       aria-label="Minimize"
       :class="BUTTON"
-      class="hover:bg-fill hover:text-ink size-12"
+      class="hover:bg-fill hover:text-ink size-10"
       @click="minimize">
       <IconMinus class="size-4" />
     </button>
@@ -20,7 +20,7 @@
       tabindex="-1"
       aria-label="Close"
       :class="BUTTON"
-      class="hover:bg-danger hover:text-white size-12"
+      class="hover:bg-danger hover:text-white size-10"
       @click="close">
       <IconX class="size-4" />
     </button>
