@@ -161,8 +161,6 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref, useTemplateRef } from "vue";
-
 import type { MacroStep } from "~/composables/useAgent";
 import { IconMinus, IconPlus } from "~/utils/icons";
 import { keyLabel } from "~/utils/keys";

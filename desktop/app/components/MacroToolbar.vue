@@ -115,7 +115,6 @@
 
 <script setup lang="ts">
 import { PopoverRoot, PopoverTrigger } from "reka-ui";
-import { ref } from "vue";
 
 import type { MacroStep } from "~/composables/useAgent";
 import {

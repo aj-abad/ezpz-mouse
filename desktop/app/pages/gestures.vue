@@ -165,7 +165,6 @@ import {
   DialogRoot,
   DialogTitle,
 } from "reka-ui";
-import { computed, ref, watch } from "vue";
 
 import type { ButtonAction, Direction, GesturePreset } from "~/composables/useAgent";
 import { useAgent } from "~/composables/useAgent";

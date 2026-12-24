@@ -50,7 +50,6 @@
 
 <script setup lang="ts">
 import { SliderRange, SliderRoot, SliderThumb, SliderTrack } from "reka-ui";
-import { computed, useId } from "vue";
 
 const {
   min,

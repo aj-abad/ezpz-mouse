@@ -8,7 +8,6 @@
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref, useTemplateRef } from "vue";
 /** Draws its content at a fixed design size, scaled to fit the space it's given. */
 const {
   width,

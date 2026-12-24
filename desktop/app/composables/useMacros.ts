@@ -1,5 +1,3 @@
-import { computed } from "vue";
-
 import type { Macro, MacroStep } from "~/composables/useAgent";
 import { useAgent } from "~/composables/useAgent";
 import { useGesturePresets } from "~/composables/useGesturePresets";

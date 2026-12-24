@@ -98,7 +98,6 @@
 
 <script setup lang="ts">
 import { motion } from "motion-v";
-import { computed, ref } from "vue";
 
 import type { Control, ControlId, Frame } from "~/utils/controlMap";
 import { dotAt, imageSize, routePath, STAGE } from "~/utils/controlMap";

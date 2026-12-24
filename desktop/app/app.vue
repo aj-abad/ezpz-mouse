@@ -12,9 +12,7 @@
 <script setup lang="ts">
 import { MotionConfig } from "motion-v";
 import { TooltipProvider } from "reka-ui";
-import { onBeforeUnmount, onMounted } from "vue";
 
-import { NuxtLayout, NuxtPage } from "#components";
 import { useWindowDrag } from "~/composables/useWindowDrag";
 import { shell } from "~/utils/shell";
 

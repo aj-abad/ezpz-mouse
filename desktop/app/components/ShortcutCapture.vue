@@ -30,8 +30,6 @@
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, ref, useTemplateRef } from "vue";
-
 import { useAgent } from "~/composables/useAgent";
 import { chordLabel } from "~/utils/actions";
 import { keyLabel } from "~/utils/keys";

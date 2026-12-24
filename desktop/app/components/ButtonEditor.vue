@@ -193,7 +193,6 @@
 </template>
 <script setup lang="ts">
 import { PopoverRoot, PopoverTrigger } from "reka-ui";
-import { computed, onBeforeUnmount, ref, watch } from "vue";
 
 import type { ButtonAction, ButtonBinding, ButtonState, Direction } from "~/composables/useAgent";
 import { useAgent } from "~/composables/useAgent";

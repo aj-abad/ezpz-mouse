@@ -71,7 +71,6 @@ import {
   PopoverRoot,
   PopoverTrigger,
 } from "reka-ui";
-import { computed, ref, watch } from "vue";
 
 import type { ButtonAction, ShortcutInfo } from "~/composables/useAgent";
 import { useAgent } from "~/composables/useAgent";

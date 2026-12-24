@@ -15,7 +15,6 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from "vue";
 const { percent, charging = false } = defineProps<{ percent: number; charging?: boolean }>();
 
 /** The inside of the outline, less a gap all round. */

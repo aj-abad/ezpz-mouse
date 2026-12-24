@@ -1,6 +1,3 @@
-import { computed, ref } from "vue";
-
-import { navigateTo, useRoute } from "#imports";
 import type { ControlId } from "~/utils/controlMap";
 
 const PATHS = {

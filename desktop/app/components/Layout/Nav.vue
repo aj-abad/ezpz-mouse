@@ -35,8 +35,6 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from "vue";
-
 import { useAgent } from "~/composables/useAgent";
 import type { Page } from "~/composables/usePage";
 import { usePage } from "~/composables/usePage";

@@ -58,8 +58,6 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref, useTemplateRef, watch } from "vue";
-
 import type { MacroStep } from "~/composables/useAgent";
 import {
   IconCursorClick,

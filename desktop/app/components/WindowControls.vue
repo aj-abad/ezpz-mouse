@@ -28,8 +28,6 @@
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from "vue";
-
 import { IconMinus, IconX } from "~/utils/icons";
 import { closeWindow, minimizeWindow } from "~/utils/shell";
 

@@ -92,7 +92,6 @@
 
 <script setup lang="ts">
 import { AnimatePresence, motion } from "motion-v";
-import { computed, onBeforeUnmount, onMounted, watch } from "vue";
 
 import { useAgent } from "~/composables/useAgent";
 import type { Page } from "~/composables/usePage";

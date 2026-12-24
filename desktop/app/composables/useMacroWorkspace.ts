@@ -1,5 +1,3 @@
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from "vue";
-
 import type { MacroStep } from "~/composables/useAgent";
 import { useAgent } from "~/composables/useAgent";
 import { useMacroEditor } from "~/composables/useMacroEditor";

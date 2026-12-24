@@ -92,8 +92,6 @@
 </template>
 
 <script setup lang="ts">
-import { computed, useTemplateRef } from "vue";
-
 import type { MacroStep } from "~/composables/useAgent";
 import { MACRO_TEXT_LIMIT, MACRO_WAIT_LIMIT } from "~/utils/macroEditing";
 const {

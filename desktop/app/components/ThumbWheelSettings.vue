@@ -73,8 +73,6 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watchEffect } from "vue";
-
 import type { ButtonAction, DeviceState, ThumbWheelSettings } from "~/composables/useAgent";
 import { useAgent } from "~/composables/useAgent";
 import { useProfileView } from "~/composables/useProfileView";

@@ -4,8 +4,8 @@ import tailwindcss from "@tailwindcss/vite";
 export default defineNuxtConfig({
   compatibilityDate: "2026-10-01",
   ssr: false,
-  // Only the components in app/components are auto-imported; everything else is imported where it is used.
-  imports: { autoImport: false },
+  // Vue, Nuxt and app/components are auto-imported; composables and utils are imported where they are used.
+  imports: { scan: false },
   components: [{ path: "~/components", extensions: ["vue"] }],
   devtools: { enabled: false },
   css: ["~/assets/css/app.css"],

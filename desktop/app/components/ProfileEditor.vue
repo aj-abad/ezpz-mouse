@@ -130,8 +130,6 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef } from "vue";
-
 import type { ProfileSummary, ProgramInfo } from "~/composables/useAgent";
 import { reportFailure, useAgent } from "~/composables/useAgent";
 import { IconCaretRight, IconX } from "~/utils/icons";

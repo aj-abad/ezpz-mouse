@@ -1,5 +1,3 @@
-import { computed, ref } from "vue";
-
 import type { ButtonBinding, ProfileSummary, ThumbWheelSettings } from "~/composables/useAgent";
 import { useAgent } from "~/composables/useAgent";
 

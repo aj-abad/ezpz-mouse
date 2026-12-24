@@ -56,7 +56,6 @@
 
 <script setup lang="ts">
 import { PopoverAnchor, PopoverRoot, PopoverTrigger } from "reka-ui";
-import { computed, ref, useTemplateRef } from "vue";
 
 import type { DeviceState } from "~/composables/useAgent";
 import { useAgent } from "~/composables/useAgent";

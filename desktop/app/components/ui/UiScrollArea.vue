@@ -47,7 +47,6 @@ import {
   SelectViewport,
 } from "reka-ui";
 import type { CSSProperties, HTMLAttributes } from "vue";
-import { computed, useTemplateRef, watchPostEffect } from "vue";
 
 const {
   orientation = "vertical",

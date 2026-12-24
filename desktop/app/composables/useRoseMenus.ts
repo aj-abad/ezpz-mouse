@@ -1,5 +1,3 @@
-import { computed } from "vue";
-
 import type { RoseItem, RoseMenu } from "~/composables/useAgent";
 import { useAgent } from "~/composables/useAgent";
 import { useGesturePresets } from "~/composables/useGesturePresets";

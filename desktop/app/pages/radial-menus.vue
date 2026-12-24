@@ -182,7 +182,6 @@ import {
   DialogRoot,
   DialogTitle,
 } from "reka-ui";
-import { computed, ref, watch } from "vue";
 
 import type { RoseItem, RoseMenu } from "~/composables/useAgent";
 import { useAgent } from "~/composables/useAgent";

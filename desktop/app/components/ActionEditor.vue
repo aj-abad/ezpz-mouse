@@ -91,8 +91,6 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, ref, useTemplateRef } from "vue";
-
 import type { ButtonAction } from "~/composables/useAgent";
 import { DEFAULT_NAVIGATION_KEYS, useAgent } from "~/composables/useAgent";
 import { usePage } from "~/composables/usePage";

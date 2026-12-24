@@ -1,5 +1,3 @@
-import { computed, reactive, ref, watch } from "vue";
-
 import type { Macro, MacroStep } from "~/composables/useAgent";
 import { useMacros } from "~/composables/useMacros";
 import { usePage } from "~/composables/usePage";

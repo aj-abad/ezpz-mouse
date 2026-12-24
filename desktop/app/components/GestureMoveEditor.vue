@@ -40,8 +40,6 @@
 </template>
 
 <script setup lang="ts">
-import { computed, useTemplateRef } from "vue";
-
 import type { ButtonAction, Direction, GesturePreset } from "~/composables/useAgent";
 import { DIRECTION_LABELS } from "~/utils/gestures";
 import { IconArrowDown, IconArrowLeft, IconArrowRight, IconArrowUp } from "~/utils/icons";

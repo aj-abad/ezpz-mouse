@@ -1,5 +1,3 @@
-import { computed, onBeforeUnmount, ref } from "vue";
-
 import type { MacroStep } from "~/composables/useAgent";
 import { useAgent } from "~/composables/useAgent";
 import { cloneMacro } from "~/utils/macroEditing";

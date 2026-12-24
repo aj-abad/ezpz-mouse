@@ -16,8 +16,6 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from "vue";
-
 import type { ProfileSummary } from "~/composables/useAgent";
 import { programIcon } from "~/composables/useProgramIcons";
 import { PROFILE_ICONS } from "~/utils/profileIcons";

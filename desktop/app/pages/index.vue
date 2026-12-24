@@ -204,9 +204,7 @@
 
 <script setup lang="ts">
 import { animate, AnimatePresence, motion, useReducedMotion } from "motion-v";
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 
-import { useState } from "#imports";
 import type { ButtonBinding, ButtonState } from "~/composables/useAgent";
 import { useAgent } from "~/composables/useAgent";
 import { BUTTON_LABELS } from "~/composables/useGesturePresets";

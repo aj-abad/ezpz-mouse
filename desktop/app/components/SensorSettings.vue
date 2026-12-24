@@ -12,8 +12,6 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watchEffect } from "vue";
-
 import type { DeviceState } from "~/composables/useAgent";
 import { useAgent } from "~/composables/useAgent";
 

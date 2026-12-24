@@ -1,5 +1,3 @@
-import { onBeforeUnmount, onMounted } from "vue";
-
 import { shell, startWindowDrag } from "~/utils/shell";
 /** Anything that reacts to a press; the window moves only when none of these is under the pointer. */
 const INTERACTIVE =

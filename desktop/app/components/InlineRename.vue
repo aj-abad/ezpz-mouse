@@ -12,7 +12,6 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref, useTemplateRef } from "vue";
 const { value } = defineProps<{ value: string; label: string; maxlength?: number }>();
 /** `save` comes with the trimmed name, and only when it changed; anything else cancels. */
 const emit = defineEmits<{ save: [name: string]; cancel: [] }>();

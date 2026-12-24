@@ -179,7 +179,7 @@ import Briefcase from "@material-design-icons/svg/outlined/work.svg?raw";
 import Crown from "@material-design-icons/svg/outlined/workspace_premium.svg?raw";
 import MagnifyingGlassPlus from "@material-design-icons/svg/outlined/zoom_in.svg?raw";
 import MagnifyingGlassMinus from "@material-design-icons/svg/outlined/zoom_out.svg?raw";
-import { type FunctionalComponent, h } from "vue";
+import type { FunctionalComponent } from "vue";
 
 export type Icon = FunctionalComponent<{ filled?: boolean }> & { svg: string };
 

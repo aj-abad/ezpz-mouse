@@ -66,7 +66,6 @@ import {
   PopoverRoot,
   PopoverTrigger,
 } from "reka-ui";
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue";
 
 import type { AppInfo } from "~/composables/useAgent";
 import { useAgent } from "~/composables/useAgent";

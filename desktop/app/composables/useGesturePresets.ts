@@ -1,5 +1,3 @@
-import { computed } from "vue";
-
 import type { GesturePreset } from "~/composables/useAgent";
 import { useAgent } from "~/composables/useAgent";
 import { rememberUndo } from "~/composables/useUndo";
