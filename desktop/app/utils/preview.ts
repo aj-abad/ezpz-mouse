@@ -17,6 +17,7 @@ import type {
 import { DEFAULT_NAVIGATION_KEYS } from "~/composables/useAgent";
 import { presetById } from "~/utils/actions";
 import { DIRECTIONS } from "~/utils/gestures";
+import { GAME_PROFILE_ID, isGameProfile, isRenamable, isSwitchable } from "~/utils/profiles";
 import { roseIconPath } from "~/utils/roseIcons";
 
 const step = (id: string, more: Partial<ButtonAction> = {}): ButtonAction => ({
@@ -161,8 +162,6 @@ function editProfile(
     roseUses: roseUsesOf(profiles),
   });
 }
-
-const switchable = (p: ProfileSummary) => p.programs.length === 0;
 
 const MACROS: Macro[] = [
   { id: "snapleft", name: "Snap left", steps: [{ type: "keys", keys: ["MetaLeft", "ArrowLeft"] }] },
@@ -315,6 +314,7 @@ export function previewState(): AgentState {
         { button: "forward", mode: "action", action: { type: "profile", profile: "work" } },
       ],
     }),
+    profile(GAME_PROFILE_ID, "Game", "game-controller"),
   ];
   return withMacroUses({
     connected: true,
@@ -397,6 +397,7 @@ export function previewState(): AgentState {
     opensApps: true,
     runsShortcuts: IS_MAC,
     navigationKeys: IS_MAC ? DEFAULT_NAVIGATION_KEYS : null,
+    game: { enabled: false, exceptions: ["chrome.exe"] },
     device: {
       name: "MX Master 4 for Mac",
       productId: "B042",
@@ -474,6 +475,11 @@ const MACRO_USERS = new Set([
   "deleteProfile",
 ]);
 
+/** Program IDs as the agent stores them: trimmed, lower case and each once. */
+const programIds = (programs: unknown) => [
+  ...new Set((programs as string[]).map((p) => p.trim().toLowerCase()).filter(Boolean)),
+];
+
 function apply(state: AgentState, method: string, params: Record<string, unknown>): AgentState {
   const device = state.device!;
   switch (method) {
@@ -491,12 +497,20 @@ function apply(state: AgentState, method: string, params: Record<string, unknown
           : { ...p, thumbWheel: wheel ?? SCROLL },
       );
     }
+    case "setGameEnabled": {
+      const enabled = params.enabled as boolean;
+      // Turning it on may start it, if a fullscreen program is in front; only the agent knows.
+      const stops = !enabled && state.activeProfile === GAME_PROFILE_ID;
+      return withRunning({
+        ...state,
+        game: { ...state.game, enabled },
+        activeProfile: stops ? state.selectedProfile : state.activeProfile,
+      });
+    }
+    case "setGameExceptions":
+      return { ...state, game: { ...state.game, exceptions: programIds(params.programs) } };
     case "setProfilePrograms": {
-      const programs = [
-        ...new Set(
-          (params.programs as string[]).map((p) => p.trim().toLowerCase()).filter(Boolean),
-        ),
-      ];
+      const programs = programIds(params.programs);
       for (const program of programs) {
         const other = state.profiles.find(
           (p) => p.id !== params.id && p.programs.includes(program),
@@ -504,13 +518,13 @@ function apply(state: AgentState, method: string, params: Record<string, unknown
         if (other) throw new Error(`${program} already runs ${other.name}.`);
       }
       const next = editProfile(state, params.id as string, (p) => ({ ...p, programs }));
-      if (!next.profiles.some(switchable))
+      if (!next.profiles.some(isSwitchable))
         throw new Error(
           "Keep at least one profile without programs; it runs for every other program.",
         );
       const chosen =
-        next.profiles.find((p) => p.id === next.selectedProfile && switchable(p)) ??
-        next.profiles.find(switchable)!;
+        next.profiles.find((p) => p.id === next.selectedProfile && isSwitchable(p)) ??
+        next.profiles.find(isSwitchable)!;
       return withRunning({ ...next, selectedProfile: chosen.id, activeProfile: chosen.id });
     }
     case "setGesturePreset": {
@@ -592,10 +606,8 @@ function apply(state: AgentState, method: string, params: Record<string, unknown
     case "switchProfile": {
       const target = state.profiles.find((p) => p.id === params.id);
       if (!target) throw new Error("That profile was deleted.");
-      if (!switchable(target))
-        throw new Error(
-          `${target.name} runs only while its programs are in front, so it can't be chosen.`,
-        );
+      if (!isSwitchable(target))
+        throw new Error(`${target.name} runs by itself, so it can't be chosen.`);
       // The preview has no program in front, so the chosen profile is the one running.
       return withRunning({
         ...state,
@@ -611,7 +623,11 @@ function apply(state: AgentState, method: string, params: Record<string, unknown
       const created = source
         ? { ...structuredClone(source), id, name: params.name as string, icon, programs: [] }
         : profile(id, params.name as string, icon);
-      const profiles = [...state.profiles, created];
+      const profiles = [
+        ...state.profiles.filter((p) => !isGameProfile(p)),
+        created,
+        ...state.profiles.filter(isGameProfile),
+      ];
       return withRunning({
         ...state,
         profiles,
@@ -622,6 +638,7 @@ function apply(state: AgentState, method: string, params: Record<string, unknown
       });
     }
     case "setProfileIcon":
+      if (params.id === GAME_PROFILE_ID) throw new Error("The game profile keeps its icon.");
       return {
         ...state,
         profiles: state.profiles.map((p) =>
@@ -629,6 +646,8 @@ function apply(state: AgentState, method: string, params: Record<string, unknown
         ),
       };
     case "renameProfile":
+      if (!isRenamable({ id: params.id as string }))
+        throw new Error("Built-in profiles keep their names.");
       return {
         ...state,
         profiles: state.profiles.map((p) =>
@@ -636,14 +655,17 @@ function apply(state: AgentState, method: string, params: Record<string, unknown
         ),
       };
     case "deleteProfile": {
-      if (state.profiles.length === 1) throw new Error("The last profile can't be deleted.");
+      if (params.id === GAME_PROFILE_ID)
+        throw new Error("The game profile can't be deleted. Turn it off instead.");
       const profiles = state.profiles.filter((p) => p.id !== params.id);
-      if (!profiles.some(switchable))
+      if (!profiles.some(isSwitchable))
         throw new Error(
           "Keep at least one profile without programs; it runs for every other program.",
         );
       const chosen =
-        state.selectedProfile === params.id ? profiles.find(switchable)!.id : state.selectedProfile;
+        state.selectedProfile === params.id
+          ? profiles.find(isSwitchable)!.id
+          : state.selectedProfile;
       const running = state.activeProfile === params.id ? chosen : state.activeProfile;
       const baseProfile = profiles.some((p) => p.id === "default") ? "default" : profiles[0]!.id;
       return withRunning({

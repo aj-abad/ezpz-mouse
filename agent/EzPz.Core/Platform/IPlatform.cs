@@ -91,15 +91,26 @@ public interface ILoginItem
 /// <param name="Id">The executable's file name in lower case, such as "chrome.exe" on Windows.</param>
 public sealed record ProgramInfo(string Id, string Name);
 
+/// <summary>What's in front.</summary>
+/// <param name="Id">The program's ID, or null when the platform can't tell.</param>
+/// <param name="Fullscreen">
+/// Whether its window fills a whole display, in exclusive or borderless fullscreen. A maximised window doesn't, and
+/// neither do the system's own overlays.
+/// </param>
+public sealed record ForegroundProgram(string? Id, bool Fullscreen)
+{
+    public static readonly ForegroundProgram None = new(null, false);
+}
+
 /// <summary>Which programs are running, and which one is in front.</summary>
 public interface IPrograms
 {
     /// <summary>
-    /// Calls <paramref name="changed"/> with the ID of the program in front, once at the start and then each time
-    /// another program comes to the front; null when it can't tell. It runs on the platform's own thread and must
-    /// return quickly. Disposing the result stops it.
+    /// Calls <paramref name="changed"/> with the program in front, once at the start and then each time another
+    /// program comes to the front or the one there enters or leaves fullscreen. It runs on the platform's own thread
+    /// and must return quickly. Disposing the result stops it.
     /// </summary>
-    IDisposable WatchForeground(Action<string?> changed);
+    IDisposable WatchForeground(Action<ForegroundProgram> changed);
 
     /// <summary>The programs with a window open, each once.</summary>
     IReadOnlyList<ProgramInfo> Running();

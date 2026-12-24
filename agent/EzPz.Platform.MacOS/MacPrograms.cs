@@ -35,16 +35,28 @@ public sealed partial class MacPrograms : IPrograms
     private static readonly nint LayerKey = Cf.Constant(Library, "kCGWindowLayer");
     private static readonly nint OwnerKey = Cf.Constant(Library, "kCGWindowOwnerPID");
     private static readonly nint AlphaKey = Cf.Constant(Library, "kCGWindowAlpha");
+    private static readonly nint BoundsKey = Cf.Constant(Library, "kCGWindowBounds");
+    private const int MaxDisplays = 16;
+
+    [StructLayout(LayoutKind.Sequential)]
+    private readonly record struct Rect(double X, double Y, double Width, double Height)
+    {
+        public bool Covers(Rect other) =>
+            X <= other.X && Y <= other.Y && X + Width >= other.X + other.Width && Y + Height >= other.Y + other.Height;
+    }
 
     [LibraryImport(Graphics)] private static partial nint CGWindowListCopyWindowInfo(uint options, uint relativeTo);
+    [LibraryImport(Graphics)] private static partial byte CGRectMakeWithDictionaryRepresentation(nint dictionary, out Rect rect);
+    [LibraryImport(Graphics)] private static partial int CGGetActiveDisplayList(uint max, [Out] uint[] displays, out uint count);
+    [LibraryImport(Graphics)] private static partial Rect CGDisplayBounds(uint display);
 
-    public IDisposable WatchForeground(Action<string?> changed) => new Watcher(changed);
+    public IDisposable WatchForeground(Action<ForegroundProgram> changed) => new Watcher(changed);
 
     public IReadOnlyList<ProgramInfo> Running()
     {
         var seen = new Dictionary<string, ProgramInfo>();
         var checkedPids = new HashSet<int>();
-        foreach (var pid in WindowOwners(ListAll | ExcludeDesktopElements))
+        foreach (var (pid, _) in Windows(ListAll | ExcludeDesktopElements))
         {
             if (pid == Environment.ProcessId || !checkedPids.Add(pid) || Proc.PathOf(pid) is not { } path)
                 continue;
@@ -86,17 +98,27 @@ public sealed partial class MacPrograms : IPrograms
     }
 
     // The window list runs front to back, so the frontmost normal window's owner is the program in front.
-    internal static string? ForegroundId()
+    internal static string? ForegroundId() => Foreground().Id;
+
+    private static ForegroundProgram Foreground()
     {
-        foreach (var pid in WindowOwners(ListOnScreenOnly | ExcludeDesktopElements))
-            return Proc.PathOf(pid) is { } path ? Path.GetFileName(path).ToLowerInvariant() : null;
-        return null;
+        foreach (var (pid, bounds) in Windows(ListOnScreenOnly | ExcludeDesktopElements))
+            return new(Proc.PathOf(pid) is { } path ? Path.GetFileName(path).ToLowerInvariant() : null,
+                pid != Environment.ProcessId && FillsDisplay(bounds));
+        return ForegroundProgram.None;
     }
 
-    /// <summary>The owner of each visible normal window, in the window server's order.</summary>
-    private static List<int> WindowOwners(uint options)
+    private static bool FillsDisplay(Rect window)
     {
-        var owners = new List<int>();
+        var displays = new uint[MaxDisplays];
+        return CGGetActiveDisplayList(MaxDisplays, displays, out var count) == 0
+            && displays.Take((int)count).Any(display => window.Covers(CGDisplayBounds(display)));
+    }
+
+    /// <summary>The owner and bounds of each visible normal window, in the window server's order.</summary>
+    private static List<(int Owner, Rect Bounds)> Windows(uint options)
+    {
+        var owners = new List<(int, Rect)>();
         nint list = CGWindowListCopyWindowInfo(options, 0);
         if (list == 0)
             return owners;
@@ -110,7 +132,13 @@ public sealed partial class MacPrograms : IPrograms
                 if (Cf.ToDouble(Cf.CFDictionaryGetValue(window, AlphaKey)) is 0)
                     continue;
                 if (Cf.ToLong(Cf.CFDictionaryGetValue(window, OwnerKey)) is { } pid)
-                    owners.Add((int)pid);
+                {
+                    nint bounds = Cf.CFDictionaryGetValue(window, BoundsKey);
+                    var rect = default(Rect);
+                    if (bounds != 0)
+                        CGRectMakeWithDictionaryRepresentation(bounds, out rect);
+                    owners.Add(((int)pid, rect));
+                }
             }
         }
         finally
@@ -125,24 +153,22 @@ public sealed partial class MacPrograms : IPrograms
         private readonly CancellationTokenSource _stop = new();
         private readonly Thread _thread;
 
-        public Watcher(Action<string?> changed)
+        public Watcher(Action<ForegroundProgram> changed)
         {
             _thread = new Thread(() => Run(changed)) { IsBackground = true, Name = "Foreground watch" };
             _thread.Start();
         }
 
-        private void Run(Action<string?> changed)
+        private void Run(Action<ForegroundProgram> changed)
         {
-            string? last = null;
-            bool reported = false;
+            ForegroundProgram? last = null;
             while (!_stop.IsCancellationRequested)
             {
-                var id = ForegroundId();
-                if (!reported || id != last)
+                var now = Foreground();
+                if (now != last)
                 {
-                    reported = true;
-                    last = id;
-                    changed(id);
+                    last = now;
+                    changed(now);
                 }
                 _stop.Token.WaitHandle.WaitOne(PollInterval);
             }

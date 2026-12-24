@@ -17,9 +17,12 @@ export interface AgentState {
   /** The running profile's main thumb wheel settings. */
   thumbWheel: ThumbWheelSettings;
   profiles: ProfileSummary[];
-  /** The profile running now: the one the program in front follows, or else `selectedProfile`. */
+  /**
+   * The profile running now: the one the program in front follows, or else the game profile if that program is
+   * fullscreen, or else `selectedProfile`.
+   */
   activeProfile: string;
-  /** The profile chosen by hand or by a button; never one that follows programs. */
+  /** The profile chosen by hand or by a button; never one that follows programs, nor the game profile. */
   selectedProfile: string;
   /** Whether the running profile's second layer is on. */
   layerActive: boolean;
@@ -60,6 +63,14 @@ export interface AgentState {
    * program takes the buttons.
    */
   navigationKeys: NavigationKeys | null;
+  game: GameSettings;
+}
+
+/** When the game profile runs: in fullscreen programs that have no profile of their own and aren't exceptions. */
+export interface GameSettings {
+  enabled: boolean;
+  /** Program IDs, such as "chrome.exe". */
+  exceptions: string[];
 }
 
 /** Keys as `KeyboardEvent.code` names, modifiers first. */
@@ -382,6 +393,8 @@ const OPTIMISTIC = new Set([
   "setRoseMenu",
   "setMacro",
   "setProfilePrograms",
+  "setGameEnabled",
+  "setGameExceptions",
 ]);
 
 /**

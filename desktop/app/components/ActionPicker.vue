@@ -77,6 +77,7 @@ import { useAgent } from "~/composables/useAgent";
 import { presetAvailable, PRESETS } from "~/utils/actions";
 import { IconCaretDown, IconCheck } from "~/utils/icons";
 import { keyLabel } from "~/utils/keys";
+import { isSwitchable } from "~/utils/profiles";
 
 /**
  * Picks an action by what it does: a preset such as "Copy", a saved macro as "macro:<id>", a layer as
@@ -105,7 +106,7 @@ const {
   inheritLabel?: string;
   /** Which second-layer actions fit here: holding it needs a press that lasts. */
   layers?: "hold" | "toggle" | "none";
-  /** Offers switching to each profile that follows no programs. */
+  /** Offers switching to each profile that can be chosen by hand. */
   profiles?: boolean;
 }>();
 const emit = defineEmits<{
@@ -254,7 +255,7 @@ const choices = computed(() => {
     });
   if (profiles) {
     for (const profile of state.value?.profiles ?? []) {
-      if (profile.programs.length) continue;
+      if (!isSwitchable(profile)) continue;
       all.push({
         id: `profile:${profile.id}`,
         group,

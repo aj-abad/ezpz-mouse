@@ -24,7 +24,10 @@ public static class Protocol
 
 /// <param name="Bindings">The running profile's main bindings.</param>
 /// <param name="ThumbWheel">The running profile's main thumb wheel settings.</param>
-/// <param name="ActiveProfile">The profile running now: the one the program in front follows, or else <paramref name="SelectedProfile"/>.</param>
+/// <param name="ActiveProfile">
+/// The profile running now: the one the program in front follows, or else the game profile if that program is
+/// fullscreen, or else <paramref name="SelectedProfile"/>.
+/// </param>
 /// <param name="Revision">Goes up with every change, so a client can tell an older state from a newer one.</param>
 /// <param name="GesturePresets">Every preset: the built-in ones, as edited if they have been, then the user's own.</param>
 /// <param name="BuiltInPresets">The built-in presets as they come, so a client can tell an edited one and reset it.</param>
@@ -33,7 +36,7 @@ public static class Protocol
 /// <param name="RoseMenus">The library's radial menus, which buttons show by ID.</param>
 /// <param name="RoseUses">Which buttons show which radial menu, in every profile.</param>
 /// <param name="BaseProfile">The profile whose buttons others can follow with an <c>inherit</c> binding.</param>
-/// <param name="SelectedProfile">The profile chosen by hand or a <c>profile</c> action; it never follows programs.</param>
+/// <param name="SelectedProfile">The profile chosen by hand or a <c>profile</c> action; it never follows programs and is never the game profile.</param>
 /// <param name="LayerActive">Whether the running profile's second layer is on.</param>
 /// <param name="FollowsPrograms">Whether this platform can tell which program is in front, so profiles can follow programs.</param>
 /// <param name="AgentHash">The SHA-256 of the running agent's executable, so an app can tell an agent from another build.</param>
@@ -44,6 +47,7 @@ public static class Protocol
 /// <param name="NavigationKeys">
 /// What the back and forward buttons send in programs that ignore them, such as Finder; null where there are none.
 /// </param>
+/// <param name="Game">When the game profile runs.</param>
 public sealed record AgentState(
     bool Connected, DeviceState? Device, IReadOnlyList<ButtonBinding> Bindings, ThumbWheelSettings ThumbWheel,
     IReadOnlyList<ProfileSummary> Profiles, string ActiveProfile, bool StartAtLogin, bool OptionsPlusRunning, string? Error,
@@ -51,7 +55,12 @@ public sealed record AgentState(
     IReadOnlyList<PresetUse> PresetUses, IReadOnlyList<Macro> Macros, IReadOnlyList<MacroUse> MacroUses,
     string SelectedProfile, bool LayerActive, bool FollowsPrograms, string? AgentHash,
     IReadOnlyList<HostShortcut> HostShortcuts, IReadOnlyList<string> SystemActions, bool OpensApps, bool RunsShortcuts,
-    IReadOnlyList<RoseMenu> RoseMenus, IReadOnlyList<RoseUse> RoseUses, string BaseProfile, NavigationKeys? NavigationKeys);
+    IReadOnlyList<RoseMenu> RoseMenus, IReadOnlyList<RoseUse> RoseUses, string BaseProfile, NavigationKeys? NavigationKeys,
+    GameSummary Game);
+
+/// <param name="Enabled">Whether fullscreen programs without a profile of their own run the game profile.</param>
+/// <param name="Exceptions">Programs that don't run it.</param>
+public sealed record GameSummary(bool Enabled, IReadOnlyList<string> Exceptions);
 
 /// <param name="Layer">Whether the button is bound in the profile's second layer rather than its main one.</param>
 public sealed record PresetUse(string Preset, string Profile, string Button, bool Layer = false);

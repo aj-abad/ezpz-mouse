@@ -18,6 +18,23 @@ public sealed unsafe partial class WindowsPrograms : IPrograms
     private const uint EventSystemMinimizeEnd = 0x0017;
     private const uint WineventOutOfContext = 0x0000;
     private const uint WmQuit = 0x0012;
+    private const uint WmTimer = 0x0113;
+    // Entering or leaving fullscreen raises no foreground event, and games often resize a moment after they open.
+    private const uint RecheckMs = 500;
+    private const uint MonitorNearest = 2;
+    private const int GwlStyle = -16;
+    private const long WsCaption = 0x00C00000;
+    private const long WsThickFrame = 0x00040000;
+    private static readonly nint PerMonitorAwareV2 = -4;
+
+    // Windows' own surfaces that fill the screen for a moment, such as Alt+Tab, Task View, the desktop, the lock
+    // screen and the snipping and Game Bar overlays.
+    private static readonly HashSet<string> s_shell = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "explorer.exe", "searchhost.exe", "searchapp.exe", "startmenuexperiencehost.exe", "shellexperiencehost.exe",
+        "shellhost.exe", "lockapp.exe", "logonui.exe", "textinputhost.exe", "screenclippinghost.exe", "snippingtool.exe",
+        "gamebar.exe",
+    };
     private const uint ProcessQueryLimitedInformation = 0x1000;
     private const int GwlExStyle = -20;
     private const long WsExToolWindow = 0x00000080;
@@ -41,6 +58,55 @@ public sealed unsafe partial class WindowsPrograms : IPrograms
         public int Y;
         public uint Private;
     }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Rect
+    {
+        public int Left, Top, Right, Bottom;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Point
+    {
+        public int X, Y;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MonitorInfo
+    {
+        public uint Size;
+        public Rect Monitor, Work;
+        public uint Flags;
+    }
+
+    [LibraryImport("user32.dll")]
+    private static partial nint MonitorFromWindow(nint hwnd, uint flags);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool GetMonitorInfoW(nint monitor, MonitorInfo* info);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool GetClientRect(nint hwnd, out Rect rect);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool ClientToScreen(nint hwnd, ref Point point);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool IsZoomed(nint hwnd);
+
+    [LibraryImport("user32.dll")]
+    private static partial nint SetThreadDpiAwarenessContext(nint context);
+
+    [LibraryImport("user32.dll")]
+    private static partial nuint SetTimer(nint hwnd, nuint id, uint milliseconds, nint proc);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool KillTimer(nint hwnd, nuint id);
 
     [LibraryImport("user32.dll")]
     private static partial nint SetWinEventHook(uint min, uint max, nint module,
@@ -98,7 +164,7 @@ public sealed unsafe partial class WindowsPrograms : IPrograms
     [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool QueryFullProcessImageName(nint process, uint flags, char* name, ref uint size);
 
-    public IDisposable WatchForeground(Action<string?> changed)
+    public IDisposable WatchForeground(Action<ForegroundProgram> changed)
     {
         var watcher = new Watcher(changed);
         if (Interlocked.CompareExchange(ref s_watcher, watcher, null) is not null)
@@ -175,17 +241,35 @@ public sealed unsafe partial class WindowsPrograms : IPrograms
         }
     }
 
-    private static string? ForegroundId()
+    private static ForegroundProgram Foreground()
     {
         nint hwnd = GetForegroundWindow();
         if (hwnd == 0)
-            return null;
+            return ForegroundProgram.None;
         GetWindowThreadProcessId(hwnd, out var pid);
+        bool fullscreen = pid != Environment.ProcessId && FillsMonitor(hwnd);
+        // Some anti-cheat drivers hide the game's process; its window still shows that it's fullscreen.
         if (ImagePath(pid) is not { } path)
-            return null;
+            return new(null, fullscreen);
         var id = Path.GetFileName(path).ToLowerInvariant();
         s_paths[id] = path;
-        return id;
+        return new(id, fullscreen && !s_shell.Contains(id));
+    }
+
+    private static bool FillsMonitor(nint hwnd)
+    {
+        // Where the taskbar hides itself or isn't on this monitor, a maximised window that draws its own title bar
+        // fills the monitor too. It keeps its frame styles, which a borderless game drops.
+        if (IsZoomed(hwnd) && (GetWindowLongPtr(hwnd, GwlStyle) & (WsCaption | WsThickFrame)) != 0)
+            return false;
+        var info = new MonitorInfo { Size = (uint)sizeof(MonitorInfo) };
+        var origin = default(Point);
+        if (!GetMonitorInfoW(MonitorFromWindow(hwnd, MonitorNearest), &info) || !GetClientRect(hwnd, out var client)
+            || !ClientToScreen(hwnd, ref origin))
+            return false;
+        var monitor = info.Monitor;
+        return origin.X <= monitor.Left && origin.Y <= monitor.Top
+            && origin.X + client.Right >= monitor.Right && origin.Y + client.Bottom >= monitor.Bottom;
     }
 
     public byte[]? Icon(string id) => PathOf(id) is { } path ? WindowsIcons.Extract(path) : null;
@@ -228,12 +312,11 @@ public sealed unsafe partial class WindowsPrograms : IPrograms
         }
     }
 
-    private sealed class Watcher(Action<string?> changed) : IDisposable
+    private sealed class Watcher(Action<ForegroundProgram> changed) : IDisposable
     {
         private Thread? _thread;
         private uint _threadId;
-        private string? _last;
-        private bool _reported;
+        private ForegroundProgram? _last;
 
         public void Start()
         {
@@ -245,17 +328,24 @@ public sealed unsafe partial class WindowsPrograms : IPrograms
 
         private void Run(ManualResetEventSlim ready)
         {
+            // Without this, windows on scaled monitors report sizes that don't match the monitor's.
+            SetThreadDpiAwarenessContext(PerMonitorAwareV2);
             // A thread gets its message queue on its first message call, and PostThreadMessage needs one.
             PeekMessageW(out _, 0, 0, 0, 0);
             _threadId = GetCurrentThreadId();
             // A window restored from the taskbar doesn't always raise a foreground event of its own.
             nint hook = SetWinEventHook(EventSystemForeground, EventSystemForeground, 0, &OnWinEvent, 0, 0, WineventOutOfContext);
             nint restore = SetWinEventHook(EventSystemMinimizeEnd, EventSystemMinimizeEnd, 0, &OnWinEvent, 0, 0, WineventOutOfContext);
+            nuint timer = SetTimer(0, 0, RecheckMs, 0);
             ready.Set();
             Check();
-            while (GetMessageW(out _, 0, 0, 0) > 0)
+            while (GetMessageW(out var message, 0, 0, 0) > 0)
             {
+                if (message.Message == WmTimer)
+                    Check();
             }
+            if (timer != 0)
+                KillTimer(0, timer);
             if (hook != 0)
                 UnhookWinEvent(hook);
             if (restore != 0)
@@ -265,12 +355,11 @@ public sealed unsafe partial class WindowsPrograms : IPrograms
         /// <summary>Hook thread only.</summary>
         public void Check()
         {
-            var id = ForegroundId();
-            if (_reported && id == _last)
+            var now = Foreground();
+            if (now == _last)
                 return;
-            _reported = true;
-            _last = id;
-            changed(id);
+            _last = now;
+            changed(now);
         }
 
         public void Dispose()

@@ -6,7 +6,8 @@ namespace EzPz.Agent;
 
 /// <summary>
 /// A named set of button bindings and thumb wheel settings, with a second layer over them. One runs at a time: the
-/// profile bound to the program in front, or else the one chosen last among those bound to no program.
+/// profile bound to the program in front, or else the game profile if that program is fullscreen, or else the one
+/// chosen last among those bound to no program.
 /// </summary>
 /// <param name="Icon">A stored icon name the app draws for the profile, or null for its initial.</param>
 /// <param name="Layer">The second layer, which runs over the main one while a button holds or toggles it on.</param>
@@ -21,6 +22,17 @@ public sealed record Profile(
     public const string DefaultId = "default";
     public static readonly Profile Default = new(DefaultId, "Default", []);
 
+    /// <summary>The built-in profile fullscreen programs run. There's always one, on or off.</summary>
+    public const string GameId = "game";
+    public static readonly Profile Game = new(GameId, "Game", [], Icon: "game-controller");
+
+    [JsonIgnore]
+    public bool IsGame => Id == GameId;
+
+    /// <summary>Whether it comes with the app rather than being made by the user, so it keeps its name.</summary>
+    [JsonIgnore]
+    public bool IsBuiltIn => IsGame || Id == DefaultId;
+
     [JsonIgnore]
     public IReadOnlyList<ButtonBinding> AllBindings => Bindings ?? [];
 
@@ -33,9 +45,9 @@ public sealed record Profile(
     [JsonIgnore]
     public IReadOnlyList<string> AllPrograms => Programs ?? [];
 
-    /// <summary>Whether it can be chosen by hand or by a <c>profile</c> action: it follows no programs.</summary>
+    /// <summary>Whether it can be chosen by hand or by a <c>profile</c> action: it follows no programs and isn't the game profile.</summary>
     [JsonIgnore]
-    public bool Switchable => AllPrograms.Count == 0;
+    public bool Switchable => AllPrograms.Count == 0 && !IsGame;
 
     public bool Follows(string program) => AllPrograms.Any(p => string.Equals(p, program, StringComparison.OrdinalIgnoreCase));
 
@@ -57,6 +69,20 @@ public sealed record ProfileLayer(IReadOnlyList<ButtonBinding>? Bindings = null,
     public bool IsEmpty => AllBindings.Count == 0 && ThumbWheel is null;
 }
 
+/// <summary>When the game profile runs.</summary>
+/// <param name="Exceptions">Program IDs that don't run it in fullscreen.</param>
+public sealed record GameSettings(bool Enabled = false, IReadOnlyList<string>? Exceptions = null)
+{
+    public static readonly GameSettings Off = new();
+
+    [JsonIgnore]
+    public IReadOnlyList<string> AllExceptions => Exceptions ?? [];
+
+    /// <summary>Whether <paramref name="program"/> in fullscreen runs it. One that can't be named can't be an exception.</summary>
+    public bool Covers(string? program) =>
+        Enabled && (program is null || !AllExceptions.Contains(program, StringComparer.OrdinalIgnoreCase));
+}
+
 /// <summary>Keys that send the mouse to an Easy-Switch channel, from anywhere on this computer.</summary>
 /// <param name="Host">The channel, from 0.</param>
 /// <param name="Keys">Modifiers then one key, as <c>KeyboardEvent.code</c> names.</param>
@@ -75,20 +101,32 @@ public sealed record HostShortcut(int Host, IReadOnlyList<string> Keys);
 /// What the back and forward buttons send in programs that ignore them, where the platform has such programs; null
 /// for the platform's own keys.
 /// </param>
+/// <param name="Game">When the game profile runs; null until it's first set, which leaves it off.</param>
 public sealed record AgentSettings(
     IReadOnlyList<ButtonBinding>? Bindings = null, bool StartAtLogin = true, IReadOnlyList<LegacyMapping>? Mappings = null,
     IReadOnlyList<Profile>? Profiles = null, string? ActiveProfile = null, int MultiClickMs = ClickCounter.DefaultWindowMs,
     IReadOnlyList<GesturePreset>? GesturePresets = null, IReadOnlyList<Macro>? Macros = null, bool? ScrollInverted = null,
     IReadOnlyList<HostShortcut>? HostShortcuts = null, IReadOnlyList<RoseMenu>? RoseMenus = null,
-    NavigationKeys? NavigationKeys = null)
+    NavigationKeys? NavigationKeys = null, GameSettings? Game = null)
 {
     public const int MinMultiClickMs = 150;
     public const int MaxMultiClickMs = 600;
 
     public static readonly AgentSettings Empty = new();
 
+    /// <summary>Every profile, with the game profile last whether or not it's been saved yet.</summary>
     [JsonIgnore]
-    public IReadOnlyList<Profile> AllProfiles => Profiles is { Count: > 0 } profiles ? profiles : [Profile.Default];
+    public IReadOnlyList<Profile> AllProfiles
+    {
+        get
+        {
+            var own = (Profiles ?? []).Where(p => !p.IsGame).ToArray();
+            return [.. own.Length > 0 ? own : [Profile.Default], Profiles?.FirstOrDefault(p => p.IsGame) ?? Profile.Game];
+        }
+    }
+
+    [JsonIgnore]
+    public GameSettings GameRules => Game ?? GameSettings.Off;
 
     /// <summary>
     /// The profile chosen by hand or by a <c>profile</c> action, which runs whenever the program in front has none
@@ -106,8 +144,13 @@ public sealed record AgentSettings(
     /// <summary>The profile bound to <paramref name="program"/>, or null.</summary>
     public Profile? ProfileFor(string? program) => program is null ? null : AllProfiles.FirstOrDefault(p => p.Follows(program));
 
-    /// <summary>What runs with <paramref name="program"/> in front: its own profile, or else <see cref="Active"/>.</summary>
-    public Profile Running(string? program) => ProfileFor(program) ?? Active;
+    /// <summary>
+    /// What runs with <paramref name="program"/> in front: its own profile, or else the game profile if it's
+    /// fullscreen and no exception, or else <see cref="Active"/>.
+    /// </summary>
+    public Profile Running(string? program, bool fullscreen = false) =>
+        ProfileFor(program)
+        ?? (fullscreen && GameRules.Covers(program) ? AllProfiles.First(p => p.IsGame) : Active);
 
     public Profile? FindProfile(string id) => AllProfiles.FirstOrDefault(p => p.Id == id);
 

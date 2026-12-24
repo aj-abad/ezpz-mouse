@@ -1,20 +1,22 @@
 <template>
-  <div class="flex bg-red-500/10 h-full">
+  <h1 class="text-lg font-medium mb-2 px-3">Profiles</h1>
+
+  <div class="flex h-full">
     <div class="w-50">
       <ProfilesList />
     </div>
-    <div class="grow bg-red-200">
-      <h1 class="text-lg font-medium">Profiles</h1>
+    <div class="grow relative px-6 flex items-center">
+      <ControlMap
+        :items="items"
+        :selected="selectedId"
+        :active="hoveredId ?? selectedId"
+        :frame="frame"
+        :pulse="pulse"
+        :menu="(id) => menuFor(items.find((item) => item.control.id === id)!)"
+        @select="open"
+        @hover="(id) => (hoveredId = id)" />
     </div>
-    <!-- <ControlMap
-      :items="items"
-      :selected="selectedId"
-      :active="hoveredId ?? selectedId"
-      :frame="frame"
-      :pulse="pulse"
-      :menu="(id) => menuFor(items.find((item) => item.control.id === id)!)"
-      @select="open"
-      @hover="(id) => (hoveredId = id)" /> -->
+
     <!-- Opening a control pushes the list off to the left and brings its settings in from the right, while the
          drawing steps back to make room; going back reverses it. Both overlap while they cross, so neither waits. -->
     <div class="w-64 bg-green-500 ml-auto">

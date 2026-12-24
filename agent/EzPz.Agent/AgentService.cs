@@ -52,8 +52,8 @@ public sealed class AgentService(IPlatform platform, SettingsStore store) : IAsy
     private volatile bool _watchFailed;
     // What `macro` actions run; both engines read it, and it changes with the settings.
     private readonly MacroLibrary _macros = new();
-    // The program in front, written by the platform's watcher thread.
-    private volatile string? _foreground;
+    // What's in front, written by the platform's watcher thread.
+    private volatile ForegroundProgram _foreground = ForegroundProgram.None;
     private IDisposable? _foregroundWatch;
     // The profile the engines run, so starting another one goes back to its main layer.
     private string? _appliedProfile;
@@ -78,15 +78,23 @@ public sealed class AgentService(IPlatform platform, SettingsStore store) : IAsy
         get
         {
             var settings = _settings;
-            var running = settings.Running(_foreground);
+            var running = Running(settings);
             return new(_device is not null && _deviceState is not null, _deviceState, running.AllBindings, running.Wheel,
                 settings.AllProfiles.Select(Summary).ToArray(), running.Id,
                 settings.StartAtLogin, _optionsPlus, _error, Interlocked.Read(ref _revision), settings.MultiClickMs,
                 settings.AllPresets, PresetLibrary.BuiltIn, PresetUses(settings), settings.Macros ?? [], MacroUses(settings),
                 settings.Active.Id, _engine?.LayerActive ?? false, platform.Programs is not null, AgentBuild.Hash,
                 settings.HostShortcuts ?? [], _systemActions, platform.Apps is not null, platform.Shortcuts is not null,
-                settings.RoseMenus ?? [], RoseUses(settings), settings.BaseProfile.Id, platform.Input.NavigationKeys);
+                settings.RoseMenus ?? [], RoseUses(settings), settings.BaseProfile.Id, platform.Input.NavigationKeys,
+                new GameSummary(settings.GameRules.Enabled, settings.GameRules.AllExceptions));
         }
+    }
+
+    private Profile Running(AgentSettings settings)
+    {
+        // Read once: the watcher's thread can replace it between the two.
+        var front = _foreground;
+        return settings.Running(front.Id, front.Fullscreen);
     }
 
     private static ProfileSummary Summary(Profile p) =>
@@ -285,7 +293,7 @@ public sealed class AgentService(IPlatform platform, SettingsStore store) : IAsy
 
     private async Task StartEnginesAsync(MxDevice mx)
     {
-        var profile = _settings.Running(_foreground);
+        var profile = Running(_settings);
         _macros.Set(_settings.Macros ?? []);
         var engine = await ButtonEngine.StartAsync(mx, platform, UsableBindings(_settings, profile, false), _macros,
             UsableBindings(_settings, profile, true));
@@ -332,7 +340,7 @@ public sealed class AgentService(IPlatform platform, SettingsStore store) : IAsy
     /// </summary>
     private async Task ApplyProfileAsync(AgentSettings settings)
     {
-        var profile = settings.Running(_foreground);
+        var profile = Running(settings);
         try
         {
             await _engine!.UpdateAsync(UsableBindings(settings, profile, false),
@@ -348,7 +356,7 @@ public sealed class AgentService(IPlatform platform, SettingsStore store) : IAsy
         }
     }
 
-    private void OnForeground(string? program)
+    private void OnForeground(ForegroundProgram program)
     {
         if (program == _foreground)
             return;
@@ -356,7 +364,7 @@ public sealed class AgentService(IPlatform platform, SettingsStore store) : IAsy
         _ = Task.Run(FollowForegroundAsync);
     }
 
-    /// <summary>Runs the profile of the program now in front, or the chosen one when it has none.</summary>
+    /// <summary>Runs the profile for what's now in front, as <see cref="AgentSettings.Running"/> picks it.</summary>
     private async Task FollowForegroundAsync()
     {
         bool changed = false;
@@ -364,21 +372,30 @@ public sealed class AgentService(IPlatform platform, SettingsStore store) : IAsy
         {
             await _queue.RunLatestAsync("foreground", async () =>
             {
-                var running = _settings.Running(_foreground).Id;
+                var running = Running(_settings).Id;
                 changed = running != _publishedProfile;
                 if (_engine is not null && running != _appliedProfile)
                 {
-                    Log.Write($"Running the profile {_settings.FindProfile(running)?.Name} for {_foreground ?? "no program"}");
+                    Log.Write($"Running the profile {_settings.FindProfile(running)?.Name} for {FrontName}");
                     await ApplyProfileAsync(_settings);
                 }
             });
         }
         catch (Exception error)
         {
-            Log.Write($"Switching to the profile for {_foreground} failed: {error.Message}");
+            Log.Write($"Switching to the profile for {FrontName} failed: {error.Message}");
         }
         if (changed)
             PublishState();
+    }
+
+    private string FrontName
+    {
+        get
+        {
+            var front = _foreground;
+            return (front.Id ?? "an unknown program") + (front.Fullscreen ? " in fullscreen" : "");
+        }
     }
 
     /// <summary>
@@ -419,7 +436,7 @@ public sealed class AgentService(IPlatform platform, SettingsStore store) : IAsy
                     }
                     if (!profile.Switchable)
                     {
-                        Log.Write($"A button switched to {profile.Name}, which runs only with its programs");
+                        Log.Write($"A button switched to {profile.Name}, which {RunsOnly(profile)}");
                         return s;
                     }
                     return s.Active.Id == id ? s : s with { ActiveProfile = id };
@@ -596,7 +613,7 @@ public sealed class AgentService(IPlatform platform, SettingsStore store) : IAsy
 
     private void PublishState()
     {
-        _publishedProfile = _settings.Running(_foreground).Id;
+        _publishedProfile = Running(_settings).Id;
         Interlocked.Increment(ref _revision);
         Published?.Invoke("state", State);
     }
@@ -714,6 +731,14 @@ public sealed class AgentService(IPlatform platform, SettingsStore store) : IAsy
                 var programs = ProgramsArg(args);
                 await _queue.RunAsync(() => ChangeSettingsAsync(s => SetPrograms(s, bound, programs)));
                 break;
+            case "setGameEnabled":
+                bool gameOn = args.GetProperty("enabled").GetBoolean();
+                await _queue.RunAsync(() => ChangeSettingsAsync(s => s with { Game = s.GameRules with { Enabled = gameOn } }));
+                break;
+            case "setGameExceptions":
+                var exceptions = ProgramsArg(args);
+                await _queue.RunAsync(() => ChangeSettingsAsync(s => s with { Game = s.GameRules with { Exceptions = exceptions } }));
+                break;
             case "createProfile":
                 var source = args.TryGetProperty("copyFrom", out var from) && from.GetString() is { } fromId ? FindProfile(fromId) : null;
                 var created = ProfileName(args);
@@ -722,23 +747,28 @@ public sealed class AgentService(IPlatform platform, SettingsStore store) : IAsy
                 break;
             case "setProfileIcon":
                 var iconFor = ProfileArg(args).Id;
+                if (iconFor == Profile.GameId)
+                    throw new ArgumentException("The game profile keeps its icon.");
                 var icon = ProfileIcon(args);
                 await _queue.RunAsync(() => ChangeSettingsAsync(
                     s => s with { Profiles = s.AllProfiles.Select(p => p.Id == iconFor ? p with { Icon = icon } : p).ToArray() }, apply: false));
                 break;
             case "renameProfile":
-                var id = ProfileArg(args).Id;
+                var renamed = ProfileArg(args);
+                if (renamed.IsBuiltIn)
+                    throw new ArgumentException($"{renamed.Name} is built in, so it keeps its name.");
+                var id = renamed.Id;
                 var name = ProfileName(args);
                 await _queue.RunAsync(() => ChangeSettingsAsync(
                     s => s with { Profiles = s.AllProfiles.Select(p => p.Id == id ? p with { Name = name } : p).ToArray() }, apply: false));
                 break;
             case "deleteProfile":
                 var doomed = ProfileArg(args).Id;
+                if (doomed == Profile.GameId)
+                    throw new ArgumentException("The game profile can't be deleted. Turn it off instead.");
                 await _queue.RunAsync(() => ChangeSettingsAsync(s =>
                 {
                     var rest = s.AllProfiles.Where(p => p.Id != doomed).ToArray();
-                    if (rest.Length == 0)
-                        throw new InvalidOperationException("The last profile can't be deleted.");
                     if (!rest.Any(p => p.Switchable))
                         throw new InvalidOperationException(KeepOneChosen);
                     var chosen = s.Active.Id == doomed ? rest.First(p => p.Switchable).Id : s.Active.Id;
@@ -907,7 +937,7 @@ public sealed class AgentService(IPlatform platform, SettingsStore store) : IAsy
             case "switchProfile":
                 var target = ProfileArg(args);
                 if (!target.Switchable)
-                    throw new ArgumentException($"{target.Name} runs only while its programs are in front, so it can't be chosen.");
+                    throw new ArgumentException($"{target.Name} {RunsOnly(target)}, so it can't be chosen.");
                 return () => ChangeSettingsAsync(s => s.FindProfile(target.Id) is { Switchable: true }
                     ? s with { ActiveProfile = target.Id }
                     : throw new ArgumentException($"The profile {target.Name} was deleted or follows programs now."));
@@ -1099,7 +1129,7 @@ public sealed class AgentService(IPlatform platform, SettingsStore store) : IAsy
 
     /// <summary>The profile a <c>setBindings</c> or <c>setThumbWheel</c> changes: the one named, or the one running.</summary>
     private string EditedProfile(JsonElement args) =>
-        args.TryGetProperty("profile", out var profile) && profile.GetString() is { } id ? FindProfile(id).Id : _settings.Running(_foreground).Id;
+        args.TryGetProperty("profile", out var profile) && profile.GetString() is { } id ? FindProfile(id).Id : Running(_settings).Id;
 
     private static bool EditsLayer(JsonElement args) =>
         args.TryGetProperty("layer", out var layer) && layer.ValueKind == JsonValueKind.True;
@@ -1110,6 +1140,9 @@ public sealed class AgentService(IPlatform platform, SettingsStore store) : IAsy
             : settings.WithProfile(id, change);
 
     private static Profile WithLayer(Profile profile, ProfileLayer layer) => profile with { Layer = layer.IsEmpty ? null : layer };
+
+    private static string RunsOnly(Profile profile) =>
+        profile.IsGame ? "runs only in fullscreen programs" : "runs only while its programs are in front";
 
     private const string KeepOneChosen = "Keep at least one profile without programs; it runs for every other program.";
 
@@ -1132,6 +1165,8 @@ public sealed class AgentService(IPlatform platform, SettingsStore store) : IAsy
     {
         if (settings.FindProfile(id) is null)
             throw new ArgumentException("That profile was deleted.");
+        if (id == Profile.GameId)
+            throw new ArgumentException("The game profile runs in every fullscreen program, so it can't be given its own.");
         foreach (var program in programs)
         {
             if (settings.ProfileFor(program) is { } other && other.Id != id)

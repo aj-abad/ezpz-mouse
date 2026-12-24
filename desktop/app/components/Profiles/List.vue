@@ -1,16 +1,20 @@
 <template>
   <div role="toolbar" aria-label="Profiles" class="flex flex-col">
-    <ProfilesListItem v-for="profile in profiles" :key="profile.id" :profile="profile" />
+    <div class="mb-3 flex flex-col">
+      <ProfilesListItem v-for="profile in builtIn" :key="profile.id" :profile="profile" />
+    </div>
+    <ProfilesListItem v-for="profile in custom" :key="profile.id" :profile="profile" />
 
     <UiContextMenu :items="addMenu">
       <button
         type="button"
-        class="flex shrink-0 items-center gap-1.5 rounded-lg p-1 text-ink-2 hover:bg-fill hover:text-ink"
+        class="flex shrink-0 items-center gap-1.5 rounded-lg p-1 text-ink-2 hover:bg-fill mt-2 bg-ink/5"
         @click="create()">
-        <span class="grid size-8 shrink-0 place-items-center rounded-sm bg-canvas">
-          <IconPlus />
+        <span class="grid size-8 shrink-0 place-items-center">
+          <IconPlus class="size-6" />
         </span>
-        <span class="truncate px-1 text-sm font-medium">New profile</span>
+        <span class="truncate px-1 text-sm font-medium grow">New profile</span>
+        <div class="size-8"></div>
       </button>
     </UiContextMenu>
   </div>
@@ -24,11 +28,23 @@ import { useProfileView } from "~/composables/useProfileView";
 import { IconCopy, IconPlus } from "~/utils/icons";
 import type { MenuEntry } from "~/utils/menu";
 import { unusedProfileIcon } from "~/utils/profileIcons";
+import { isGameProfile } from "~/utils/profiles";
 
 const { state, attempt } = useAgent();
 const view = useProfileView();
 
-const profiles = computed(() => state.value?.profiles ?? []);
+/** Without knowing what's in front, the game profile would never run. */
+const profiles = computed(() =>
+  (state.value?.profiles ?? []).filter((p) => state.value?.followsPrograms || !isGameProfile(p)),
+);
+const isBuiltIn = (p: ProfileSummary) => p.id === state.value?.baseProfile || isGameProfile(p);
+/** The default profile, then the game profile, which the agent lists last. */
+const builtIn = computed(() =>
+  profiles.value
+    .filter(isBuiltIn)
+    .sort((a, b) => Number(isGameProfile(a)) - Number(isGameProfile(b))),
+);
+const custom = computed(() => profiles.value.filter((p) => !isBuiltIn(p)));
 /** The profile the page shows and edits. */
 const shown = computed(() => view.profile.value);
 
