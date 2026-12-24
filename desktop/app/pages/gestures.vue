@@ -157,7 +157,6 @@
 </template>
 
 <script setup lang="ts">
-import { IconPlus } from "~/utils/icons";
 import {
   DialogContent,
   DialogDescription,
@@ -166,7 +165,14 @@ import {
   DialogRoot,
   DialogTitle,
 } from "reka-ui";
+import { computed, ref, watch } from "vue";
+
 import type { ButtonAction, Direction, GesturePreset } from "~/composables/useAgent";
+import { useAgent } from "~/composables/useAgent";
+import { useGesturePresets } from "~/composables/useGesturePresets";
+import { usePage } from "~/composables/usePage";
+import { canonical, complete, countsText, DIRECTION_LABELS, DIRECTIONS } from "~/utils/gestures";
+import { IconPlus } from "~/utils/icons";
 
 const { openPreset: openId, goTo } = usePage();
 const { lastGesture, state } = useAgent();

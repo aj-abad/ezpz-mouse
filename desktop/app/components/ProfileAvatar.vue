@@ -1,14 +1,31 @@
 <template>
-  <img v-if="programImage" :src="programImage" alt="" aria-hidden="true" class="object-contain" draggable="false" />
+  <img
+    v-if="programImage"
+    :src="programImage"
+    alt=""
+    aria-hidden="true"
+    class="object-contain"
+    draggable="false" />
   <component :is="icon" v-else-if="icon" aria-hidden="true" />
-  <span v-else aria-hidden="true" class="grid place-items-center text-[13px] leading-none font-semibold">{{ initial }}</span>
+  <span
+    v-else
+    aria-hidden="true"
+    class="grid place-items-center text-[13px] leading-none font-semibold"
+    >{{ initial }}</span
+  >
 </template>
 
 <script setup lang="ts">
+import { computed } from "vue";
+
 import type { ProfileSummary } from "~/composables/useAgent";
+import { programIcon } from "~/composables/useProgramIcons";
+import { PROFILE_ICONS } from "~/utils/profileIcons";
 
 /** A profile that follows programs wears its first program's icon; any other, its chosen icon or its initial. */
-const { profile } = defineProps<{ profile: Pick<ProfileSummary, "name" | "icon"> & { programs?: string[] } }>();
+const { profile } = defineProps<{
+  profile: Pick<ProfileSummary, "name" | "icon"> & { programs?: string[] };
+}>();
 
 const programImage = computed(() => programIcon(profile.programs?.[0]));
 const icon = computed(() => (profile.icon ? PROFILE_ICONS[profile.icon] : undefined));

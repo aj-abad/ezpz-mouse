@@ -1,8 +1,14 @@
 import type { ButtonAction, Direction, GesturePreset } from "~/composables/useAgent";
+import { openComplete } from "~/utils/actions";
 
 export const DIRECTIONS: Direction[] = ["up", "down", "left", "right"];
 export const GLYPHS: Record<Direction, string> = { up: "↑", down: "↓", left: "←", right: "→" };
-export const DIRECTION_LABELS: Record<Direction, string> = { up: "Up", down: "Down", left: "Left", right: "Right" };
+export const DIRECTION_LABELS: Record<Direction, string> = {
+  up: "Up",
+  down: "Down",
+  left: "Left",
+  right: "Right",
+};
 
 /** "4 moves": the directions that do something. */
 export function countsText(preset: GesturePreset) {
@@ -22,6 +28,10 @@ export const complete = (action: ButtonAction) => {
 export const canonical = (value: unknown) =>
   JSON.stringify(value, (_, v) =>
     v && typeof v === "object" && !Array.isArray(v)
-      ? Object.fromEntries(Object.entries(v).filter(([, x]) => x != null && x !== false).sort(([a], [b]) => a.localeCompare(b)))
+      ? Object.fromEntries(
+          Object.entries(v)
+            .filter(([, x]) => x != null && x !== false)
+            .sort(([a], [b]) => a.localeCompare(b)),
+        )
       : v,
   );

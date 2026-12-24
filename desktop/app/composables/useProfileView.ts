@@ -1,4 +1,7 @@
+import { computed, ref } from "vue";
+
 import type { ButtonBinding, ProfileSummary, ThumbWheelSettings } from "~/composables/useAgent";
+import { useAgent } from "~/composables/useAgent";
 
 export type LayerId = "main" | "second";
 
@@ -29,7 +32,11 @@ export function useProfileView() {
   const mainBindings = computed<ButtonBinding[]>(() => profile.value?.bindings ?? []);
   /** Null in the second layer while it keeps the main layer's thumb wheel. */
   const thumbWheel = computed<ThumbWheelSettings | null>(() =>
-    profile.value ? (second.value ? profile.value.layer.thumbWheel : profile.value.thumbWheel) : null,
+    profile.value
+      ? second.value
+        ? profile.value.layer.thumbWheel
+        : profile.value.thumbWheel
+      : null,
   );
   const mainThumbWheel = computed(() => profile.value?.thumbWheel ?? null);
 
@@ -38,5 +45,15 @@ export function useProfileView() {
 
   const view = (id: string) => (viewedId.value = id);
 
-  return { profile, layer, second, bindings, mainBindings, thumbWheel, mainThumbWheel, target, view };
+  return {
+    profile,
+    layer,
+    second,
+    bindings,
+    mainBindings,
+    thumbWheel,
+    mainThumbWheel,
+    target,
+    view,
+  };
 }

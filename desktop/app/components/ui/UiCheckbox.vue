@@ -12,8 +12,9 @@
 </template>
 
 <script setup lang="ts">
-import { IconCheck } from "~/utils/icons";
 import { CheckboxIndicator, CheckboxRoot } from "reka-ui";
+
+import { IconCheck } from "~/utils/icons";
 
 defineProps<{ label: string }>();
 const checked = defineModel<boolean>({ required: true });

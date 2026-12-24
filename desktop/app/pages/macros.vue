@@ -194,7 +194,6 @@
 </template>
 
 <script setup lang="ts">
-import { IconDotsThree, IconKeyboard, IconPlus } from "~/utils/icons";
 import {
   DialogContent,
   DialogDescription,
@@ -205,6 +204,10 @@ import {
   PopoverRoot,
   PopoverTrigger,
 } from "reka-ui";
+
+import { macroMs } from "~/composables/useMacros";
+import { useMacroWorkspace } from "~/composables/useMacroWorkspace";
+import { IconDotsThree, IconKeyboard, IconPlus } from "~/utils/icons";
 const {
   editor,
   currentId,

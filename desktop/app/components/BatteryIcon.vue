@@ -15,6 +15,7 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from "vue";
 const { percent, charging = false } = defineProps<{ percent: number; charging?: boolean }>();
 
 /** The inside of the outline, less a gap all round. */
@@ -40,5 +41,7 @@ const FILLS = {
   normal: "fill-ink-2",
 } as const;
 
-const width = computed(() => Math.max(MIN_WIDTH, (INNER_WIDTH * Math.min(100, Math.max(0, percent))) / 100));
+const width = computed(() =>
+  Math.max(MIN_WIDTH, (INNER_WIDTH * Math.min(100, Math.max(0, percent))) / 100),
+);
 </script>

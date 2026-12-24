@@ -1,5 +1,9 @@
+import { onBeforeUnmount, onMounted } from "vue";
+
+import { shell, startWindowDrag } from "~/utils/shell";
 /** Anything that reacts to a press; the window moves only when none of these is under the pointer. */
-const INTERACTIVE = "button, a, input, textarea, select, label, [role], [contenteditable], [tabindex], [data-dismissable-layer], .ui-scrollbar";
+const INTERACTIVE =
+  "button, a, input, textarea, select, label, [role], [contenteditable], [tabindex], [data-dismissable-layer], .ui-scrollbar";
 
 function onMouseDown(event: MouseEvent) {
   if (event.button !== 0 || event.defaultPrevented) return;

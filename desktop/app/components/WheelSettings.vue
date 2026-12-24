@@ -17,7 +17,10 @@
       ">
       <UiSwitch id="ratchet" v-model="ratchet" @update:model-value="save" />
     </SettingRow>
-    <div class="flex flex-col gap-6" :class="!ratchet && 'opacity-40'" :inert="!ratchet || undefined">
+    <div
+      class="flex flex-col gap-6"
+      :class="!ratchet && 'opacity-40'"
+      :inert="!ratchet || undefined">
       <UiSlider
         v-model="autoDisengage"
         :disabled="!ratchet"
@@ -43,7 +46,10 @@
 </template>
 
 <script setup lang="ts">
+import { ref, watchEffect } from "vue";
+
 import type { DeviceState } from "~/composables/useAgent";
+import { useAgent } from "~/composables/useAgent";
 
 const { device } = defineProps<{ device: DeviceState }>();
 const { attempt } = useAgent();
@@ -61,7 +67,11 @@ watchEffect(() => {
 });
 
 const saveDirection = () =>
-  attempt("setScrollInverted", { inverted: inverted.value }, "Couldn't change the scroll direction");
+  attempt(
+    "setScrollInverted",
+    { inverted: inverted.value },
+    "Couldn't change the scroll direction",
+  );
 
 const save = () =>
   attempt(

@@ -8,8 +8,13 @@
 </template>
 
 <script setup lang="ts">
+import { onBeforeUnmount, onMounted, ref, useTemplateRef } from "vue";
 /** Draws its content at a fixed design size, scaled to fit the space it's given. */
-const { width, height, maxScale = 1.15 } = defineProps<{ width: number; height: number; maxScale?: number }>();
+const {
+  width,
+  height,
+  maxScale = 1.15,
+} = defineProps<{ width: number; height: number; maxScale?: number }>();
 
 const frame = useTemplateRef("frame");
 const scale = ref(1);

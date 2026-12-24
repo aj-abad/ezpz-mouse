@@ -3,7 +3,13 @@
     ref="field"
     type="button"
     :aria-label="capturing ? 'Press keys, or Esc to cancel' : `${label}: ${chordLabel(modelValue)}`"
-    :title="capturing ? (pending.length ? chordLabel(pending) : 'Press the keys…') : chordLabel(modelValue)"
+    :title="
+      capturing
+        ? pending.length
+          ? chordLabel(pending)
+          : 'Press the keys…'
+        : chordLabel(modelValue)
+    "
     class="flex h-10 w-full min-w-0 items-center overflow-hidden rounded-lg bg-field px-3 text-left text-sm ring-1 ring-inset transition-colors"
     :class="capturing ? 'ring-2 ring-accent' : 'ring-line hover:ring-fill-strong'"
     @click="capturing ? stop() : begin()"
@@ -15,18 +21,34 @@
       <kbd
         v-for="key in modelValue"
         :key="key"
-        class="shrink-0 rounded-md bg-fill px-1.5 py-0.5 font-sans text-xs font-medium">{{ keyLabel(key) }}</kbd>
+        class="shrink-0 rounded-md bg-fill px-1.5 py-0.5 font-sans text-xs font-medium"
+        >{{ keyLabel(key) }}</kbd
+      >
     </span>
     <span v-else class="text-ink-3">Click, then press the keys</span>
   </button>
 </template>
 
 <script setup lang="ts">
+import { onBeforeUnmount, ref, useTemplateRef } from "vue";
+
+import { useAgent } from "~/composables/useAgent";
+import { chordLabel } from "~/utils/actions";
+import { keyLabel } from "~/utils/keys";
 const { label } = defineProps<{ modelValue: string[] | null | undefined; label: string }>();
 const emit = defineEmits<{ "update:modelValue": [keys: string[]] }>();
 const { captureKeys } = useAgent();
 
-const MODIFIERS = new Set(["ShiftLeft", "ShiftRight", "ControlLeft", "ControlRight", "AltLeft", "AltRight", "MetaLeft", "MetaRight"]);
+const MODIFIERS = new Set([
+  "ShiftLeft",
+  "ShiftRight",
+  "ControlLeft",
+  "ControlRight",
+  "AltLeft",
+  "AltRight",
+  "MetaLeft",
+  "MetaRight",
+]);
 
 const capturing = ref(false);
 /** Modifiers held so far, in the order they went down. */
@@ -86,7 +108,10 @@ async function begin() {
   window.addEventListener("keyup", onKeyUp, { capture: true });
   const mine = ++session;
   capture = new AbortController();
-  const handBack = await captureKeys({ key: ({ code, down }) => press(code, down), ended: stop }, capture.signal);
+  const handBack = await captureKeys(
+    { key: ({ code, down }) => press(code, down), ended: stop },
+    capture.signal,
+  );
   // Recording may have ended while the agent was starting.
   if (mine === session) release = handBack;
   else handBack?.();

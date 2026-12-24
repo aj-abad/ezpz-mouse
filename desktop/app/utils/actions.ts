@@ -1,4 +1,6 @@
 import type { ButtonAction } from "~/composables/useAgent";
+import { useAgent } from "~/composables/useAgent";
+import { keyLabel } from "~/utils/keys";
 
 const IS_MAC = navigator.userAgent.includes("Mac");
 /** The modifier for app shortcuts: Ctrl, or ⌘ on a Mac. */
@@ -43,7 +45,8 @@ export const MOUSE_BUTTONS: Record<string, string> = {
 export const NOTHING: ButtonAction = { type: "none" };
 
 /** Whether an optional action, such as a double click, is set; "none" counts as unset. */
-export const hasAction = (action: ButtonAction | null | undefined): action is ButtonAction => !!action && action.type !== "none";
+export const hasAction = (action: ButtonAction | null | undefined): action is ButtonAction =>
+  !!action && action.type !== "none";
 
 /** A named action the picker offers, so people choose "Copy" rather than build Ctrl + C. */
 export interface Preset {
@@ -69,20 +72,73 @@ const named = (id: string, group: string, keywords: string): Preset => ({
 
 /** In picker order; the groups appear in the order their first preset does. */
 export const PRESETS: Preset[] = [
-  { id: "back", group: "Navigate", label: "Back", action: click("back"), keywords: "history previous page browser" },
-  { id: "forward", group: "Navigate", label: "Forward", action: click("forward"), keywords: "history next page browser" },
-  { id: "middle", group: "Navigate", label: "Middle click", action: click("middle"), keywords: "mouse wheel open link" },
-  { id: "newTab", group: "Navigate", label: "New tab", action: press(MOD, "KeyT"), keywords: "browser" },
-  { id: "closeTab", group: "Navigate", label: "Close tab", action: press(MOD, "KeyW"), keywords: "browser" },
-  { id: "reopenTab", group: "Navigate", label: "Reopen closed tab", action: press(MOD, "ShiftLeft", "KeyT"), keywords: "browser restore" },
-  { id: "nextTab", group: "Navigate", label: "Next tab", action: press("ControlLeft", "Tab"), keywords: "browser switch" },
-  { id: "previousTab", group: "Navigate", label: "Previous tab", action: press("ControlLeft", "ShiftLeft", "Tab"), keywords: "browser switch" },
+  {
+    id: "back",
+    group: "Navigate",
+    label: "Back",
+    action: click("back"),
+    keywords: "history previous page browser",
+  },
+  {
+    id: "forward",
+    group: "Navigate",
+    label: "Forward",
+    action: click("forward"),
+    keywords: "history next page browser",
+  },
+  {
+    id: "middle",
+    group: "Navigate",
+    label: "Middle click",
+    action: click("middle"),
+    keywords: "mouse wheel open link",
+  },
+  {
+    id: "newTab",
+    group: "Navigate",
+    label: "New tab",
+    action: press(MOD, "KeyT"),
+    keywords: "browser",
+  },
+  {
+    id: "closeTab",
+    group: "Navigate",
+    label: "Close tab",
+    action: press(MOD, "KeyW"),
+    keywords: "browser",
+  },
+  {
+    id: "reopenTab",
+    group: "Navigate",
+    label: "Reopen closed tab",
+    action: press(MOD, "ShiftLeft", "KeyT"),
+    keywords: "browser restore",
+  },
+  {
+    id: "nextTab",
+    group: "Navigate",
+    label: "Next tab",
+    action: press("ControlLeft", "Tab"),
+    keywords: "browser switch",
+  },
+  {
+    id: "previousTab",
+    group: "Navigate",
+    label: "Previous tab",
+    action: press("ControlLeft", "ShiftLeft", "Tab"),
+    keywords: "browser switch",
+  },
 
   { id: "copy", group: "Edit", label: "Copy", action: press(MOD, "KeyC"), keywords: "clipboard" },
   { id: "cut", group: "Edit", label: "Cut", action: press(MOD, "KeyX"), keywords: "clipboard" },
   { id: "paste", group: "Edit", label: "Paste", action: press(MOD, "KeyV"), keywords: "clipboard" },
   { id: "undo", group: "Edit", label: "Undo", action: press(MOD, "KeyZ") },
-  { id: "redo", group: "Edit", label: "Redo", action: IS_MAC ? press(MOD, "ShiftLeft", "KeyZ") : press(MOD, "KeyY") },
+  {
+    id: "redo",
+    group: "Edit",
+    label: "Redo",
+    action: IS_MAC ? press(MOD, "ShiftLeft", "KeyZ") : press(MOD, "KeyY"),
+  },
   { id: "selectAll", group: "Edit", label: "Select all", action: press(MOD, "KeyA") },
 
   named("taskView", "Windows & desktops", "mission control task view overview expose windows"),
@@ -94,14 +150,18 @@ export const PRESETS: Preset[] = [
     id: "desktopLeft",
     group: "Windows & desktops",
     label: "Desktop to the left",
-    action: IS_MAC ? press("ControlLeft", "ArrowLeft") : press("ControlLeft", "MetaLeft", "ArrowLeft"),
+    action: IS_MAC
+      ? press("ControlLeft", "ArrowLeft")
+      : press("ControlLeft", "MetaLeft", "ArrowLeft"),
     keywords: "virtual desktop space switch previous",
   },
   {
     id: "desktopRight",
     group: "Windows & desktops",
     label: "Desktop to the right",
-    action: IS_MAC ? press("ControlLeft", "ArrowRight") : press("ControlLeft", "MetaLeft", "ArrowRight"),
+    action: IS_MAC
+      ? press("ControlLeft", "ArrowRight")
+      : press("ControlLeft", "MetaLeft", "ArrowRight"),
     keywords: "virtual desktop space switch next",
   },
   named("minimizeWindow", "Windows & desktops", "hide dock taskbar"),
@@ -112,12 +172,48 @@ export const PRESETS: Preset[] = [
   named("zoomIn", "Windows & desktops", "bigger magnify"),
   named("zoomOut", "Windows & desktops", "smaller"),
 
-  { id: "playPause", group: "Media", label: "Play or pause", action: press("MediaPlayPause"), keywords: "music video" },
-  { id: "nextTrack", group: "Media", label: "Next track", action: press("MediaTrackNext"), keywords: "music skip" },
-  { id: "previousTrack", group: "Media", label: "Previous track", action: press("MediaTrackPrevious"), keywords: "music" },
-  { id: "volumeUp", group: "Media", label: "Volume up", action: press("AudioVolumeUp"), keywords: "louder sound" },
-  { id: "volumeDown", group: "Media", label: "Volume down", action: press("AudioVolumeDown"), keywords: "quieter sound" },
-  { id: "mute", group: "Media", label: "Mute", action: press("AudioVolumeMute"), keywords: "sound silence" },
+  {
+    id: "playPause",
+    group: "Media",
+    label: "Play or pause",
+    action: press("MediaPlayPause"),
+    keywords: "music video",
+  },
+  {
+    id: "nextTrack",
+    group: "Media",
+    label: "Next track",
+    action: press("MediaTrackNext"),
+    keywords: "music skip",
+  },
+  {
+    id: "previousTrack",
+    group: "Media",
+    label: "Previous track",
+    action: press("MediaTrackPrevious"),
+    keywords: "music",
+  },
+  {
+    id: "volumeUp",
+    group: "Media",
+    label: "Volume up",
+    action: press("AudioVolumeUp"),
+    keywords: "louder sound",
+  },
+  {
+    id: "volumeDown",
+    group: "Media",
+    label: "Volume down",
+    action: press("AudioVolumeDown"),
+    keywords: "quieter sound",
+  },
+  {
+    id: "mute",
+    group: "Media",
+    label: "Mute",
+    action: press("AudioVolumeMute"),
+    keywords: "sound silence",
+  },
   named("micMute", "Media", "mic microphone call meeting teams zoom"),
   named("brightnessUp", "Media", "screen display brighter"),
   named("brightnessDown", "Media", "screen display dimmer"),
@@ -146,7 +242,14 @@ export function presetAvailable(preset: Preset) {
 
 // Repeating doesn't change what an action is, so it's left out when matching one to a preset.
 const identity = (action: ButtonAction) =>
-  [action.type, action.keys?.join("+") ?? "", action.system ?? "", action.mouse ?? "", action.layer ?? "", action.profile ?? ""].join("|");
+  [
+    action.type,
+    action.keys?.join("+") ?? "",
+    action.system ?? "",
+    action.mouse ?? "",
+    action.layer ?? "",
+    action.profile ?? "",
+  ].join("|");
 const PRESETS_BY_IDENTITY = new Map(PRESETS.map((preset) => [identity(preset.action), preset]));
 
 export const presetFor = (action: ButtonAction) => PRESETS_BY_IDENTITY.get(identity(action));
@@ -178,7 +281,12 @@ export function openLabel(action: ButtonAction) {
       return target;
     }
   }
-  return target.replace(/[\\/]+$/, "").split(/[\\/]/).pop() || target;
+  return (
+    target
+      .replace(/[\\/]+$/, "")
+      .split(/[\\/]/)
+      .pop() || target
+  );
 }
 
 export function chordLabel(keys: readonly string[] | null | undefined) {
@@ -199,7 +307,10 @@ export function describeAction(action: ButtonAction) {
     case "click":
       return MOUSE_BUTTONS[action.mouse ?? ""] ?? "Mouse button";
     case "macro":
-      return (useAgent().state.value?.macros.find((m) => m.id === action.macro)?.name ?? "Deleted macro") + repeat;
+      return (
+        (useAgent().state.value?.macros.find((m) => m.id === action.macro)?.name ??
+          "Deleted macro") + repeat
+      );
     case "layer":
       return action.layer === "momentary" ? "Hold second layer" : "Toggle second layer";
     case "profile": {

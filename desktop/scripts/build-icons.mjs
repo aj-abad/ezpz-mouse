@@ -2,18 +2,36 @@
 // icon.ico for Windows, and icon.icns for macOS before 26. The results are committed, so Windows builds need no Mac.
 // Run it with `pnpm icons` after changing the icon. It needs Xcode 26's Icon Composer, so it only runs on a Mac.
 import { execFileSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-if (process.platform !== "darwin") throw new Error("Rendering AppIcon.icon needs Icon Composer, which only runs on a Mac.");
+if (process.platform !== "darwin")
+  throw new Error("Rendering AppIcon.icon needs Icon Composer, which only runs on a Mac.");
 
 const desktop = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const icons = join(desktop, "icons");
 const developer = execFileSync("xcode-select", ["-p"], { encoding: "utf8" }).trim();
-const ictool = resolve(developer, "..", "Applications", "Icon Composer.app", "Contents", "Executables", "ictool");
-if (!existsSync(ictool)) throw new Error(`No ictool at ${ictool}. Icon Composer comes with Xcode 26 or later.`);
+const ictool = resolve(
+  developer,
+  "..",
+  "Applications",
+  "Icon Composer.app",
+  "Contents",
+  "Executables",
+  "ictool",
+);
+if (!existsSync(ictool))
+  throw new Error(`No ictool at ${ictool}. Icon Composer comes with Xcode 26 or later.`);
 
 const srgb = "/System/Library/ColorSync/Profiles/sRGB Profile.icc";
 const work = mkdtempSync(join(tmpdir(), "ezpz-icons-"));
@@ -22,23 +40,37 @@ const work = mkdtempSync(join(tmpdir(), "ezpz-icons-"));
 // Display P3, and the icon tools drop the profile, so convert it or the colors shift.
 function render(size, file) {
   const output = join(work, file);
-  execFileSync(ictool, [
-    join(icons, "AppIcon.icon"),
-    "--export-image",
-    "--output-file", output,
-    "--platform", "macOS",
-    "--rendition", "Default",
-    "--width", String(size),
-    "--height", String(size),
-    "--scale", "1",
-  ], { stdio: "ignore" });
+  execFileSync(
+    ictool,
+    [
+      join(icons, "AppIcon.icon"),
+      "--export-image",
+      "--output-file",
+      output,
+      "--platform",
+      "macOS",
+      "--rendition",
+      "Default",
+      "--width",
+      String(size),
+      "--height",
+      String(size),
+      "--scale",
+      "1",
+    ],
+    { stdio: "ignore" },
+  );
   execFileSync("sips", ["--matchTo", srgb, output], { stdio: "ignore" });
   return output;
 }
 
 function resized(source, size, file) {
   const output = join(work, file);
-  execFileSync("sips", ["--resampleHeightWidth", String(size), String(size), source, "--out", output], { stdio: "ignore" });
+  execFileSync(
+    "sips",
+    ["--resampleHeightWidth", String(size), String(size), source, "--out", output],
+    { stdio: "ignore" },
+  );
   return output;
 }
 
@@ -67,7 +99,10 @@ try {
   const full = render(1024, "app-icon.png");
   copyFileSync(full, join(icons, "app-icon.png"));
   const sizes = [16, 24, 32, 48, 64, 128, 256];
-  const pngs = sizes.map((size) => ({ size, data: readFileSync(resized(full, size, `ico-${size}.png`)) }));
+  const pngs = sizes.map((size) => ({
+    size,
+    data: readFileSync(resized(full, size, `ico-${size}.png`)),
+  }));
   writeFileSync(join(icons, "icon.ico"), ico(pngs));
 
   // macOS before 26 draws icon.icns as it is too, but expects 824 px of artwork on a 1024 px canvas.

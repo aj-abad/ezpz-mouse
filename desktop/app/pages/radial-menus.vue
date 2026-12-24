@@ -174,7 +174,6 @@
 </template>
 
 <script setup lang="ts">
-import { IconPlus } from "~/utils/icons";
 import {
   DialogContent,
   DialogDescription,
@@ -183,7 +182,14 @@ import {
   DialogRoot,
   DialogTitle,
 } from "reka-ui";
+import { computed, ref, watch } from "vue";
+
 import type { RoseItem, RoseMenu } from "~/composables/useAgent";
+import { useAgent } from "~/composables/useAgent";
+import { usePage } from "~/composables/usePage";
+import { unfinishedRoseItem, useRoseMenus } from "~/composables/useRoseMenus";
+import { canonical } from "~/utils/gestures";
+import { IconPlus } from "~/utils/icons";
 
 const { openRose: openId, goTo } = usePage();
 const { state } = useAgent();

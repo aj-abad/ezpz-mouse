@@ -1,5 +1,6 @@
-import test from "node:test";
 import assert from "node:assert/strict";
+import test from "node:test";
+
 import {
   cloneMacro,
   decodeMacroSteps,
@@ -24,7 +25,11 @@ test("moving a block to the end preserves order and returns its new selection", 
   assert.equal(steps[1]!.keys![0], "KeyB");
 });
 test("moving a noncontiguous selection accounts for removed steps before the destination", () => {
-  const result = reorderMacroSteps(["KeyA", "KeyB", "KeyC", "KeyD", "KeyE"].map(keys), [3, 1, 1, -1, 99], 3);
+  const result = reorderMacroSteps(
+    ["KeyA", "KeyB", "KeyC", "KeyD", "KeyE"].map(keys),
+    [3, 1, 1, -1, 99],
+    3,
+  );
   assert.deepEqual(
     result.steps.map((s) => s.keys![0]),
     ["KeyA", "KeyC", "KeyB", "KeyD", "KeyE"],
@@ -61,8 +66,14 @@ test("clipboard rejects malformed payloads, unsupported steps, and invalid delay
     assert.equal(decodeMacroSteps(text), null);
 });
 test("clipboard enforces the same text and step limits as the agent", () => {
-  assert.equal(decodeMacroSteps(encodeMacroSteps([{ type: "text", text: "x".repeat(2001) }])), null);
-  assert.equal(decodeMacroSteps(encodeMacroSteps(Array.from({ length: 201 }, () => keys("KeyA")))), null);
+  assert.equal(
+    decodeMacroSteps(encodeMacroSteps([{ type: "text", text: "x".repeat(2001) }])),
+    null,
+  );
+  assert.equal(
+    decodeMacroSteps(encodeMacroSteps(Array.from({ length: 201 }, () => keys("KeyA")))),
+    null,
+  );
 });
 test("macro validation accepts the exact total delay budget and rejects an overrun", () => {
   assert.equal(

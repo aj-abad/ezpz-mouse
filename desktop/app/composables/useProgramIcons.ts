@@ -1,3 +1,6 @@
+import { reactive } from "vue";
+
+import { useAgent } from "~/composables/useAgent";
 /**
  * Programs' own icons, by program ID, as data URLs from the agent. Undefined until asked for and while loading, null
  * where the agent found none. Asking is batched, so a row of profiles makes one request.

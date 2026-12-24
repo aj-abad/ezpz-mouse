@@ -19,6 +19,8 @@
 import { motion } from "motion-v";
 import { SwitchRoot, SwitchThumb } from "reka-ui";
 
+import { FAST } from "~/utils/motion";
+
 defineProps<{ id?: string; ariaLabel?: string }>();
 const checked = defineModel<boolean>({ required: true });
 </script>

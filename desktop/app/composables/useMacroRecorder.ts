@@ -1,5 +1,10 @@
+import { computed, onBeforeUnmount, ref } from "vue";
+
 import type { MacroStep } from "~/composables/useAgent";
+import { useAgent } from "~/composables/useAgent";
+import { cloneMacro } from "~/utils/macroEditing";
 import type { RecordedKey } from "~/utils/macroRecording";
+import { stepsFrom } from "~/utils/macroRecording";
 
 /** Owns one capture session. Pause releases the keyboard; all finish paths clean up the same way. */
 export function useMacroRecorder(finish: (steps: MacroStep[]) => void, budget: () => number) {
@@ -59,10 +64,13 @@ export function useMacroRecorder(finish: (steps: MacroStep[]) => void, budget: (
     (document.activeElement as HTMLElement | null)?.blur();
     const mine = ++session;
     capture = new AbortController();
-    const handBack = await captureKeys({
-      key: ({ code, down }) => hear(code, down),
-      ended: () => stop(true),
-    }, capture.signal);
+    const handBack = await captureKeys(
+      {
+        key: ({ code, down }) => hear(code, down),
+        ended: () => stop(true),
+      },
+      capture.signal,
+    );
     if (mine === session && active.value && !paused.value) release = handBack;
     else handBack?.();
   }

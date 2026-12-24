@@ -91,18 +91,25 @@
 </template>
 
 <script setup lang="ts">
+import { AnimatePresence, motion } from "motion-v";
+import { computed, onBeforeUnmount, onMounted, watch } from "vue";
+
+import { useAgent } from "~/composables/useAgent";
+import type { Page } from "~/composables/usePage";
+import { usePage } from "~/composables/usePage";
+import { useProfileView } from "~/composables/useProfileView";
+import { forgetUndo, redoLast, undoLast } from "~/composables/useUndo";
+import { sharedControlCount } from "~/utils/controlMap";
 import {
+  IconCircleHalf,
+  IconKeyboard,
   IconPath,
   IconStack,
   IconWarning,
   IconWarningCircle,
   IconX,
-  IconKeyboard,
-  IconCircleHalf,
 } from "~/utils/icons";
-import { AnimatePresence, motion } from "motion-v";
-import type { Page } from "~/composables/usePage";
-import { EXIT, BASE } from "#imports";
+import { BASE, EXIT } from "~/utils/motion";
 const { state, device, pipeConnected, failure, dismissFailure } = useAgent();
 const ready = computed(() => pipeConnected.value && !!device.value);
 const { page } = usePage();

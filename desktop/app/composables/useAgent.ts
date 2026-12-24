@@ -1,3 +1,14 @@
+import { computed, ref, shallowRef } from "vue";
+
+import {
+  previewApps,
+  previewCall,
+  previewProgramIcons,
+  previewPrograms,
+  previewShortcuts,
+  previewState,
+} from "~/utils/preview";
+import { agentCall, onAgentEvent, shell } from "~/utils/shell";
 
 /** Mirrors `agent/EzPz.Agent/Protocol.cs`. */
 export interface AgentState {
@@ -183,7 +194,17 @@ export interface ButtonState {
 
 /** Mirrors `agent/EzPz.Core/Actions/ButtonAction.cs`. */
 export interface ButtonAction {
-  type: "none" | "hold" | "press" | "system" | "click" | "macro" | "layer" | "profile" | "open" | "appleShortcut";
+  type:
+    | "none"
+    | "hold"
+    | "press"
+    | "system"
+    | "click"
+    | "macro"
+    | "layer"
+    | "profile"
+    | "open"
+    | "appleShortcut";
   /** `KeyboardEvent.code` names in press order, modifiers first. */
   keys?: string[] | null;
   system?: string | null;
@@ -372,7 +393,8 @@ function settingKey(method: string, params: Record<string, unknown>) {
   if (method === "setGesturePreset") return `${method}:${(params.preset as { id: string }).id}`;
   if (method === "setRoseMenu") return `${method}:${(params.menu as { id: string }).id}`;
   if (method === "setMacro") return `${method}:${(params.macro as { id: string }).id}`;
-  if (method === "setBindings" || method === "setThumbWheel") return `${method}:${params.profile ?? ""}:${!!params.layer}`;
+  if (method === "setBindings" || method === "setThumbWheel")
+    return `${method}:${params.profile ?? ""}:${!!params.layer}`;
   if (method === "setProfilePrograms") return `${method}:${params.id}`;
   if (method === "setHostShortcut") return `${method}:${params.host}`;
   if (method === "setNavigationKeys") return `${method}:${params.button}`;
@@ -459,7 +481,11 @@ const pending = new Map<string, Pending>();
  * Sends a request, reporting a failure that starts with `failure` if the agent or mouse refuses it. A setting
  * shows its new value at once and goes back to the agent's if it's refused. Resolves to whether it took.
  */
-function attempt(method: string, params: Record<string, unknown>, failure: string): Promise<boolean> {
+function attempt(
+  method: string,
+  params: Record<string, unknown>,
+  failure: string,
+): Promise<boolean> {
   if (!OPTIMISTIC.has(method)) return send(method, params, failure);
   const key = settingKey(method, params);
   const token = ++nextToken;
@@ -492,7 +518,10 @@ async function refresh() {
  * Windows. Resolves to a function that hands the keyboard back, or null where the agent can't do it,
  * in which case the caller records keys in the page itself.
  */
-async function captureKeys(handlers: KeyHandlers, signal?: AbortSignal): Promise<(() => void) | null> {
+async function captureKeys(
+  handlers: KeyHandlers,
+  signal?: AbortSignal,
+): Promise<(() => void) | null> {
   if (!inShell() || signal?.aborted) return null;
   keyHandlers = handlers;
   let released = false;
@@ -527,11 +556,13 @@ function start() {
   onAgentEvent((payload) => {
     if (payload.event === "state") receive(payload.data as AgentState);
     if (payload.event === "key") keyHandlers?.key(payload.data as AgentKeyEvent);
-    if (payload.event === "keyCapture" && !(payload.data as { active: boolean }).active) keyHandlers?.ended();
+    if (payload.event === "keyCapture" && !(payload.data as { active: boolean }).active)
+      keyHandlers?.ended();
     if (payload.event === "gesture") lastGesture.value = { ...(payload.data as GestureEvent) };
     if (payload.event === "click") lastClick.value = { ...(payload.data as ClickEvent) };
     if (payload.event === "rose") lastRose.value = { ...(payload.data as RoseEvent) };
-    if (payload.event === "button" && (payload.data as ButtonEvent).down) lastPress.value = { ...(payload.data as ButtonEvent) };
+    if (payload.event === "button" && (payload.data as ButtonEvent).down)
+      lastPress.value = { ...(payload.data as ButtonEvent) };
   });
   pipeConnected.value = true;
   void refresh();
@@ -541,5 +572,18 @@ function start() {
 export function useAgent() {
   start();
   const device = computed(() => (state.value?.connected ? state.value.device : null));
-  return { state, device, pipeConnected, lastGesture, lastClick, lastRose, lastPress, failure, dismissFailure, call, attempt, captureKeys };
+  return {
+    state,
+    device,
+    pipeConnected,
+    lastGesture,
+    lastClick,
+    lastRose,
+    lastPress,
+    failure,
+    dismissFailure,
+    call,
+    attempt,
+    captureKeys,
+  };
 }

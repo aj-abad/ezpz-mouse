@@ -13,7 +13,14 @@
       class="absolute inset-y-1 left-1 rounded-full bg-field shadow-sm"
       :style="{ width: `calc((100% - 0.5rem) / ${options.length})` }"
       :initial="false"
-      :animate="{ x: `${Math.max(0, options.findIndex((o) => o.value === value)) * 100}%` }"
+      :animate="{
+        x: `${
+          Math.max(
+            0,
+            options.findIndex((o) => o.value === value),
+          ) * 100
+        }%`,
+      }"
       :transition="FAST" />
     <ToggleGroupItem
       v-for="option in options"
@@ -28,6 +35,8 @@
 <script setup lang="ts">
 import { motion } from "motion-v";
 import { ToggleGroupItem, ToggleGroupRoot } from "reka-ui";
+
+import { FAST } from "~/utils/motion";
 
 defineProps<{ options: { value: string; label: string }[]; label: string }>();
 const value = defineModel<string>({ required: true });

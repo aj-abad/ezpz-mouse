@@ -58,6 +58,9 @@
 </template>
 
 <script setup lang="ts">
+import { computed, nextTick, onBeforeUnmount, ref, useTemplateRef, watch } from "vue";
+
+import type { MacroStep } from "~/composables/useAgent";
 import {
   IconCursorClick,
   IconDotsSixVertical,
@@ -65,7 +68,8 @@ import {
   IconKeyboard,
   IconTextT,
 } from "~/utils/icons";
-import type { MacroStep } from "~/composables/useAgent";
+import { keyLabel } from "~/utils/keys";
+import { macroEntries, macroStepText } from "~/utils/macroEditing";
 import type { MenuEntry } from "~/utils/menu";
 const {
   steps,

@@ -98,8 +98,12 @@
 
 <script setup lang="ts">
 import { motion } from "motion-v";
+import { computed, ref } from "vue";
+
 import type { Control, ControlId, Frame } from "~/utils/controlMap";
+import { dotAt, imageSize, routePath, STAGE } from "~/utils/controlMap";
 import type { MenuEntry } from "~/utils/menu";
+import { PULSE } from "~/utils/motion";
 
 const { items, frame } = defineProps<{
   /** The controls this mouse has, each with the top of its row in the list. */

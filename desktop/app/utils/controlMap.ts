@@ -9,7 +9,16 @@
 
 import type { AgentState, ThumbWheelSettings } from "~/composables/useAgent";
 
-export type ControlId = "wheel" | "middle" | "thumbwheel" | "smartshift" | "back" | "forward" | "gesture" | "haptic" | "sensor";
+export type ControlId =
+  | "wheel"
+  | "middle"
+  | "thumbwheel"
+  | "smartshift"
+  | "back"
+  | "forward"
+  | "gesture"
+  | "haptic"
+  | "sensor";
 
 export interface Point {
   x: number;
@@ -95,7 +104,10 @@ export function layoutList(present: readonly Control[]) {
   return { headers, rows, height: y + LIST.padding };
 }
 
-export const imageSize = ({ image }: Frame) => ({ width: DRAWING.width * image.scale, height: DRAWING.height * image.scale });
+export const imageSize = ({ image }: Frame) => ({
+  width: DRAWING.width * image.scale,
+  height: DRAWING.height * image.scale,
+});
 
 export const dotAt = (control: Control, { image }: Frame): Point => ({
   x: image.x + control.spot.x * image.scale,
@@ -103,7 +115,10 @@ export const dotAt = (control: Control, { image }: Frame): Point => ({
 });
 
 /** Where the line meets the list: the left edge of the row, level with its middle. */
-export const rowAnchor = (top: number, frame: Frame): Point => ({ x: frame.edge - LINE_GAP, y: top + LIST.row / 2 });
+export const rowAnchor = (top: number, frame: Frame): Point => ({
+  x: frame.edge - LINE_GAP,
+  y: top + LIST.row / 2,
+});
 
 export function route(control: Control, top: number, frame: Frame): Point[] {
   const dot = dotAt(control, frame);
@@ -120,8 +135,14 @@ export function routePath(control: Control, top: number, frame: Frame) {
   const out = Math.hypot(to.x - elbow.x, to.y - elbow.y);
   const radius = Math.min(ELBOW_RADIUS, into / 2, out / 2);
   if (radius < 0.5) return `M${from.x},${from.y} L${to.x},${to.y}`;
-  const before = { x: elbow.x - ((elbow.x - from.x) / into) * radius, y: elbow.y - ((elbow.y - from.y) / into) * radius };
-  const after = { x: elbow.x + ((to.x - elbow.x) / out) * radius, y: elbow.y + ((to.y - elbow.y) / out) * radius };
+  const before = {
+    x: elbow.x - ((elbow.x - from.x) / into) * radius,
+    y: elbow.y - ((elbow.y - from.y) / into) * radius,
+  };
+  const after = {
+    x: elbow.x + ((to.x - elbow.x) / out) * radius,
+    y: elbow.y + ((to.y - elbow.y) / out) * radius,
+  };
   return `M${from.x},${from.y} L${before.x},${before.y} Q${elbow.x},${elbow.y} ${after.x},${after.y} L${to.x},${to.y}`;
 }
 
@@ -134,5 +155,8 @@ export function sharedControlCount(state: AgentState) {
   if (!device) return 0;
   const bound = new Set(state.bindings.map((b) => b.button));
   const buttons = device.buttons.filter((b) => b.divertedElsewhere && !bound.has(b.id)).length;
-  return buttons + (device.thumbWheel?.divertedElsewhere && isDefaultThumbWheel(state.thumbWheel) ? 1 : 0);
+  return (
+    buttons +
+    (device.thumbWheel?.divertedElsewhere && isDefaultThumbWheel(state.thumbWheel) ? 1 : 0)
+  );
 }

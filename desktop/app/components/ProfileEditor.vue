@@ -17,7 +17,8 @@
       <div v-if="programs.length" class="flex items-center gap-3 rounded-lg bg-fill/60 px-3 py-2.5">
         <ProfileAvatar :profile="profile" class="size-7 shrink-0" />
         <p class="text-xs leading-relaxed text-ink-3">
-          Shows {{ programs[0] }}'s icon while it follows programs. Remove its programs to choose one.
+          Shows {{ programs[0] }}'s icon while it follows programs. Remove its programs to choose
+          one.
         </p>
       </div>
       <template v-else>
@@ -35,7 +36,11 @@
             :aria-label="choice ? choice.replaceAll('-', ' ') : 'Initial'"
             :aria-pressed="profile.icon === choice"
             class="grid size-9 place-items-center rounded-lg transition-colors duration-150"
-            :class="profile.icon === choice ? 'bg-ink text-on-ink' : 'text-ink-2 hover:bg-fill hover:text-ink'"
+            :class="
+              profile.icon === choice
+                ? 'bg-ink text-on-ink'
+                : 'text-ink-2 hover:bg-fill hover:text-ink'
+            "
             @click="setIcon(choice)">
             <ProfileAvatar :profile="{ name: name || profile.name, icon: choice }" class="size-5" />
           </button>
@@ -55,7 +60,10 @@
             : "Choose programs to run this profile whenever they're in front."
         }}
       </p>
-      <ul v-if="programs.length" class="flex flex-wrap gap-1.5" aria-label="Programs that run this profile">
+      <ul
+        v-if="programs.length"
+        class="flex flex-wrap gap-1.5"
+        aria-label="Programs that run this profile">
         <li
           v-for="program in programs"
           :key="program"
@@ -71,8 +79,8 @@
         </li>
       </ul>
       <p v-if="lastChosen" class="text-xs leading-relaxed text-warn">
-        Keep one profile without programs; it runs for every other program. Add another profile to give this one
-        programs.
+        Keep one profile without programs; it runs for every other program. Add another profile to
+        give this one programs.
       </p>
       <template v-else>
         <form class="flex gap-1.5" @submit.prevent="addTyped">
@@ -91,9 +99,14 @@
           <IconCaretRight class="size-3.5 transition-transform" :class="browsing && 'rotate-90'" />
           Pick from open programs
         </button>
-        <UiScrollArea v-if="browsing" class="h-40 rounded-lg ring-1 ring-line ring-inset" content-class="p-1">
+        <UiScrollArea
+          v-if="browsing"
+          class="h-40 rounded-lg ring-1 ring-line ring-inset"
+          content-class="p-1">
           <p v-if="!running" class="px-2 py-3 text-xs text-ink-3">Looking for programs…</p>
-          <p v-else-if="!running.length" class="px-2 py-3 text-xs text-ink-3">No other programs have a window open.</p>
+          <p v-else-if="!running.length" class="px-2 py-3 text-xs text-ink-3">
+            No other programs have a window open.
+          </p>
           <button
             v-for="program in running ?? []"
             :key="program.id"
@@ -103,7 +116,11 @@
             @click="setPrograms([...programs, program.id])">
             <span class="min-w-0 flex-1 truncate font-medium">{{ program.name }}</span>
             <span class="shrink-0 text-ink-3">{{
-              programs.includes(program.id) ? "Added" : takenBy(program.id) ? `In ${takenBy(program.id)}` : program.id
+              programs.includes(program.id)
+                ? "Added"
+                : takenBy(program.id)
+                  ? `In ${takenBy(program.id)}`
+                  : program.id
             }}</span>
           </button>
         </UiScrollArea>
@@ -113,8 +130,12 @@
 </template>
 
 <script setup lang="ts">
-import { IconCaretRight, IconX } from "~/utils/icons";
+import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef } from "vue";
+
 import type { ProfileSummary, ProgramInfo } from "~/composables/useAgent";
+import { reportFailure, useAgent } from "~/composables/useAgent";
+import { IconCaretRight, IconX } from "~/utils/icons";
+import { PROFILE_ICONS } from "~/utils/profileIcons";
 
 const { profile } = defineProps<{ profile: ProfileSummary }>();
 const { state, attempt, call } = useAgent();
@@ -126,7 +147,9 @@ const iconQuery = ref("");
 const shownChoices = computed(() => {
   const words = iconQuery.value.toLowerCase().split(/\s+/).filter(Boolean);
   if (!words.length) return CHOICES;
-  return CHOICES.filter((choice) => choice && words.every((word) => choice.replaceAll("-", " ").includes(word)));
+  return CHOICES.filter(
+    (choice) => choice && words.every((word) => choice.replaceAll("-", " ").includes(word)),
+  );
 });
 
 const name = ref(profile.name);
@@ -142,19 +165,26 @@ async function saveName() {
 onBeforeUnmount(saveName);
 
 function setIcon(icon: string | null) {
-  if (icon !== profile.icon) void attempt("setProfileIcon", { id: profile.id, icon }, "Couldn't change the icon");
+  if (icon !== profile.icon)
+    void attempt("setProfileIcon", { id: profile.id, icon }, "Couldn't change the icon");
 }
 
 const programs = computed(() => profile.programs);
 /** The one profile left without programs can't take any, since it runs for every program without a profile. */
 const lastChosen = computed(
-  () => !programs.value.length && (state.value?.profiles.filter((p) => !p.programs.length).length ?? 0) <= 1,
+  () =>
+    !programs.value.length &&
+    (state.value?.profiles.filter((p) => !p.programs.length).length ?? 0) <= 1,
 );
 const takenBy = (id: string) =>
   state.value?.profiles.find((p) => p.id !== profile.id && p.programs.includes(id))?.name;
 
 function setPrograms(next: string[]) {
-  void attempt("setProfilePrograms", { id: profile.id, programs: next }, "Couldn't change the programs");
+  void attempt(
+    "setProfilePrograms",
+    { id: profile.id, programs: next },
+    "Couldn't change the programs",
+  );
 }
 
 const isMac = navigator.userAgent.includes("Mac");

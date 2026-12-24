@@ -1,12 +1,18 @@
 <template>
-  <div v-if="inherits" class="flex flex-col items-start gap-3 rounded-xl bg-fill/60 p-4 ring-1 ring-line ring-inset">
+  <div
+    v-if="inherits"
+    class="flex flex-col items-start gap-3 rounded-xl bg-fill/60 p-4 ring-1 ring-line ring-inset">
     <p class="text-[13px] leading-relaxed text-ink-2">
       In the second layer the thumb wheel keeps what it does in the main layer.
     </p>
     <UiButton size="sm" @click="customize">Set it for this layer</UiButton>
   </div>
   <div v-else class="flex flex-col gap-6">
-    <UiSegmented v-model="draft.mode" :options="MODE_OPTIONS" label="What the thumb wheel does" @update:model-value="changeMode" />
+    <UiSegmented
+      v-model="draft.mode"
+      :options="MODE_OPTIONS"
+      label="What the thumb wheel does"
+      @update:model-value="changeMode" />
 
     <SettingRow
       :label="draft.mode === 'scroll' ? 'Reverse scroll direction' : 'Reverse direction'"
@@ -15,7 +21,10 @@
       <UiSwitch id="thumb-invert" v-model="draft.inverted" @update:model-value="save" />
     </SettingRow>
 
-    <div class="flex flex-col gap-4" :class="draft.mode !== 'actions' && 'opacity-40'" :inert="draft.mode !== 'actions' || undefined">
+    <div
+      class="flex flex-col gap-4"
+      :class="draft.mode !== 'actions' && 'opacity-40'"
+      :inert="draft.mode !== 'actions' || undefined">
       <div class="flex flex-wrap items-center gap-1.5">
         <span class="mr-0.5 text-xs text-ink-3">Presets</span>
         <button
@@ -53,14 +62,23 @@
       :format="(value) => `${value}%`"
       @commit="save" />
 
-    <button v-if="view.second.value" type="button" class="self-start text-xs text-ink-3 hover:text-ink" @click="inherit">
+    <button
+      v-if="view.second.value"
+      type="button"
+      class="self-start text-xs text-ink-3 hover:text-ink"
+      @click="inherit">
       Use the main layer's settings instead
     </button>
   </div>
 </template>
 
 <script setup lang="ts">
+import { computed, ref, watchEffect } from "vue";
+
 import type { ButtonAction, DeviceState, ThumbWheelSettings } from "~/composables/useAgent";
+import { useAgent } from "~/composables/useAgent";
+import { useProfileView } from "~/composables/useProfileView";
+import { NOTHING, presetById } from "~/utils/actions";
 
 defineProps<{ device: DeviceState }>();
 const { attempt } = useAgent();
@@ -98,7 +116,11 @@ function customize() {
 }
 
 function inherit() {
-  void attempt("setThumbWheel", { thumbWheel: null, ...view.target() }, "Couldn't change the thumb wheel");
+  void attempt(
+    "setThumbWheel",
+    { thumbWheel: null, ...view.target() },
+    "Couldn't change the thumb wheel",
+  );
 }
 
 const presetAction = (id: string): ButtonAction => presetById(id)?.action ?? NOTHING;
@@ -106,12 +128,18 @@ const presetAction = (id: string): ButtonAction => presetById(id)?.action ?? NOT
 function changeMode(mode: string) {
   // Actions start as the volume, so the wheel does something the moment the mode changes.
   if (mode === "actions" && !draft.value.left && !draft.value.right)
-    Object.assign(draft.value, { left: presetAction("volumeDown"), right: presetAction("volumeUp") });
+    Object.assign(draft.value, {
+      left: presetAction("volumeDown"),
+      right: presetAction("volumeUp"),
+    });
   save();
 }
 
 function applyPreset(preset: (typeof STEP_PRESETS)[number]) {
-  Object.assign(draft.value, { left: presetAction(preset.left), right: presetAction(preset.right) });
+  Object.assign(draft.value, {
+    left: presetAction(preset.left),
+    right: presetAction(preset.right),
+  });
   save();
 }
 
@@ -122,6 +150,10 @@ const unfinished = (action: ButtonAction | null | undefined) =>
 function save() {
   const next = draft.value;
   if (next.mode === "actions" && (unfinished(next.left) || unfinished(next.right))) return;
-  void attempt("setThumbWheel", { thumbWheel: { ...next }, ...view.target() }, "Couldn't change the thumb wheel");
+  void attempt(
+    "setThumbWheel",
+    { thumbWheel: { ...next }, ...view.target() },
+    "Couldn't change the thumb wheel",
+  );
 }
 </script>

@@ -1,4 +1,5 @@
 import {
+  type Icon,
   IconArrowClockwise,
   IconArrowCounterClockwise,
   IconArrowLeft,
@@ -43,8 +44,8 @@ import {
   IconTrash,
   IconWarning,
   IconX,
-  type Icon,
 } from "~/utils/icons";
+
 import { svgPathData } from "./svgPath.ts";
 
 /** The icons a rose option can wear, by the kebab-case name the agent stores. */

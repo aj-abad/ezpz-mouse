@@ -23,25 +23,33 @@
             placeholder="Search actions"
             :aria-label="`${label}: search actions`"
             class="h-10 shrink-0 border-b border-line bg-transparent px-3 text-sm outline-none! placeholder:text-ink-3" />
-          <UiScrollArea class="max-h-[calc(min(22rem,var(--reka-popover-content-available-height))-2.5rem)]" :viewport-attrs="{ tabindex: -1 }">
-          <ListboxContent class="p-1">
-            <ListboxGroup v-for="group in groups" :key="group.name">
-              <ListboxGroupLabel class="px-3 pt-2 pb-1 text-xs font-medium text-ink-3">{{ group.name }}</ListboxGroupLabel>
-              <ListboxItem
-                v-for="choice in group.choices"
-                :key="choice.id"
-                :value="choice.id"
-                @select="pick(choice.id)"
-                class="relative flex h-9 cursor-default items-center gap-3 rounded-lg pr-8 pl-3 text-sm outline-none data-highlighted:bg-fill">
-                <span class="min-w-0 flex-1 truncate">{{ choice.label }}</span>
-                <span v-if="choice.hint" class="shrink-0 text-xs text-ink-3">{{ choice.hint }}</span>
-                <ListboxItemIndicator class="absolute right-2.5">
-                  <IconCheck class="size-4" />
-                </ListboxItemIndicator>
-              </ListboxItem>
-            </ListboxGroup>
-            <p v-if="!groups.length" class="px-3 py-6 text-center text-sm text-ink-3">No actions match “{{ query }}”</p>
-          </ListboxContent>
+          <UiScrollArea
+            class="max-h-[calc(min(22rem,var(--reka-popover-content-available-height))-2.5rem)]"
+            :viewport-attrs="{ tabindex: -1 }">
+            <ListboxContent class="p-1">
+              <ListboxGroup v-for="group in groups" :key="group.name">
+                <ListboxGroupLabel class="px-3 pt-2 pb-1 text-xs font-medium text-ink-3">{{
+                  group.name
+                }}</ListboxGroupLabel>
+                <ListboxItem
+                  v-for="choice in group.choices"
+                  :key="choice.id"
+                  :value="choice.id"
+                  @select="pick(choice.id)"
+                  class="relative flex h-9 cursor-default items-center gap-3 rounded-lg pr-8 pl-3 text-sm outline-none data-highlighted:bg-fill">
+                  <span class="min-w-0 flex-1 truncate">{{ choice.label }}</span>
+                  <span v-if="choice.hint" class="shrink-0 text-xs text-ink-3">{{
+                    choice.hint
+                  }}</span>
+                  <ListboxItemIndicator class="absolute right-2.5">
+                    <IconCheck class="size-4" />
+                  </ListboxItemIndicator>
+                </ListboxItem>
+              </ListboxGroup>
+              <p v-if="!groups.length" class="px-3 py-6 text-center text-sm text-ink-3">
+                No actions match “{{ query }}”
+              </p>
+            </ListboxContent>
           </UiScrollArea>
         </ListboxRoot>
       </PopoverContent>
@@ -50,7 +58,6 @@
 </template>
 
 <script setup lang="ts">
-import { IconCaretDown, IconCheck } from "~/utils/icons";
 import {
   ListboxContent,
   ListboxFilter,
@@ -64,7 +71,13 @@ import {
   PopoverRoot,
   PopoverTrigger,
 } from "reka-ui";
+import { computed, ref, watch } from "vue";
+
 import type { ButtonAction, ShortcutInfo } from "~/composables/useAgent";
+import { useAgent } from "~/composables/useAgent";
+import { presetAvailable, PRESETS } from "~/utils/actions";
+import { IconCaretDown, IconCheck } from "~/utils/icons";
+import { keyLabel } from "~/utils/keys";
 
 /**
  * Picks an action by what it does: a preset such as "Copy", a saved macro as "macro:<id>", a layer as
@@ -72,7 +85,16 @@ import type { ButtonAction, ShortcutInfo } from "~/composables/useAgent";
  * something to open as "open:app", "open:url" or "open:path", or one of the custom choices: "shortcut" (an inline
  * combination), "hold" (keys held down), and "none". `modelValue` is the ID of the choice shown.
  */
-const { modelValue, label, allowHold = true, defaultLabel, inheritLabel, layers = "none", profiles = false, currentName } = defineProps<{
+const {
+  modelValue,
+  label,
+  allowHold = true,
+  defaultLabel,
+  inheritLabel,
+  layers = "none",
+  profiles = false,
+  currentName,
+} = defineProps<{
   modelValue: string;
   /** The name of the app or Shortcut chosen, for a choice the menu can't list right now. */
   currentName?: string;
@@ -117,7 +139,12 @@ function hintFor(action: ButtonAction) {
 }
 
 const KEYBOARD: Choice[] = [
-  { id: "shortcut", label: "Keyboard shortcut…", hint: "This action", keywords: "custom keys press record combination chord once" },
+  {
+    id: "shortcut",
+    label: "Keyboard shortcut…",
+    hint: "This action",
+    keywords: "custom keys press record combination chord once",
+  },
   { id: "hold", label: "Hold keys…", keywords: "custom keyboard modifier down while held" },
 ];
 
@@ -125,44 +152,117 @@ const { state } = useAgent();
 
 const choices = computed(() => {
   const all: (Choice & { group: string })[] = defaultLabel
-    ? [{ id: "default", group: "This button", label: defaultLabel, hint: "default", keywords: "reset own" }]
+    ? [
+        {
+          id: "default",
+          group: "This button",
+          label: defaultLabel,
+          hint: "default",
+          keywords: "reset own",
+        },
+      ]
     : [];
   if (inheritLabel)
-    all.push({ id: "inherit", group: "This button", label: inheritLabel, hint: "Follows it", keywords: "inherit base default profile same follow" });
-  for (const choice of KEYBOARD) if (allowHold || choice.id !== "hold") all.push({ ...choice, group: "Keyboard" });
-  all.push(...PRESETS.filter(presetAvailable).map((preset) => ({
-    id: preset.id,
-    group: preset.group,
-    label: preset.label,
-    hint: hintFor(preset.action),
-    keywords: preset.keywords,
-  })));
+    all.push({
+      id: "inherit",
+      group: "This button",
+      label: inheritLabel,
+      hint: "Follows it",
+      keywords: "inherit base default profile same follow",
+    });
+  for (const choice of KEYBOARD)
+    if (allowHold || choice.id !== "hold") all.push({ ...choice, group: "Keyboard" });
+  all.push(
+    ...PRESETS.filter(presetAvailable).map((preset) => ({
+      id: preset.id,
+      group: preset.group,
+      label: preset.label,
+      hint: hintFor(preset.action),
+      keywords: preset.keywords,
+    })),
+  );
   if (state.value?.opensApps) {
     all.push(
-      { id: "open:app", group: "Open", label: "Open app…", keywords: "launch program application start run" },
-      { id: "open:url", group: "Open", label: "Open website…", keywords: "url link web browser address page" },
-      { id: "open:path", group: "Open", label: "Open file or folder…", keywords: "document directory path explorer finder" },
+      {
+        id: "open:app",
+        group: "Open",
+        label: "Open app…",
+        keywords: "launch program application start run",
+      },
+      {
+        id: "open:url",
+        group: "Open",
+        label: "Open website…",
+        keywords: "url link web browser address page",
+      },
+      {
+        id: "open:path",
+        group: "Open",
+        label: "Open file or folder…",
+        keywords: "document directory path explorer finder",
+      },
     );
   }
   if (state.value?.runsShortcuts) {
     for (const shortcut of shortcuts.value ?? [])
-      all.push({ id: `appleShortcut:${shortcut.id}`, group: "Shortcuts", label: shortcut.name, hint: "Shortcut", keywords: "shortcuts app automation run" });
+      all.push({
+        id: `appleShortcut:${shortcut.id}`,
+        group: "Shortcuts",
+        label: shortcut.name,
+        hint: "Shortcut",
+        keywords: "shortcuts app automation run",
+      });
     if (modelValue.startsWith("appleShortcut:") && !all.some((c) => c.id === modelValue))
-      all.push({ id: modelValue, group: "Shortcuts", label: currentName ?? "Shortcut", hint: shortcuts.value ? "Not found" : "Shortcut" });
+      all.push({
+        id: modelValue,
+        group: "Shortcuts",
+        label: currentName ?? "Shortcut",
+        hint: shortcuts.value ? "Not found" : "Shortcut",
+      });
     if (shortcuts.value && !shortcuts.value.length)
-      all.push({ id: "noShortcuts", group: "Shortcuts", label: "No Shortcuts yet", hint: "Make one in Shortcuts", keywords: "shortcuts" });
+      all.push({
+        id: "noShortcuts",
+        group: "Shortcuts",
+        label: "No Shortcuts yet",
+        hint: "Make one in Shortcuts",
+        keywords: "shortcuts",
+      });
   }
   for (const macro of state.value?.macros ?? [])
-    all.push({ id: `macro:${macro.id}`, group: "Shared macros", label: macro.name, hint: "Shared", keywords: "macro saved sequence" });
+    all.push({
+      id: `macro:${macro.id}`,
+      group: "Shared macros",
+      label: macro.name,
+      hint: "Shared",
+      keywords: "macro saved sequence",
+    });
   const group = "Layers & profiles";
   if (layers === "hold")
-    all.push({ id: "layer:momentary", group, label: "Hold second layer", hint: "While held", keywords: "layer shift fn momentary" });
+    all.push({
+      id: "layer:momentary",
+      group,
+      label: "Hold second layer",
+      hint: "While held",
+      keywords: "layer shift fn momentary",
+    });
   if (layers !== "none")
-    all.push({ id: "layer:toggle", group, label: "Toggle second layer", hint: "On / off", keywords: "layer shift fn lock" });
+    all.push({
+      id: "layer:toggle",
+      group,
+      label: "Toggle second layer",
+      hint: "On / off",
+      keywords: "layer shift fn lock",
+    });
   if (profiles) {
     for (const profile of state.value?.profiles ?? []) {
       if (profile.programs.length) continue;
-      all.push({ id: `profile:${profile.id}`, group, label: `Switch to ${profile.name}`, hint: "Profile", keywords: "profile change" });
+      all.push({
+        id: `profile:${profile.id}`,
+        group,
+        label: `Switch to ${profile.name}`,
+        hint: "Profile",
+        keywords: "profile change",
+      });
     }
     // A profile that's gone or follows programs now can't be picked again, but the action still says what it was.
     if (modelValue.startsWith("profile:") && !all.some((c) => c.id === modelValue)) {
@@ -198,11 +298,13 @@ watch(open, async (isOpen) => {
 const groups = computed(() => {
   const words = query.value.toLowerCase().split(/\s+/).filter(Boolean);
   const found = choices.value.filter((choice) => {
-    const text = `${choice.label} ${choice.group} ${choice.hint ?? ""} ${choice.keywords ?? ""}`.toLowerCase();
+    const text =
+      `${choice.label} ${choice.group} ${choice.hint ?? ""} ${choice.keywords ?? ""}`.toLowerCase();
     return words.every((word) => text.includes(word));
   });
   const byGroup = new Map<string, Choice[]>();
-  for (const choice of found) byGroup.set(choice.group, [...(byGroup.get(choice.group) ?? []), choice]);
+  for (const choice of found)
+    byGroup.set(choice.group, [...(byGroup.get(choice.group) ?? []), choice]);
   return [...byGroup].map(([name, list]) => ({ name, choices: list }));
 });
 

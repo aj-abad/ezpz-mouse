@@ -7,7 +7,16 @@ export interface RecordedKey {
   at: number;
 }
 
-const MODIFIERS = new Set(["ShiftLeft", "ShiftRight", "ControlLeft", "ControlRight", "AltLeft", "AltRight", "MetaLeft", "MetaRight"]);
+const MODIFIERS = new Set([
+  "ShiftLeft",
+  "ShiftRight",
+  "ControlLeft",
+  "ControlRight",
+  "AltLeft",
+  "AltRight",
+  "MetaLeft",
+  "MetaRight",
+]);
 
 /** Pauses shorter than this are how fast hands move, not something to play back. */
 const SHORTEST_PAUSE_MS = 30;
@@ -17,7 +26,11 @@ const SHORTEST_PAUSE_MS = 30;
  * held at the time; a modifier pressed and let go on its own becomes a step by itself. With `pauses`, the time
  * between steps becomes waits, rounded to 10 ms and cut so the macro stays within `budgetMs`.
  */
-export function stepsFrom(keys: RecordedKey[], pauses: boolean, budgetMs: number): { steps: MacroStep[]; trimmed: boolean } {
+export function stepsFrom(
+  keys: RecordedKey[],
+  pauses: boolean,
+  budgetMs: number,
+): { steps: MacroStep[]; trimmed: boolean } {
   const steps: MacroStep[] = [];
   const held: string[] = [];
   const used = new Set<string>();

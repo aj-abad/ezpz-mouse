@@ -2,7 +2,15 @@
   <div class="flex flex-col gap-5">
     <section class="flex flex-col gap-3" :aria-label="`${button.name} clicks`">
       <h3 class="text-xs font-medium text-ink-3">
-        {{ draft.inherit ? "Press" : roseMode ? "Quick press" : preset ? "Press without moving" : "Press" }}
+        {{
+          draft.inherit
+            ? "Press"
+            : roseMode
+              ? "Quick press"
+              : preset
+                ? "Press without moving"
+                : "Press"
+        }}
       </h3>
       <div class="flex h-8 items-center gap-1" role="group" aria-label="Click count">
         <button
@@ -13,11 +21,12 @@
           :aria-pressed="clickTab === count"
           class="h-8 flex-1 rounded-lg px-2 text-xs font-medium disabled:opacity-30"
           :class="[
-            clickTab === count ? 'bg-fill ring-1 ring-line ring-inset' : 'text-ink-3 hover:bg-fill/60',
+            clickTab === count
+              ? 'bg-fill ring-1 ring-line ring-inset'
+              : 'text-ink-3 hover:bg-fill/60',
             fired === count && 'ring-2 ring-accent',
           ]"
-          @click="chooseClickTab(count)"
-        >
+          @click="chooseClickTab(count)">
           {{ CLICK_NAMES[count]
           }}{{ (count === 2 && !draft.double) || (count === 3 && !draft.triple) ? " +" : "" }}
         </button>
@@ -28,14 +37,17 @@
             ? `Follows ${baseName}`
             : clickTab === 1 && roseMode
               ? "Runs on a short press that doesn't open the radial menu"
-              : clickTab === 1 ? (preset || waits ? "Runs on release" : "Runs on press") : "Runs on release"
+              : clickTab === 1
+                ? preset || waits
+                  ? "Runs on release"
+                  : "Runs on press"
+                : "Runs on release"
         }}</span>
         <button
           type="button"
           :disabled="clickTab === 1"
           class="rounded px-1.5 py-1 hover:bg-fill disabled:invisible"
-          @click="removeSelectedClick"
-        >
+          @click="removeSelectedClick">
           Remove action
         </button>
       </div>
@@ -53,8 +65,7 @@
         profiles
         @update:model-value="setSelectedClick"
         @default="setClick(null)"
-        @inherit="inherit"
-      />
+        @inherit="inherit" />
       <div class="h-10 text-[13px] leading-relaxed text-ink-3">
         <p v-if="draft.double">
           A single click waits
@@ -70,8 +81,10 @@
                 :step="25"
                 :default-value="300"
                 :format="(ms) => `${ms} ms`"
-                @commit="(ms) => attempt('setMultiClickMs', { ms }, 'Couldn\'t change how long clicks wait')"
-              />
+                @commit="
+                  (ms) =>
+                    attempt('setMultiClickMs', { ms }, 'Couldn\'t change how long clicks wait')
+                " />
               <p class="text-xs text-ink-3">
                 Applies to every button. Shorter feels snappier; longer is easier to hit.
               </p></UiPopoverContent
@@ -80,14 +93,19 @@
           for another click.
         </p>
         <p v-else-if="draft.inherit">{{ inheritText }}</p>
-        <p v-else-if="roseMode">A radial menu button runs one click; double and triple clicks aren't available.</p>
+        <p v-else-if="roseMode">
+          A radial menu button runs one click; double and triple clicks aren't available.
+        </p>
         <p v-else>
           Use the double-click tab to add another action. Triple clicks become available after that.
         </p>
       </div>
     </section>
 
-    <section v-if="!draft.inherit" class="flex flex-col gap-3" :aria-label="`${button.name} while held`">
+    <section
+      v-if="!draft.inherit"
+      class="flex flex-col gap-3"
+      :aria-label="`${button.name} while held`">
       <div class="flex items-center justify-between">
         <h3 class="text-xs font-medium text-ink-3">While held</h3>
         <button
@@ -97,13 +115,21 @@
           Browse library ›
         </button>
       </div>
-      <UiSegmented v-model="heldChoice" :options="HELD_OPTIONS" :label="`What ${button.name} does while held`" />
+      <UiSegmented
+        v-model="heldChoice"
+        :options="HELD_OPTIONS"
+        :label="`What ${button.name} does while held`" />
       <template v-if="roseMode">
-        <UiSelect v-model="menuChoice" :options="menuOptions" :label="`${button.name} radial menu`" />
-        <UiScrollArea class="h-48 rounded-xl bg-fill/60 ring-1 ring-line ring-inset" content-class="p-3">
+        <UiSelect
+          v-model="menuChoice"
+          :options="menuOptions"
+          :label="`${button.name} radial menu`" />
+        <UiScrollArea
+          class="h-48 rounded-xl bg-fill/60 ring-1 ring-line ring-inset"
+          content-class="p-3">
           <p v-if="!menu" class="text-[13px] leading-relaxed text-ink-3">
-            Hold this button to open a ring of options around the pointer. Choose a shared radial menu for its options,
-            or make a new one.
+            Hold this button to open a ring of options around the pointer. Choose a shared radial
+            menu for its options, or make a new one.
           </p>
           <template v-else>
             <ul class="flex min-w-0 flex-col gap-0.5 text-[13px]">
@@ -120,19 +146,26 @@
         </UiScrollArea>
       </template>
       <template v-else>
-        <UiSelect v-model="presetChoice" :options="presetOptions" :label="`${button.name} gesture preset`" />
-        <UiScrollArea class="h-48 rounded-xl bg-fill/60 ring-1 ring-line ring-inset" content-class="p-3">
+        <UiSelect
+          v-model="presetChoice"
+          :options="presetOptions"
+          :label="`${button.name} gesture preset`" />
+        <UiScrollArea
+          class="h-48 rounded-xl bg-fill/60 ring-1 ring-line ring-inset"
+          content-class="p-3">
           <p v-if="!preset" class="text-[13px] leading-relaxed text-ink-3">
-            Hold this button, then move up, down, left or right. Choose a shared preset to assign those
-            movements.
+            Hold this button, then move up, down, left or right. Choose a shared preset to assign
+            those movements.
           </p>
           <template v-else>
             <div class="flex items-start gap-3">
               <PresetCompass :preset="preset" :highlight="firedDirection" class="shrink-0" />
               <ul class="flex min-w-0 flex-col gap-0.5 text-[13px]">
                 <li v-for="line in presetLines" :key="line.key" class="flex min-w-0 gap-2">
-                  <span class="w-5 shrink-0 text-ink-3">{{ line.glyph }}</span
-                  ><span class="truncate">{{ line.action }}</span>
+                  <span class="w-5 shrink-0 text-ink-3">{{ line.glyph }}</span><span
+                    class="truncate"
+                    >{{ line.action }}</span
+                  >
                 </li>
               </ul>
             </div>
@@ -147,8 +180,7 @@
     <UiScrollArea
       class="h-12 text-xs leading-relaxed"
       :class="unfinished ? 'text-warn' : 'text-ink-3'"
-      role="status"
-    >
+      role="status">
       {{
         unfinished === "menu"
           ? "Choose a radial menu to save this button."
@@ -161,7 +193,16 @@
 </template>
 <script setup lang="ts">
 import { PopoverRoot, PopoverTrigger } from "reka-ui";
+import { computed, onBeforeUnmount, ref, watch } from "vue";
+
 import type { ButtonAction, ButtonBinding, ButtonState, Direction } from "~/composables/useAgent";
+import { useAgent } from "~/composables/useAgent";
+import { useGesturePresets } from "~/composables/useGesturePresets";
+import { useProfileView } from "~/composables/useProfileView";
+import { describeRoseItem, useRoseMenus } from "~/composables/useRoseMenus";
+import { chordLabel, describeAction, MOUSE_BUTTONS, NOTHING } from "~/utils/actions";
+import { describeBinding } from "~/utils/bindings";
+import { canonical, complete, DIRECTIONS, GLYPHS } from "~/utils/gestures";
 
 const { button, binding, inherited, apply } = defineProps<{
   button: ButtonState;
@@ -190,7 +231,9 @@ const OWN_ACTIONS: Record<string, ButtonAction> = {
 const inLayer = computed(() => inherited !== undefined);
 /** What the click is before it's set: the main layer's click in the second layer, else what the button does on its own. */
 const ownAction = computed(() =>
-  inLayer.value && inherited ? (inherited.action ?? inherited.gesture?.click ?? NOTHING) : (OWN_ACTIONS[button.id] ?? NOTHING),
+  inLayer.value && inherited
+    ? (inherited.action ?? inherited.gesture?.click ?? NOTHING)
+    : (OWN_ACTIONS[button.id] ?? NOTHING),
 );
 const defaultLabel = computed(() =>
   inLayer.value ? "Same as main layer" : (MOUSE_BUTTONS[button.id] ?? "What it does on its own"),
@@ -209,12 +252,24 @@ interface Draft {
   /** The button does whatever the base profile does with it, and nothing of its own. */
   inherit: boolean;
 }
-const draft = ref<Draft>({ click: null, double: null, triple: null, preset: null, rose: false, menu: null, inherit: false });
+const draft = ref<Draft>({
+  click: null,
+  double: null,
+  triple: null,
+  preset: null,
+  rose: false,
+  menu: null,
+  inherit: false,
+});
 const roseMode = computed(() => draft.value.rose);
 const CLICK_NAMES: Record<number, string> = { 1: "Click", 2: "Double click", 3: "Triple click" };
 const clickTab = ref(1);
 const selectedClick = computed(() =>
-  clickTab.value === 1 ? draft.value.click : clickTab.value === 2 ? draft.value.double : draft.value.triple,
+  clickTab.value === 1
+    ? draft.value.click
+    : clickTab.value === 2
+      ? draft.value.double
+      : draft.value.triple,
 );
 function chooseClickTab(count: number) {
   if (count === 3 && !draft.value.double) return;
@@ -243,12 +298,17 @@ const preset = computed(() => presets.find(draft.value.preset));
 const menu = computed(() => roses.find(draft.value.menu));
 
 /** The profile others follow, which can't follow anything itself. */
-const baseName = computed(() => state.value?.profiles.find((p) => p.id === state.value?.baseProfile)?.name ?? "Default");
-const canInherit = computed(() => !!state.value && view.profile.value?.id !== state.value.baseProfile);
+const baseName = computed(
+  () => state.value?.profiles.find((p) => p.id === state.value?.baseProfile)?.name ?? "Default",
+);
+const canInherit = computed(
+  () => !!state.value && view.profile.value?.id !== state.value.baseProfile,
+);
 const inheritText = computed(() => {
   const base = state.value?.profiles.find((p) => p.id === state.value?.baseProfile);
-  const own = (view.second.value ? base?.layer.bindings : null)?.find((b) => b.button === button.id)
-    ?? base?.bindings.find((b) => b.button === button.id);
+  const own =
+    (view.second.value ? base?.layer.bindings : null)?.find((b) => b.button === button.id) ??
+    base?.bindings.find((b) => b.button === button.id);
   const does = own ? describeBinding(own) : (MOUSE_BUTTONS[button.id] ?? "what it does on its own");
   return `Does whatever ${baseName.value} does with this button${view.second.value ? " in its second layer" : ""}: ${does}.`;
 });
@@ -268,7 +328,10 @@ function reset() {
     menu: b?.mode === "rose" ? (b.menu ?? null) : null,
     inherit: b?.mode === "inherit",
   };
-  if ((clickTab.value === 2 && !draft.value.double) || (clickTab.value === 3 && !draft.value.triple))
+  if (
+    (clickTab.value === 2 && !draft.value.double) ||
+    (clickTab.value === 3 && !draft.value.triple)
+  )
     clickTab.value = 1;
   downgraded.value = "";
 }
@@ -285,7 +348,15 @@ function setClick(action: ButtonAction | null) {
 
 /** Follows the base profile from now on: everything the button had of its own goes, and Ctrl+Z brings it back. */
 function inherit() {
-  draft.value = { click: null, double: null, triple: null, preset: null, rose: false, menu: null, inherit: true };
+  draft.value = {
+    click: null,
+    double: null,
+    triple: null,
+    preset: null,
+    rose: false,
+    menu: null,
+    inherit: true,
+  };
   clickTab.value = 1;
   downgraded.value = "";
 }
@@ -346,7 +417,8 @@ function startRose() {
   if (draft.value.double) {
     removeDouble();
     clickTab.value = 1;
-    downgraded.value = "A radial menu runs one quick press, so the double and triple clicks were removed.";
+    downgraded.value =
+      "A radial menu runs one quick press, so the double and triple clicks were removed.";
   }
 }
 
@@ -374,7 +446,9 @@ async function newMenu() {
 const menuLines = computed(() =>
   (menu.value?.items ?? []).map((item, key) => ({
     key,
-    text: item.passThrough ? "Same as main layer" : `${describeRoseItem(item)}${item.items ? " ›" : ""}`,
+    text: item.passThrough
+      ? "Same as main layer"
+      : `${describeRoseItem(item)}${item.items ? " ›" : ""}`,
     dim: !!item.passThrough || (!item.items && item.action.type === "none"),
   })),
 );
@@ -433,9 +507,18 @@ const presetUsed = computed(() => {
 });
 
 const next = computed<ButtonBinding | null>(() => {
-  const { click, double, triple, preset: presetId, rose, menu: menuId, inherit: follows } = draft.value;
+  const {
+    click,
+    double,
+    triple,
+    preset: presetId,
+    rose,
+    menu: menuId,
+    inherit: follows,
+  } = draft.value;
   if (follows) return { button: button.id, mode: "inherit" };
-  if (rose) return { button: button.id, mode: "rose", action: click ?? ownAction.value, menu: menuId };
+  if (rose)
+    return { button: button.id, mode: "rose", action: click ?? ownAction.value, menu: menuId };
   if (!click && !double && !presetId) return null;
   const clicks = double ? { doubleClick: double, ...(triple && { tripleClick: triple }) } : {};
   const action = click ?? ownAction.value;
@@ -462,7 +545,8 @@ const unfinished = computed(() => {
 watch(
   () => canonical(next.value),
   async (now) => {
-    if (!unfinished.value && now !== canonical(binding ?? null) && !(await apply(next.value))) reset();
+    if (!unfinished.value && now !== canonical(binding ?? null) && !(await apply(next.value)))
+      reset();
   },
 );
 

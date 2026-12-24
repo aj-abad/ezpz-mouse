@@ -2,7 +2,14 @@
   <PopoverPortal>
     <!-- Mounted only while open, so AnimatePresence sees it leave and can play the exit. -->
     <AnimatePresence>
-      <PopoverContent v-if="open" force-mount as-child side="bottom" :align="align" :side-offset="8" :collision-padding="16">
+      <PopoverContent
+        v-if="open"
+        force-mount
+        as-child
+        side="bottom"
+        :align="align"
+        :side-offset="8"
+        :collision-padding="16">
         <!-- Grows out of its trigger, the way a macOS popover does. -->
         <motion.div
           v-bind="$attrs"
@@ -20,6 +27,8 @@
 <script setup lang="ts">
 import { AnimatePresence, motion } from "motion-v";
 import { PopoverContent, PopoverPortal } from "reka-ui";
+
+import { BASE, EXIT } from "~/utils/motion";
 
 defineOptions({ inheritAttrs: false });
 const { align = "start" } = defineProps<{ open: boolean; align?: "start" | "center" | "end" }>();

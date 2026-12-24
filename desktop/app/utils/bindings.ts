@@ -1,4 +1,6 @@
 import type { ButtonBinding } from "~/composables/useAgent";
+import { useAgent } from "~/composables/useAgent";
+import { describeAction, hasAction, NOTHING } from "~/utils/actions";
 
 /**
  * "Copy · 2× Task View · Window tiling": the click, what extra clicks run where there's room, then what it does
@@ -15,8 +17,14 @@ export function describeBinding(binding: ButtonBinding): string {
   const double = hasAction(binding.doubleClick) ? binding.doubleClick : null;
   const triple = hasAction(binding.tripleClick) ? binding.tripleClick : null;
   const gesture =
-    binding.mode === "gesture" ? (state?.gesturePresets.find((p) => p.id === binding.preset)?.name ?? "Gestures") : null;
-  const clicks = triple ? ["2×", "3×"] : double ? [gesture ? "2×" : `2× ${describeAction(double)}`] : [];
+    binding.mode === "gesture"
+      ? (state?.gesturePresets.find((p) => p.id === binding.preset)?.name ?? "Gestures")
+      : null;
+  const clicks = triple
+    ? ["2×", "3×"]
+    : double
+      ? [gesture ? "2×" : `2× ${describeAction(double)}`]
+      : [];
   const click = binding.action ?? binding.gesture?.click ?? NOTHING;
   return [describeAction(click), ...clicks, gesture].filter(Boolean).join(" · ");
 }

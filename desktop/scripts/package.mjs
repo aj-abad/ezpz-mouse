@@ -14,11 +14,28 @@ execSync("pnpm generate", { cwd: desktop, stdio: "inherit" });
 
 // Add vswhere for the native AOT linker. On Windows, a plain copy of process.env
 // can hold both Path and PATH, and the latter can hide the directory containing dotnet.
-const installer = join(process.env["ProgramFiles(x86)"] ?? "C:\\Program Files (x86)", "Microsoft Visual Studio", "Installer");
+const installer = join(
+  process.env["ProgramFiles(x86)"] ?? "C:\\Program Files (x86)",
+  "Microsoft Visual Studio",
+  "Installer",
+);
 process.env.PATH = `${installer};${process.env.PATH ?? ""}`;
 execFileSync(
   "dotnet",
-  ["publish", project, "-c", "Release", "-r", "win-x64", "-p:Portable=true", "-o", publish, "-nologo", "-v", "quiet"],
+  [
+    "publish",
+    project,
+    "-c",
+    "Release",
+    "-r",
+    "win-x64",
+    "-p:Portable=true",
+    "-o",
+    publish,
+    "-nologo",
+    "-v",
+    "quiet",
+  ],
   { stdio: "inherit" },
 );
 

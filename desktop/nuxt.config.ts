@@ -4,7 +4,9 @@ import tailwindcss from "@tailwindcss/vite";
 export default defineNuxtConfig({
   compatibilityDate: "2026-10-01",
   ssr: false,
-  modules: ["motion-v/nuxt"],
+  // Only the components in app/components are auto-imported; everything else is imported where it is used.
+  imports: { autoImport: false },
+  components: [{ path: "~/components", extensions: ["vue"] }],
   devtools: { enabled: false },
   css: ["~/assets/css/app.css"],
   devServer: { host: "127.0.0.1", port: 3000 },

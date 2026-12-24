@@ -1,15 +1,32 @@
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from "vue";
+
+import type { MacroStep } from "~/composables/useAgent";
+import { useAgent } from "~/composables/useAgent";
+import { useMacroEditor } from "~/composables/useMacroEditor";
+import { useMacroRecorder } from "~/composables/useMacroRecorder";
+import { macroMs } from "~/composables/useMacros";
+import { usePage } from "~/composables/usePage";
+import { redoLast, rememberUndo, undoLast, useUndoState } from "~/composables/useUndo";
+import { canonical } from "~/utils/gestures";
 import {
   IconArrowDown,
   IconArrowUp,
+  IconClipboardText,
   IconCopy,
   IconPencilSimple,
   IconPlus,
   IconScissors,
   IconTrash,
-  IconClipboardText,
 } from "~/utils/icons";
-import type { MacroStep } from "~/composables/useAgent";
-import type { MenuEntry, MenuAction } from "~/utils/menu";
+import { keyLabel } from "~/utils/keys";
+import {
+  cloneMacro,
+  MACRO_WAIT_LIMIT,
+  macroEntries,
+  macroProblem,
+  macroStepText,
+} from "~/utils/macroEditing";
+import type { MenuAction, MenuEntry } from "~/utils/menu";
 
 export function useMacroWorkspace() {
   const editor = useMacroEditor();
@@ -210,12 +227,22 @@ export function useMacroWorkspace() {
   }
   const headerActions = computed<MenuAction[]>(() => [
     { label: "Rename", icon: IconPencilSimple, select: () => focusName() },
-    { label: "Duplicate macro", icon: IconCopy, disabled: !!problem.value, select: () => void duplicate() },
+    {
+      label: "Duplicate macro",
+      icon: IconCopy,
+      disabled: !!problem.value,
+      select: () => void duplicate(),
+    },
     { label: "Delete macro", icon: IconTrash, danger: true, select: () => askDelete() },
   ]);
   function macroMenu(id: string): MenuEntry[] {
     return [
-      { label: "Rename", icon: IconPencilSimple, disabled: recording.value, select: () => focusName(id) },
+      {
+        label: "Rename",
+        icon: IconPencilSimple,
+        disabled: recording.value,
+        select: () => focusName(id),
+      },
       {
         label: "Duplicate macro",
         icon: IconCopy,
@@ -242,8 +269,20 @@ export function useMacroWorkspace() {
   function stepMenu(index: number): MenuEntry[] {
     const disabled = recording.value;
     return [
-      { label: "Cut", icon: IconScissors, shortcut: `${command}X`, disabled, select: () => void copy(true) },
-      { label: "Copy", icon: IconCopy, shortcut: `${command}C`, disabled, select: () => void copy() },
+      {
+        label: "Cut",
+        icon: IconScissors,
+        shortcut: `${command}X`,
+        disabled,
+        select: () => void copy(true),
+      },
+      {
+        label: "Copy",
+        icon: IconCopy,
+        shortcut: `${command}C`,
+        disabled,
+        select: () => void copy(),
+      },
       {
         label: "Paste after selection",
         icon: IconClipboardText,
@@ -251,7 +290,13 @@ export function useMacroWorkspace() {
         disabled,
         select: () => void paste(),
       },
-      { label: "Duplicate", icon: IconCopy, shortcut: `${command}D`, disabled, select: duplicateSteps },
+      {
+        label: "Duplicate",
+        icon: IconCopy,
+        shortcut: `${command}D`,
+        disabled,
+        select: duplicateSteps,
+      },
       "separator",
       {
         label: "Move earlier",
@@ -336,8 +381,10 @@ export function useMacroWorkspace() {
     if (previewIndex.value < 0 || previewIndex.value >= draft.value.steps.length) {
       previewIndex.value = Math.max(0, selectedIndex.value);
       const entry = macroEntries(draft.value.steps)[previewIndex.value]!;
-      const offset = entry.ms && playhead.value >= entry.at && playhead.value < entry.end
-        ? playhead.value - entry.at : 0;
+      const offset =
+        entry.ms && playhead.value >= entry.at && playhead.value < entry.end
+          ? playhead.value - entry.at
+          : 0;
       remaining = (entry.ms || 180) - offset;
       playhead.value = entry.at + offset;
     }
@@ -358,7 +405,8 @@ export function useMacroWorkspace() {
     if (remaining <= 0) remaining = duration;
     remaining -= (now - previousTime) * speed.value;
     previousTime = now;
-    playhead.value = entry.at + (entry.ms ? Math.min(entry.ms, duration - Math.max(0, remaining)) : 0);
+    playhead.value =
+      entry.at + (entry.ms ? Math.min(entry.ms, duration - Math.max(0, remaining)) : 0);
     if (remaining <= 0) {
       previewIndex.value++;
       remaining = 0;
@@ -381,20 +429,23 @@ export function useMacroWorkspace() {
     select(index);
     playhead.value = macroEntries(draft.value.steps)[index]!.at;
   }
-  watch(
-    () => canonical(draft.value?.steps),
-    resetPreview,
-  );
+  watch(() => canonical(draft.value?.steps), resetPreview);
   watch(currentId, () => {
     resetPreview();
     recorder.stop(false);
     confirming.value = false;
     notice.value = "";
   });
-  watch(() => pipeConnected.value && !!device.value, ready => { if (!ready) stopPreview(); });
+  watch(
+    () => pipeConnected.value && !!device.value,
+    (ready) => {
+      if (!ready) stopPreview();
+    },
+  );
   function onKey(event: KeyboardEvent) {
     if (
-      !pipeConnected.value || !device.value ||
+      !pipeConnected.value ||
+      !device.value ||
       event.defaultPrevented ||
       (event.target as HTMLElement).closest(
         "input, textarea, [contenteditable], [role=slider], [data-dismissable-layer], [role=dialog]",
@@ -437,7 +488,10 @@ export function useMacroWorkspace() {
       const by = event.key === "ArrowUp" ? -1 : 1;
       if (event.altKey) nudge(by);
       else if (draft.value?.steps.length)
-        select(Math.max(0, Math.min(draft.value.steps.length - 1, selectedIndex.value + by)), event);
+        select(
+          Math.max(0, Math.min(draft.value.steps.length - 1, selectedIndex.value + by)),
+          event,
+        );
     } else if (
       event.code === "Space" &&
       !(event.target as HTMLElement).closest("button:not([role=option])")

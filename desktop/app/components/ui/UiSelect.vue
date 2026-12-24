@@ -11,7 +11,10 @@
         position="popper"
         :side-offset="4"
         class="z-50 min-w-(--reka-select-trigger-width) origin-(--reka-select-content-transform-origin) overflow-hidden rounded-xl bg-field p-1 shadow-lg ring-1 ring-line data-[state=closed]:animate-menu-out data-[state=open]:animate-menu-in">
-        <UiScrollArea select-viewport :viewport-attrs="{ tabindex: -1 }" class="max-h-[calc(min(18rem,var(--reka-select-content-available-height))-0.5rem)]">
+        <UiScrollArea
+          select-viewport
+          :viewport-attrs="{ tabindex: -1 }"
+          class="max-h-[calc(min(18rem,var(--reka-select-content-available-height))-0.5rem)]">
           <SelectItem
             v-for="option in options"
             :key="option.value"
@@ -29,7 +32,6 @@
 </template>
 
 <script setup lang="ts">
-import { IconCaretDown, IconCheck } from "~/utils/icons";
 import {
   SelectContent,
   SelectItem,
@@ -40,6 +42,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "reka-ui";
+
+import { IconCaretDown, IconCheck } from "~/utils/icons";
 
 /** The accessible name; the trigger shows the chosen option instead. */
 defineProps<{ options: { value: string; label: string }[]; label: string; placeholder?: string }>();

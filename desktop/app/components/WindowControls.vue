@@ -28,7 +28,10 @@
 </template>
 
 <script setup lang="ts">
+import { onBeforeUnmount, onMounted, ref } from "vue";
+
 import { IconMinus, IconX } from "~/utils/icons";
+import { closeWindow, minimizeWindow } from "~/utils/shell";
 
 const BUTTON = "grid size-8 place-items-center text-ink-2";
 

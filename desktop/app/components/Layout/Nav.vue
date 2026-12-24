@@ -35,6 +35,13 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from "vue";
+
+import { useAgent } from "~/composables/useAgent";
+import type { Page } from "~/composables/usePage";
+import { usePage } from "~/composables/usePage";
+import { sharedControlCount } from "~/utils/controlMap";
+import { IconCircleHalf, IconKeyboard, IconPath } from "~/utils/icons";
 const { state, device, pipeConnected, failure, dismissFailure } = useAgent();
 const ready = computed(() => pipeConnected.value && !!device.value);
 const { page, goTo } = usePage();

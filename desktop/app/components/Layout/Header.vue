@@ -24,6 +24,7 @@
 </template>
 
 <script setup lang="ts">
+import { useAgent } from "~/composables/useAgent";
 const { state, device, pipeConnected, failure, dismissFailure } = useAgent();
 const isMac = navigator.userAgent.includes("Mac");
 </script>

@@ -4,7 +4,9 @@
       :aria-label="`${label}: ${name || 'choose an app'}`"
       class="flex h-10 w-full items-center gap-2 rounded-lg bg-field px-3 text-left text-sm ring-1 ring-line ring-inset hover:ring-fill-strong data-[state=open]:ring-ink">
       <IconAppWindow class="size-4 shrink-0 text-ink-3" />
-      <span class="min-w-0 flex-1 truncate" :class="!name && 'text-ink-3'">{{ name || "Choose an app" }}</span>
+      <span class="min-w-0 flex-1 truncate" :class="!name && 'text-ink-3'">{{
+        name || "Choose an app"
+      }}</span>
       <IconCaretDown class="size-4 shrink-0 text-ink-3" />
     </PopoverTrigger>
     <PopoverPortal>
@@ -21,7 +23,9 @@
             placeholder="Search apps"
             :aria-label="`${label}: search apps`"
             class="h-10 shrink-0 border-b border-line bg-transparent px-3 text-sm outline-none! placeholder:text-ink-3" />
-          <UiScrollArea class="max-h-[calc(min(22rem,var(--reka-popover-content-available-height))-2.5rem)]" :viewport-attrs="{ tabindex: -1 }">
+          <UiScrollArea
+            class="max-h-[calc(min(22rem,var(--reka-popover-content-available-height))-2.5rem)]"
+            :viewport-attrs="{ tabindex: -1 }">
             <ListboxContent class="p-1">
               <p v-if="!apps" class="px-3 py-6 text-center text-sm text-ink-3">Looking for apps…</p>
               <ListboxItem
@@ -36,7 +40,11 @@
                 </ListboxItemIndicator>
               </ListboxItem>
               <p v-if="apps && !found.length" class="px-3 py-6 text-center text-sm text-ink-3">
-                {{ query ? `No apps match “${query}”` : "No apps found. Use Open file or folder with the app's path." }}
+                {{
+                  query
+                    ? `No apps match “${query}”`
+                    : "No apps found. Use Open file or folder with the app's path."
+                }}
               </p>
             </ListboxContent>
           </UiScrollArea>
@@ -47,7 +55,6 @@
 </template>
 
 <script setup lang="ts">
-import { IconAppWindow, IconCaretDown, IconCheck } from "~/utils/icons";
 import {
   ListboxContent,
   ListboxFilter,
@@ -59,10 +66,19 @@ import {
   PopoverRoot,
   PopoverTrigger,
 } from "reka-ui";
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue";
+
 import type { AppInfo } from "~/composables/useAgent";
+import { useAgent } from "~/composables/useAgent";
+import { IconAppWindow, IconCaretDown, IconCheck } from "~/utils/icons";
 
 /** Picks one of the apps the agent lists; `id` is the app's ID, without the `app:` an action stores. */
-const { id, name, label, autoOpen = false } = defineProps<{
+const {
+  id,
+  name,
+  label,
+  autoOpen = false,
+} = defineProps<{
   id: string;
   name?: string | null;
   label: string;
@@ -97,7 +113,9 @@ onBeforeUnmount(() => clearTimeout(opening));
 
 const found = computed(() => {
   const words = query.value.toLowerCase().split(/\s+/).filter(Boolean);
-  return (apps.value ?? []).filter((app) => words.every((word) => app.name.toLowerCase().includes(word)));
+  return (apps.value ?? []).filter((app) =>
+    words.every((word) => app.name.toLowerCase().includes(word)),
+  );
 });
 
 function pick(app: AppInfo) {

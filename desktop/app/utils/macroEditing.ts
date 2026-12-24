@@ -8,7 +8,8 @@ export const cloneMacro = <T>(value: T): T => JSON.parse(JSON.stringify(value));
 export function macroProblem(macro: Macro): string | null {
   if (!macro.name.trim()) return "Give the macro a name.";
   if (!macro.steps.length) return "Add a step or record some keys.";
-  if (macro.steps.length > MACRO_STEP_LIMIT) return `A macro can contain up to ${MACRO_STEP_LIMIT} steps.`;
+  if (macro.steps.length > MACRO_STEP_LIMIT)
+    return `A macro can contain up to ${MACRO_STEP_LIMIT} steps.`;
   let wait = 0;
   for (const [i, step] of macro.steps.entries()) {
     if (step.type === "keys" && !step.keys?.length) return `Step ${i + 1}: record its keys.`;
@@ -38,7 +39,9 @@ export function macroEntries(steps: MacroStep[]) {
 
 /** Move the selected block to an insertion boundary, preserving the order of both sets. */
 export function reorderMacroSteps(steps: MacroStep[], selected: number[], boundary: number) {
-  const indices = [...new Set(selected)].filter((i) => i >= 0 && i < steps.length).sort((a, b) => a - b);
+  const indices = [...new Set(selected)]
+    .filter((i) => i >= 0 && i < steps.length)
+    .sort((a, b) => a - b);
   const chosen = new Set(indices);
   const at = Math.max(0, Math.min(steps.length, boundary));
   const insert = at - indices.filter((i) => i < at).length;
@@ -74,9 +77,18 @@ export function decodeMacroSteps(text: string): MacroStep[] | null {
         step.keys.every((key) => typeof key === "string" && /^[A-Za-z][A-Za-z0-9]{0,39}$/.test(key))
       )
         return { type: "keys", keys: [...step.keys] };
-      if (step.type === "text" && typeof step.text === "string" && step.text.length <= MACRO_TEXT_LIMIT)
+      if (
+        step.type === "text" &&
+        typeof step.text === "string" &&
+        step.text.length <= MACRO_TEXT_LIMIT
+      )
         return { type: "text", text: step.text };
-      if (step.type === "wait" && Number.isInteger(step.ms) && step.ms! >= 1 && step.ms! <= MACRO_WAIT_LIMIT)
+      if (
+        step.type === "wait" &&
+        Number.isInteger(step.ms) &&
+        step.ms! >= 1 &&
+        step.ms! <= MACRO_WAIT_LIMIT
+      )
         return { type: "wait", ms: step.ms };
       if (step.type === "click" && ["middle", "back", "forward"].includes(step.mouse ?? ""))
         return { type: "click", mouse: step.mouse };
@@ -100,8 +112,11 @@ export function macroStepText(step: MacroStep, keyName: (key: string) => string 
   if (step.type === "text") return step.text?.replace(/\n/g, " ↵ ") || "Enter text…";
   if (step.type === "wait") return `${step.ms ?? 0} ms delay`;
   return (
-    ({ middle: "Middle click", back: "Back click", forward: "Forward click" } as Record<string, string>)[
-      step.mouse ?? ""
-    ] ?? "Mouse click"
+    (
+      { middle: "Middle click", back: "Back click", forward: "Forward click" } as Record<
+        string,
+        string
+      >
+    )[step.mouse ?? ""] ?? "Mouse click"
   );
 }

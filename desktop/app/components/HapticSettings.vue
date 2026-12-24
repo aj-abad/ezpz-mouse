@@ -9,7 +9,9 @@
         :max="device.forceButton.max"
         :default-value="device.forceButton.default"
         :format="forceLabel"
-        @commit="(value) => attempt('setForce', { force: value }, 'Couldn\'t change the press force')" />
+        @commit="
+          (value) => attempt('setForce', { force: value }, 'Couldn\'t change the press force')
+        " />
     </section>
 
     <section class="flex flex-col gap-5 border-t border-line pt-5">
@@ -47,8 +49,11 @@
 </template>
 
 <script setup lang="ts">
-import { IconPlay } from "~/utils/icons";
+import { ref, watchEffect } from "vue";
+
 import type { DeviceState } from "~/composables/useAgent";
+import { useAgent } from "~/composables/useAgent";
+import { IconPlay } from "~/utils/icons";
 
 const { device } = defineProps<{ device: DeviceState }>();
 const { attempt } = useAgent();
@@ -64,7 +69,11 @@ watchEffect(() => {
 });
 
 const saveLevel = () =>
-  attempt("setHapticLevel", { level: enabled.value ? level.value : 0 }, "Couldn't change haptic feedback");
+  attempt(
+    "setHapticLevel",
+    { level: enabled.value ? level.value : 0 },
+    "Couldn't change haptic feedback",
+  );
 
 function forceLabel(value: number) {
   const range = device.forceButton;
@@ -74,5 +83,7 @@ function forceLabel(value: number) {
 }
 
 const humanize = (name: string) =>
-  name.replace(/(?<=[a-z])(?=[A-Z])/g, " ").replace(/ (\w)/g, (_, c: string) => ` ${c.toLowerCase()}`);
+  name
+    .replace(/(?<=[a-z])(?=[A-Z])/g, " ")
+    .replace(/ (\w)/g, (_, c: string) => ` ${c.toLowerCase()}`);
 </script>

@@ -163,7 +163,13 @@
             <span
               class="size-1.5 rounded-full"
               :class="selected.customized ? 'bg-accent' : 'bg-fill-strong'" />
-            {{ selected.customized ? "Customized" : second && !selected.global ? "Same as main layer" : "Default" }}
+            {{
+              selected.customized
+                ? "Customized"
+                : second && !selected.global
+                  ? "Same as main layer"
+                  : "Default"
+            }}
           </span>
           <UiButton
             variant="ghost"
@@ -177,7 +183,9 @@
     </AnimatePresence>
 
     <p class="absolute bottom-0 left-0 h-5 text-sm text-ink-3" aria-live="polite">
-      <span v-if="!flashed" class="text-xs">Pointer speed, wheel feel and haptics apply to every profile.</span>
+      <span v-if="!flashed" class="text-xs"
+        >Pointer speed, wheel feel and haptics apply to every profile.</span
+      >
       <AnimatePresence>
         <motion.span
           v-if="flashed"
@@ -195,6 +203,32 @@
 </template>
 
 <script setup lang="ts">
+import { animate, AnimatePresence, motion, useReducedMotion } from "motion-v";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
+
+import { useState } from "#imports";
+import type { ButtonBinding, ButtonState } from "~/composables/useAgent";
+import { useAgent } from "~/composables/useAgent";
+import { BUTTON_LABELS } from "~/composables/useGesturePresets";
+import { usePage } from "~/composables/usePage";
+import type { LayerId } from "~/composables/useProfileView";
+import { useProfileView } from "~/composables/useProfileView";
+import { describeRoseItem, roseLevel, useRoseMenus } from "~/composables/useRoseMenus";
+import { rememberUndo } from "~/composables/useUndo";
+import { describeAction, MOUSE_BUTTONS, NOTHING } from "~/utils/actions";
+import { describeBinding } from "~/utils/bindings";
+import type { ControlId } from "~/utils/controlMap";
+import {
+  CONTROLS,
+  FOCUS,
+  INSPECTOR,
+  isDefaultThumbWheel,
+  layoutList,
+  LIST,
+  mixFrames,
+  OVERVIEW,
+  STAGE,
+} from "~/utils/controlMap";
 import {
   IconArrowCounterClockwise,
   IconArrowLeft,
@@ -202,11 +236,8 @@ import {
   IconSlidersHorizontal,
   IconWarning,
 } from "~/utils/icons";
-import { animate, AnimatePresence, motion, useReducedMotion } from "motion-v";
-import type { ButtonBinding, ButtonState } from "~/composables/useAgent";
-import type { LayerId } from "~/composables/useProfileView";
-import type { ControlId } from "~/utils/controlMap";
 import type { MenuEntry } from "~/utils/menu";
+import { BASE, EXIT, FAST, PULSE } from "~/utils/motion";
 
 const { state, device, lastGesture, lastClick, lastRose, lastPress, attempt } = useAgent();
 
@@ -220,7 +251,9 @@ const LAYER_OPTIONS = [
   { value: "second", label: "Second layer" },
 ];
 /** Whether the second layer is on right now, in the profile shown. */
-const layerOn = computed(() => !!state.value?.layerActive && state.value.activeProfile === view.profile.value?.id);
+const layerOn = computed(
+  () => !!state.value?.layerActive && state.value.activeProfile === view.profile.value?.id,
+);
 const reachesLayer = computed(() =>
   [...mainBindings.value, ...(view.profile.value?.layer.bindings ?? [])].some((b) =>
     [b.action, b.doubleClick, b.tripleClick].some((a) => a?.type === "layer"),
@@ -243,7 +276,10 @@ const roses = useRoseMenus();
 /** What the base profile does with a button in the layer shown, which an `inherit` binding runs. */
 function inheritedBinding(button: string) {
   const base = state.value?.profiles.find((p) => p.id === state.value?.baseProfile);
-  return (second.value ? base?.layer.bindings.find((b) => b.button === button) : undefined) ?? base?.bindings.find((b) => b.button === button);
+  return (
+    (second.value ? base?.layer.bindings.find((b) => b.button === button) : undefined) ??
+    base?.bindings.find((b) => b.button === button)
+  );
 }
 
 // The controls this mouse has; a button it doesn't have has no row.
@@ -304,7 +340,8 @@ const present = computed(() => {
         label,
         summary: describe(button),
         customized,
-        shared: button.divertedElsewhere && !customized && !(second.value && mainBindingFor(button.id)),
+        shared:
+          button.divertedElsewhere && !customized && !(second.value && mainBindingFor(button.id)),
         global: false,
       },
     ];
@@ -458,7 +495,10 @@ function flash(buttonId: string | null, label: string) {
   clearTimeout(clearFlash);
   clearFlash = setTimeout(() => (flashed.value = null), 1500);
 }
-watch(lastGesture, (gesture) => gesture && flash(gesture.button, DIRECTION_LABELS[gesture.direction]!));
+watch(
+  lastGesture,
+  (gesture) => gesture && flash(gesture.button, DIRECTION_LABELS[gesture.direction]!),
+);
 // Names the rose option that just ran, in the folder it's in; a pass-through one is named as the main layer has it.
 watch(lastRose, (event) => {
   if (!event?.ran || event.option === null) return;
@@ -499,7 +539,10 @@ function reset(item: Item) {
     return resetWith(
       item.label,
       "setThumbWheel",
-      { thumbWheel: target.layer ? null : { mode: "scroll", speed: 100, inverted: false }, ...target },
+      {
+        thumbWheel: target.layer ? null : { mode: "scroll", speed: 100, inverted: false },
+        ...target,
+      },
       { thumbWheel: now && { ...now }, ...target },
     );
   }
@@ -513,7 +556,11 @@ async function resetWith(
   before: Record<string, unknown>,
 ) {
   if (!(await attempt(method, params, `Couldn't reset the ${label.toLowerCase()}`))) return;
-  rememberUndo(() => attempt(method, before, `Couldn't put the ${label.toLowerCase()} back`), () => attempt(method, params, `Couldn't reset the ${label.toLowerCase()}`), "Reset control");
+  rememberUndo(
+    () => attempt(method, before, `Couldn't put the ${label.toLowerCase()} back`),
+    () => attempt(method, params, `Couldn't reset the ${label.toLowerCase()}`),
+    "Reset control",
+  );
 }
 
 function menuFor(item: Item): MenuEntry[] {
@@ -523,7 +570,11 @@ function menuFor(item: Item): MenuEntry[] {
       ? []
       : [
           open
-            ? { label: "All controls", icon: IconArrowLeft, select: () => (selectedId.value = null) }
+            ? {
+                label: "All controls",
+                icon: IconArrowLeft,
+                select: () => (selectedId.value = null),
+              }
             : {
                 label: "Open settings",
                 icon: IconSlidersHorizontal,
@@ -561,7 +612,11 @@ async function apply(binding: ButtonBinding | null, item: Item = selected.value!
   const target = view.target();
   const before = bindingFor(button!.id) ?? null;
   if (!(await setBinding(target, button!.id, binding))) return false;
-  rememberUndo(() => setBinding(target, button!.id, before), () => setBinding(target, button!.id, binding), "Edit button");
+  rememberUndo(
+    () => setBinding(target, button!.id, before),
+    () => setBinding(target, button!.id, binding),
+    "Edit button",
+  );
   return true;
 }
 </script>

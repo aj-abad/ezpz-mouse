@@ -55,10 +55,14 @@
 </template>
 
 <script setup lang="ts">
-import { IconCaretDown, IconCopy, IconInfo, IconPower } from "~/utils/icons";
 import { PopoverAnchor, PopoverRoot, PopoverTrigger } from "reka-ui";
+import { computed, ref, useTemplateRef } from "vue";
+
 import type { DeviceState } from "~/composables/useAgent";
+import { useAgent } from "~/composables/useAgent";
+import { IconCaretDown, IconCopy, IconInfo, IconPower } from "~/utils/icons";
 import type { MenuEntry } from "~/utils/menu";
+import { copyText } from "~/utils/menu";
 
 const { device } = defineProps<{ device: DeviceState }>();
 const { state, attempt } = useAgent();

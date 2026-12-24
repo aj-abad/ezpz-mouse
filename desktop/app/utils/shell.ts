@@ -12,7 +12,8 @@ interface PhotinoBridge {
 
 function photinoBridge(): PhotinoBridge | null {
   const external = (window as { external?: Partial<PhotinoBridge> }).external;
-  return typeof external?.sendMessage === "function" && typeof external.receiveMessage === "function"
+  return typeof external?.sendMessage === "function" &&
+    typeof external.receiveMessage === "function"
     ? (external as PhotinoBridge)
     : null;
 }
@@ -26,7 +27,10 @@ export interface AgentEvent {
 
 const REQUEST_TIMEOUT_MS = 10_000;
 
-const pending = new Map<number, { resolve: (value: unknown) => void; reject: (reason: unknown) => void }>();
+const pending = new Map<
+  number,
+  { resolve: (value: unknown) => void; reject: (reason: unknown) => void }
+>();
 const eventHandlers = new Set<(event: AgentEvent) => void>();
 let nextId = 0;
 let photino: PhotinoBridge | null = null;
@@ -36,7 +40,13 @@ function bridge(): PhotinoBridge {
   if (photino) return photino;
   photino = photinoBridge()!;
   photino.receiveMessage((text) => {
-    const message = JSON.parse(text) as { id?: number; result?: unknown; error?: string; event?: string; data?: unknown };
+    const message = JSON.parse(text) as {
+      id?: number;
+      result?: unknown;
+      error?: string;
+      event?: string;
+      data?: unknown;
+    };
     if (message.event === "automation.eval") {
       void runAutomation(message.data as { id: number; script: string });
       return;
@@ -62,11 +72,13 @@ function bridge(): PhotinoBridge {
 async function runAutomation({ id, script }: { id: number; script: string }) {
   let params: { id: number; result?: string; error?: string };
   try {
-    // eslint-disable-next-line @typescript-eslint/no-implied-eval
     const run = new Function(`return (async () => {\n${script}\n})();`) as () => Promise<unknown>;
     params = { id, result: JSON.stringify((await run()) ?? null) };
   } catch (error) {
-    params = { id, error: error instanceof Error ? `${error.name}: ${error.message}` : String(error) };
+    params = {
+      id,
+      error: error instanceof Error ? `${error.name}: ${error.message}` : String(error),
+    };
   }
   bridge().sendMessage(JSON.stringify({ id: 0, method: "ui.evalResult", params }));
 }

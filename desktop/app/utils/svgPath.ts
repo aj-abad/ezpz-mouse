@@ -9,7 +9,11 @@ export function svgPathData(svg: string, scale: number): string | null {
     const read = (name: string) => attributes.match(new RegExp(`\\s${name}="([^"]*)"`))?.[1] ?? "";
     if (tag === "path") {
       // A path's leading "m" is absolute, but would turn relative once joined after another.
-      shapes.push(read("d").replace(/^\s*m\s*([-+]?[\d.]+)[\s,]*([-+]?(?:\d*\.)?\d+)[\s,]*(?=[-+.\d])/, "M$1 $2l").replace(/^\s*m/, "M"));
+      shapes.push(
+        read("d")
+          .replace(/^\s*m\s*([-+]?[\d.]+)[\s,]*([-+]?(?:\d*\.)?\d+)[\s,]*(?=[-+.\d])/, "M$1 $2l")
+          .replace(/^\s*m/, "M"),
+      );
     } else {
       const [x, y, r] = [Number(read("cx")), Number(read("cy")), Number(read("r"))];
       shapes.push(`M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0z`);

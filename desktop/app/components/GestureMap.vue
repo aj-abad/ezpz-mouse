@@ -45,14 +45,16 @@
 </template>
 
 <script setup lang="ts">
+import type { Direction, GesturePreset } from "~/composables/useAgent";
+import { describeAction } from "~/utils/actions";
+import { complete, DIRECTION_LABELS, DIRECTIONS } from "~/utils/gestures";
 import {
-  IconArrowUp,
   IconArrowDown,
   IconArrowLeft,
   IconArrowRight,
+  IconArrowUp,
   IconMouseSimple,
 } from "~/utils/icons";
-import type { Direction, GesturePreset } from "~/composables/useAgent";
 
 const { preset, selected } = defineProps<{ preset: GesturePreset; selected: Direction | null }>();
 const emit = defineEmits<{ select: [direction: Direction] }>();

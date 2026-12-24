@@ -1,5 +1,7 @@
 import type { Component } from "vue";
 
+import { reportFailure } from "~/composables/useAgent";
+
 export interface MenuAction {
   label: string;
   icon?: Component;

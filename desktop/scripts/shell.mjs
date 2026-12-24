@@ -11,7 +11,13 @@ import { fileURLToPath } from "node:url";
 
 const desktop = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const agentProject = join(desktop, "..", "agent", "EzPz.Agent");
-const agent = join(agentProject, "bin", "Debug", "net10.0", process.platform === "win32" ? "ezpz-agent.exe" : "ezpz-agent");
+const agent = join(
+  agentProject,
+  "bin",
+  "Debug",
+  "net10.0",
+  process.platform === "win32" ? "ezpz-agent.exe" : "ezpz-agent",
+);
 const dev = process.argv.includes("--dev");
 
 const env = { ...process.env };
@@ -21,12 +27,25 @@ if (process.platform !== "win32") {
   env.PATH = `${env.DOTNET_ROOT}:${env.PATH ?? ""}`;
 }
 
-execFileSync("dotnet", ["build", agentProject, "-c", "Debug", "-v", "quiet", "-nologo"], { env, stdio: "inherit" });
-if (!dev) execFileSync("pnpm", ["generate"], { cwd: desktop, stdio: "inherit", shell: process.platform === "win32" });
+execFileSync("dotnet", ["build", agentProject, "-c", "Debug", "-v", "quiet", "-nologo"], {
+  env,
+  stdio: "inherit",
+});
+if (!dev)
+  execFileSync("pnpm", ["generate"], {
+    cwd: desktop,
+    stdio: "inherit",
+    shell: process.platform === "win32",
+  });
 
 // Another build's agent listens on another pipe, so --stop can't reach it, and the two would fight over the mouse.
-if (process.platform === "darwin" && spawnSync("pgrep", ["-f", "Contents/(MacOS|Helpers/.*)/mx-agent"]).status === 0)
-  console.warn("An MX Studio agent is running too; quit MX Studio first, or both will drive the mouse.");
+if (
+  process.platform === "darwin" &&
+  spawnSync("pgrep", ["-f", "Contents/(MacOS|Helpers/.*)/mx-agent"]).status === 0
+)
+  console.warn(
+    "An MX Studio agent is running too; quit MX Studio first, or both will drive the mouse.",
+  );
 spawnSync(agent, ["--stop"], { env, stdio: "ignore", timeout: 15_000 });
 
 const logs = join(desktop, "build", "shell");
@@ -37,7 +56,9 @@ const child = spawn(agent, ["--worker", "--window"], {
   env: {
     ...env,
     EZPZ_AUTOMATION: "1",
-    ...(dev ? { EZPZ_UI_URL: "http://127.0.0.1:3000" } : { EZPZ_UI_DIR: join(desktop, ".output", "public") }),
+    ...(dev
+      ? { EZPZ_UI_URL: "http://127.0.0.1:3000" }
+      : { EZPZ_UI_DIR: join(desktop, ".output", "public") }),
   },
   detached: true,
   windowsHide: true,

@@ -114,6 +114,10 @@
 </template>
 
 <script setup lang="ts">
+import { PopoverRoot, PopoverTrigger } from "reka-ui";
+import { ref } from "vue";
+
+import type { MacroStep } from "~/composables/useAgent";
 import {
   IconArrowClockwise,
   IconArrowCounterClockwise,
@@ -128,8 +132,6 @@ import {
   IconTextT,
   IconX,
 } from "~/utils/icons";
-import { PopoverRoot, PopoverTrigger } from "reka-ui";
-import type { MacroStep } from "~/composables/useAgent";
 defineProps<{
   undoLabel: string;
   redoLabel: string;

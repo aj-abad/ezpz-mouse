@@ -9,7 +9,11 @@
       </span>
       <span
         class="tabular-nums"
-        :class="inline ? 'order-last w-16 shrink-0 text-right text-[13px] text-ink-2' : 'text-sm text-ink-2'">
+        :class="
+          inline
+            ? 'order-last w-16 shrink-0 text-right text-[13px] text-ink-2'
+            : 'text-sm text-ink-2'
+        ">
         {{ format ? format(value) : value }}
       </span>
     </div>
@@ -38,12 +42,15 @@
           class="block size-4.5 rounded-full bg-white shadow-[0_1px_4px_rgb(0_0_0/0.25)] ring-1 ring-black/10" />
       </SliderRoot>
     </div>
-    <UiScrollArea v-if="description" class="h-10 text-sm text-ink-3">{{ description }}</UiScrollArea>
+    <UiScrollArea v-if="description" class="h-10 text-sm text-ink-3">{{
+      description
+    }}</UiScrollArea>
   </div>
 </template>
 
 <script setup lang="ts">
 import { SliderRange, SliderRoot, SliderThumb, SliderTrack } from "reka-ui";
+import { computed, useId } from "vue";
 
 const {
   min,

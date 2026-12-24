@@ -1,5 +1,18 @@
+import { computed, reactive, ref, watch } from "vue";
+
 import type { Macro, MacroStep } from "~/composables/useAgent";
+import { useMacros } from "~/composables/useMacros";
+import { usePage } from "~/composables/usePage";
+import { forgetRedo } from "~/composables/useUndo";
+import { canonical } from "~/utils/gestures";
 import type { MacroEdit } from "~/utils/macroEditing";
+import {
+  cloneMacro,
+  decodeMacroSteps,
+  encodeMacroSteps,
+  macroProblem,
+  reorderMacroSteps,
+} from "~/utils/macroEditing";
 
 interface Document {
   macro: Macro;
@@ -27,7 +40,9 @@ export function useMacroEditor() {
       ? openId.value
       : (library.find(openId.value)?.id ?? library.macros.value[0]?.id ?? null),
   );
-  const document = computed(() => (currentId.value ? (documents.get(currentId.value) ?? null) : null));
+  const document = computed(() =>
+    currentId.value ? (documents.get(currentId.value) ?? null) : null,
+  );
   const draft = computed(() => document.value?.macro ?? null);
   const selection = computed(() => document.value?.selection ?? []);
   const selectedIndex = computed(() =>
@@ -164,7 +179,9 @@ export function useMacroEditor() {
   }
   function insert(
     steps: MacroStep[],
-    boundary = selection.value.length ? Math.max(...selection.value) + 1 : (draft.value?.steps.length ?? 0),
+    boundary = selection.value.length
+      ? Math.max(...selection.value) + 1
+      : (draft.value?.steps.length ?? 0),
     label = "Insert steps",
   ) {
     if (!draft.value || !steps.length) return;
@@ -173,7 +190,11 @@ export function useMacroEditor() {
       label,
       {
         ...draft.value,
-        steps: [...draft.value.steps.slice(0, at), ...cloneMacro(steps), ...draft.value.steps.slice(at)],
+        steps: [
+          ...draft.value.steps.slice(0, at),
+          ...cloneMacro(steps),
+          ...draft.value.steps.slice(at),
+        ],
       },
       steps.map((_, i) => at + i),
     );
@@ -186,7 +207,10 @@ export function useMacroEditor() {
   }
   function update(index: number, step: MacroStep, label = "Edit step") {
     if (!draft.value) return;
-    commit(label, { ...draft.value, steps: draft.value.steps.map((s, i) => (i === index ? step : s)) });
+    commit(label, {
+      ...draft.value,
+      steps: draft.value.steps.map((s, i) => (i === index ? step : s)),
+    });
   }
   function move(boundary: number) {
     if (!draft.value || !selection.value.length) return;

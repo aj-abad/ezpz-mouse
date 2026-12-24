@@ -39,6 +39,7 @@
 
 <script setup lang="ts">
 import type { Direction } from "~/composables/useAgent";
+import { GLYPHS } from "~/utils/gestures";
 
 /** One trigger and what it runs: a click count or a path on the left, its editor on the right. */
 const {

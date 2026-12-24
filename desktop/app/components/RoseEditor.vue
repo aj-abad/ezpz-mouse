@@ -232,6 +232,20 @@
 </template>
 
 <script setup lang="ts">
+import { PopoverRoot, PopoverTrigger } from "reka-ui";
+import { computed, onBeforeUnmount, ref, watch } from "vue";
+
+import type { RoseItem } from "~/composables/useAgent";
+import { useAgent } from "~/composables/useAgent";
+import {
+  describeRoseItem,
+  emptyOptions,
+  ROSE_MAX,
+  ROSE_MIN,
+  roseLevel,
+  withRoseLevel,
+} from "~/composables/useRoseMenus";
+import { describeAction, NOTHING } from "~/utils/actions";
 import {
   IconArrowLeft,
   IconCaretRight,
@@ -242,8 +256,7 @@ import {
   IconProhibit,
   IconX,
 } from "~/utils/icons";
-import { PopoverRoot, PopoverTrigger } from "reka-ui";
-import type { RoseItem } from "~/composables/useAgent";
+import { ROSE_ICONS, roseIconPath } from "~/utils/roseIcons";
 
 const {
   modelValue,

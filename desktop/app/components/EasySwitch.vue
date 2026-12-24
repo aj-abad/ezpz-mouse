@@ -99,6 +99,11 @@
 </template>
 
 <script setup lang="ts">
+import { PopoverAnchor, PopoverRoot, PopoverTrigger } from "reka-ui";
+import { computed, ref, useTemplateRef, watch } from "vue";
+
+import type { HostsInfo } from "~/composables/useAgent";
+import { useAgent } from "~/composables/useAgent";
 import {
   IconArrowsLeftRight,
   IconCaretDown,
@@ -107,8 +112,6 @@ import {
   IconPlus,
   IconX,
 } from "~/utils/icons";
-import { PopoverAnchor, PopoverRoot, PopoverTrigger } from "reka-ui";
-import type { HostsInfo } from "~/composables/useAgent";
 import type { MenuEntry } from "~/utils/menu";
 
 type Channel = HostsInfo["channels"][number];
@@ -186,13 +189,11 @@ function channelMenu(channel: Channel): MenuEntry[] {
 const triggerMenu = computed<MenuEntry[]>(() => {
   const others = hosts.channels
     .filter((c) => c.paired && c.index !== hosts.current)
-    .map(
-      (c): MenuEntry => ({
-        label: `Switch to ${label(c)}`,
-        icon: IconArrowsLeftRight,
-        select: () => switchTo(c),
-      }),
-    );
+    .map((c): MenuEntry => ({
+      label: `Switch to ${label(c)}`,
+      icon: IconArrowsLeftRight,
+      select: () => switchTo(c),
+    }));
   return [
     ...others,
     ...(others.length && renameItem.value.length ? ["separator" as const] : []),

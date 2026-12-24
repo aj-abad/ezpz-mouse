@@ -1,4 +1,5 @@
 import {
+  type Icon,
   IconAirplane,
   IconAlarm,
   IconArchive,
@@ -83,13 +84,13 @@ import {
   IconMouse,
   IconMusicNotes,
   IconNewspaper,
-  IconNotePencil,
   IconNotebook,
+  IconNotePencil,
   IconPaintBrush,
   IconPalette,
   IconPawPrint,
-  IconPenNib,
   IconPencilSimple,
+  IconPenNib,
   IconPhone,
   IconPianoKeys,
   IconPizza,
@@ -125,7 +126,6 @@ import {
   IconWifiHigh,
   IconWine,
   IconWrench,
-  type Icon,
 } from "~/utils/icons";
 
 /**

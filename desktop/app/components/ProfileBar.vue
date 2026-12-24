@@ -64,10 +64,22 @@
 </template>
 
 <script setup lang="ts">
-import { IconAppWindow, IconCheckCircle, IconCopy, IconPencilSimple, IconPlus, IconTrash } from "~/utils/icons";
 import { PopoverAnchor, PopoverRoot } from "reka-ui";
+import { computed, reactive, ref } from "vue";
+
 import type { ProfileSummary } from "~/composables/useAgent";
+import { useAgent } from "~/composables/useAgent";
+import { useProfileView } from "~/composables/useProfileView";
+import {
+  IconAppWindow,
+  IconCheckCircle,
+  IconCopy,
+  IconPencilSimple,
+  IconPlus,
+  IconTrash,
+} from "~/utils/icons";
 import type { MenuEntry } from "~/utils/menu";
+import { unusedProfileIcon } from "~/utils/profileIcons";
 
 const { state, attempt } = useAgent();
 const view = useProfileView();
@@ -87,7 +99,8 @@ const programList = (profile: ProfileSummary) => profile.programs.join(", ");
 
 function tooltipFor(profile: ProfileSummary) {
   if (!switchable(profile)) return `${profile.name} · runs in ${programList(profile)}`;
-  if (profile.id === state.value?.selectedProfile && profile.id !== shownId.value) return `${profile.name} · in use everywhere else`;
+  if (profile.id === state.value?.selectedProfile && profile.id !== shownId.value)
+    return `${profile.name} · in use everywhere else`;
   return `${profile.name} · double-click to rename`;
 }
 
@@ -109,7 +122,9 @@ async function create(source?: ProfileSummary) {
   const base = source ? `${source.name} copy` : "New profile";
   let name = base;
   for (let n = 2; taken.has(name); n++) name = `${base} ${n}`;
-  const params = source ? { name, copyFrom: source.id } : { name, icon: unusedProfileIcon(profiles.value) };
+  const params = source
+    ? { name, copyFrom: source.id }
+    : { name, icon: unusedProfileIcon(profiles.value) };
   if (!(await attempt("createProfile", params, "Couldn't add a profile"))) return;
   const created = state.value?.selectedProfile;
   if (created) view.view(created);
@@ -134,7 +149,11 @@ function menuFor(profile: ProfileSummary): MenuEntry[] {
           select: () => choose(profile),
         }
       : { label: "Runs with its programs", icon: IconAppWindow, disabled: true, select: () => {} },
-    { label: "Name, icon and programs…", icon: IconPencilSimple, select: () => (editing.value = profile.id) },
+    {
+      label: "Name, icon and programs…",
+      icon: IconPencilSimple,
+      select: () => (editing.value = profile.id),
+    },
     { label: "Duplicate", icon: IconCopy, select: () => create(profile) },
     "separator",
     {
@@ -149,6 +168,14 @@ function menuFor(profile: ProfileSummary): MenuEntry[] {
 
 const addMenu = computed<MenuEntry[]>(() => [
   { label: "New profile", icon: IconPlus, select: () => create() },
-  ...(shown.value ? [{ label: `Duplicate ${shown.value.name}`, icon: IconCopy, select: () => create(shown.value!) }] : []),
+  ...(shown.value
+    ? [
+        {
+          label: `Duplicate ${shown.value.name}`,
+          icon: IconCopy,
+          select: () => create(shown.value!),
+        },
+      ]
+    : []),
 ]);
 </script>

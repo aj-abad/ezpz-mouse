@@ -1,4 +1,9 @@
+import { computed } from "vue";
+
 import type { Macro, MacroStep } from "~/composables/useAgent";
+import { useAgent } from "~/composables/useAgent";
+import { useGesturePresets } from "~/composables/useGesturePresets";
+import { rememberUndo } from "~/composables/useUndo";
 
 /** A macro waits at most this long in all; the agent refuses more. */
 export const MACRO_MAX_MS = 1000;
@@ -21,14 +26,16 @@ export function useMacros() {
   const presets = useGesturePresets();
 
   const macros = computed(() => state.value?.macros ?? []);
-  const find = (id: string | null | undefined) => (id ? macros.value.find((m) => m.id === id) : undefined);
+  const find = (id: string | null | undefined) =>
+    id ? macros.value.find((m) => m.id === id) : undefined;
 
   /**
    * "Back button · Default" for each button or thumb wheel running it, then "Window tiling gesture" for each gesture
    * preset and "Quick tools rose" for each radial menu.
    */
   function usedBy(id: string) {
-    const profileName = (pid: string) => state.value?.profiles.find((p) => p.id === pid)?.name ?? pid;
+    const profileName = (pid: string) =>
+      state.value?.profiles.find((p) => p.id === pid)?.name ?? pid;
     return (state.value?.macroUses ?? [])
       .filter((use) => use.macro === id)
       .map((use) =>
@@ -41,20 +48,31 @@ export function useMacros() {
   }
 
   const save = (macro: Macro) => attempt("setMacro", { macro }, `Couldn't save “${macro.name}”`);
-  const remove = (macro: Macro) => attempt("deleteMacro", { id: macro.id }, `Couldn't delete “${macro.name}”`);
+  const remove = (macro: Macro) =>
+    attempt("deleteMacro", { id: macro.id }, `Couldn't delete “${macro.name}”`);
 
   /** Saves a macro, new or changed, and remembers how to put back what was there. */
   async function change(macro: Macro, history = true) {
     const before = find(macro.id);
     if (!(await save(macro))) return false;
-    if (history) rememberUndo(() => (before ? save(before) : remove(macro)), () => save(macro), before ? "Edit macro" : "Create macro");
+    if (history)
+      rememberUndo(
+        () => (before ? save(before) : remove(macro)),
+        () => save(macro),
+        before ? "Edit macro" : "Create macro",
+      );
     return true;
   }
 
   /** Deletes a macro; what ran it does nothing until undo puts it back with the same ID. */
   async function discard(macro: Macro, history = true) {
     if (!(await remove(macro))) return false;
-    if (history) rememberUndo(() => save(macro), () => remove(macro), "Delete macro");
+    if (history)
+      rememberUndo(
+        () => save(macro),
+        () => remove(macro),
+        "Delete macro",
+      );
     return true;
   }
 
