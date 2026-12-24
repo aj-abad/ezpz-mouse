@@ -192,6 +192,7 @@
   </div>
 </template>
 <script setup lang="ts">
+import { useTimeoutFn } from "@vueuse/core";
 import { PopoverRoot, PopoverTrigger } from "reka-ui";
 
 import type { ButtonAction, ButtonBinding, ButtonState, Direction } from "~/composables/useAgent";
@@ -554,19 +555,21 @@ const { speed, waitOpen } = useClickWait();
 // Using the button lights up what it just ran.
 const fired = ref(0);
 const firedDirection = ref<Direction | null>(null);
-let unlight: ReturnType<typeof setTimeout> | undefined;
+const { start: unlight } = useTimeoutFn(
+  () => {
+    fired.value = 0;
+    firedDirection.value = null;
+  },
+  700,
+  { immediate: false },
+);
 function light(count: number, direction: Direction | null) {
   fired.value = count;
   firedDirection.value = direction;
-  clearTimeout(unlight);
-  unlight = setTimeout(() => {
-    fired.value = 0;
-    firedDirection.value = null;
-  }, 700);
+  unlight();
 }
 watch(lastClick, (click) => click?.button === button.id && light(click.count, null));
 watch(lastGesture, (gesture) => gesture?.button === button.id && light(0, gesture.direction));
-onBeforeUnmount(() => clearTimeout(unlight));
 
 function useClickWait() {
   const speed = ref(state.value?.multiClickMs ?? 300);

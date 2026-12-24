@@ -23,6 +23,7 @@
   },
   "dependencies": {
     "@material-design-icons/svg": "^0.14.15",
+    "@vueuse/core": "^15.1.0",
     "motion-v": "^2.15.0",
     "nuxt": "^4.7.1",
     "reka-ui": "^2.12.0",

@@ -232,6 +232,7 @@
 </template>
 
 <script setup lang="ts">
+import { useTimeoutFn } from "@vueuse/core";
 import { PopoverRoot, PopoverTrigger } from "reka-ui";
 
 import type { RoseItem } from "~/composables/useAgent";
@@ -457,18 +458,24 @@ function labelStyle(i: number) {
 const { lastRose } = useAgent();
 const live = ref<number | null>(null);
 const liveOpen = ref(false);
-let unlight: ReturnType<typeof setTimeout> | undefined;
+const unlightAfter = ref(0);
+const { start: unlight, stop: keepLit } = useTimeoutFn(
+  () => {
+    live.value = null;
+    liveOpen.value = false;
+  },
+  unlightAfter,
+  { immediate: false },
+);
 watch(lastRose, (event) => {
   if (!event || !event.button || !liveButtons.includes(event.button)) return;
-  clearTimeout(unlight);
+  keepLit();
   const here = event.path.join(".") === pathKey.value;
   live.value = here ? event.option : null;
   liveOpen.value = here && !event.ran;
-  if (event.ran || event.option === null || !here)
-    unlight = setTimeout(
-      () => ((live.value = null), (liveOpen.value = false)),
-      event.ran ? 700 : 400,
-    );
+  if (event.ran || event.option === null || !here) {
+    unlightAfter.value = event.ran ? 700 : 400;
+    unlight();
+  }
 });
-onBeforeUnmount(() => clearTimeout(unlight));
 </script>

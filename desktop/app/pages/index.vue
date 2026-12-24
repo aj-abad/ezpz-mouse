@@ -203,6 +203,7 @@
 </template>
 
 <script setup lang="ts">
+import { useTimeoutFn } from "@vueuse/core";
 import { animate, AnimatePresence, motion, useReducedMotion } from "motion-v";
 
 import type { ButtonBinding, ButtonState } from "~/composables/useAgent";
@@ -485,13 +486,14 @@ const DIRECTION_LABELS: Record<string, string> = {
 const CLICK_LABELS: Record<number, string> = { 1: "Click", 2: "Double click", 3: "Triple click" };
 const flashed = ref<{ id: number; name: string; label: string } | null>(null);
 let flashes = 0;
-let clearFlash: ReturnType<typeof setTimeout> | undefined;
+const { start: clearFlash } = useTimeoutFn(() => (flashed.value = null), 1500, {
+  immediate: false,
+});
 function flash(buttonId: string | null, label: string) {
   const button = device.value?.buttons.find((b) => b.id === buttonId);
   if (!button) return;
   flashed.value = { id: ++flashes, name: button.name, label };
-  clearTimeout(clearFlash);
-  clearFlash = setTimeout(() => (flashed.value = null), 1500);
+  clearFlash();
 }
 watch(
   lastGesture,
@@ -514,7 +516,6 @@ watch(lastClick, (click) => {
   if (!click || (click.count === 1 && bindingFor(click.button ?? "")?.mode !== "gesture")) return;
   flash(click.button, CLICK_LABELS[click.count] ?? `${click.count} clicks`);
 });
-onBeforeUnmount(() => clearTimeout(clearFlash));
 
 type Item = (typeof items.value)[number];
 

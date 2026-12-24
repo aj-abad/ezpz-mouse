@@ -1,3 +1,5 @@
+import { useTimeoutFn } from "@vueuse/core";
+
 import type { MacroStep } from "~/composables/useAgent";
 import { useAgent } from "~/composables/useAgent";
 import { useMacroEditor } from "~/composables/useMacroEditor";
@@ -97,11 +99,12 @@ export function useMacroWorkspace() {
   const moreOpen = ref(false);
   const confirming = ref(false);
   const notice = ref("");
-  let clearNotice: ReturnType<typeof setTimeout> | undefined;
+  const { start: clearNotice } = useTimeoutFn(() => (notice.value = ""), 3000, {
+    immediate: false,
+  });
   function say(message: string) {
     notice.value = message;
-    clearTimeout(clearNotice);
-    clearNotice = setTimeout(() => (notice.value = ""), 3000);
+    clearNotice();
   }
   const usage = computed(() => {
     const uses = currentId.value ? library.usedBy(currentId.value) : [];
@@ -505,7 +508,6 @@ export function useMacroWorkspace() {
   onBeforeUnmount(() => {
     window.removeEventListener("keydown", onKey);
     stopPreview();
-    clearTimeout(clearNotice);
   });
   return {
     editor,
