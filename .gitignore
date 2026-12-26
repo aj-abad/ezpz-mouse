@@ -10,6 +10,7 @@ AppPackages/
 BundleArtifacts/
 
 # Local toolchains and packages
+node_modules/
 .build/
 .dotnet/
 .packages/

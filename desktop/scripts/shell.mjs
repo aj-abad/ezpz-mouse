@@ -1,5 +1,5 @@
 // Builds the agent and the page, and opens the agent's own Photino window with UI automation on, so tools can drive
-// it through `pnpm ui` instead of the screen. macOS and Windows.
+// it through `pnpm ui` instead of the screen. macOS and Windows. Run these from the repo root:
 //   pnpm shell          serves the generated page
 //   pnpm shell --dev    loads the dev server (`pnpm dev`) instead, with hot reload
 // Stops a running ezPz agent first, which hands its buttons back to the mouse; the new one takes them over.

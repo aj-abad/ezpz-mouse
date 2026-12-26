@@ -10,6 +10,9 @@
     <PublishAot>true</PublishAot>
     <InvariantGlobalization>true</InvariantGlobalization>
     <IsAotCompatible>true</IsAotCompatible>
+    <ApplicationIcon>../../desktop/icons/AppIcon-Fluent.ico</ApplicationIcon>
+    <AssemblyTitle>ezPz</AssemblyTitle>
+    <Product>ezPz</Product>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../EzPz.Core/EzPz.Core.csproj" />
