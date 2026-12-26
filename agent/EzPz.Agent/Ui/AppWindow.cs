@@ -22,6 +22,9 @@ public sealed class AppWindow(AgentService service, IWindowShell shell) : IAppUi
     // Touched on the shell's thread only.
     private PhotinoWindow? _window;
     private nint _native;
+    // Photino creates the webview some time after the window, and posting to it before then crashes the process. A
+    // message from the page shows it's there; the page asks for the state first, so it misses nothing.
+    private bool _pageReady;
     private int _nextEval;
     private readonly System.Collections.Concurrent.ConcurrentDictionary<int, TaskCompletionSource<string>> _evals = new();
 
@@ -71,6 +74,7 @@ public sealed class AppWindow(AgentService service, IWindowShell shell) : IAppUi
         window.WaitForClose();
 
         _window = window;
+        _pageReady = false;
         _native = shell.Attach(window, Width, Height, MinWidth, MinHeight);
         service.Published += Forward;
         Log.Write("Window opened");
@@ -93,6 +97,7 @@ public sealed class AppWindow(AgentService service, IWindowShell shell) : IAppUi
     private void OnMessage(object? sender, string message)
     {
         var window = (PhotinoWindow)sender!;
+        _pageReady = true;
         string method;
         try
         {
@@ -163,10 +168,10 @@ public sealed class AppWindow(AgentService service, IWindowShell shell) : IAppUi
         var json = Requests.Event("automation.eval", new UiEvalRequest(id, script)).ToJsonString(Protocol.Json);
         shell.Post(() =>
         {
-            if (_window is { } window)
+            if (_window is { } window && _pageReady)
                 window.SendWebMessage(json);
             else if (_evals.TryRemove(id, out var orphan))
-                orphan.TrySetException(new InvalidOperationException("The window isn't open."));
+                orphan.TrySetException(new InvalidOperationException("The window isn't open, or its page is still loading."));
         });
         try
         {
@@ -202,7 +207,7 @@ public sealed class AppWindow(AgentService service, IWindowShell shell) : IAppUi
     /// <summary>Posts to the page on the window's thread, unless the window has gone since; its webview goes with it.</summary>
     private void Send(PhotinoWindow window, string json) => shell.Post(() =>
     {
-        if (ReferenceEquals(_window, window))
+        if (_pageReady && ReferenceEquals(_window, window))
             window.SendWebMessage(json);
     });
 
