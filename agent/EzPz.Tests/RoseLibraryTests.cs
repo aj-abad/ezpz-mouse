@@ -23,8 +23,6 @@ public class RoseLibraryTests
         Assert.Contains("2 to 8", new RoseMenu([Option("Copy"), Folder("More", Option("A"))]).Problem(Platform));
         Assert.Contains("no action of its own",
             new RoseMenu([Option("Copy"), Folder("More", Option("A"), Option("B")) with { Action = Press("KeyV") }]).Problem(Platform));
-        Assert.Contains("can't be a folder",
-            new RoseMenu([Option("Copy"), Folder("More", Option("A"), Option("B")) with { PassThrough = true }]).Problem(Platform));
         Assert.Contains("taps keys",
             new RoseMenu([Option("Copy"), Folder("More", Option("A"), new RoseItem(new ButtonAction(ActionTypes.Hold, ["KeyC"])))]).Problem(Platform));
     }
@@ -46,25 +44,6 @@ public class RoseLibraryTests
         Assert.Same(items, RoseMenu.At(items, []));
         Assert.Null(RoseMenu.At(items, [0]));
         Assert.Null(RoseMenu.At(items, [1, 7]));
-    }
-
-    [Fact]
-    public void ASecondLayerFolderPassesThroughToTheMainLayersFolderInItsPlace()
-    {
-        var main = new RoseMenu([Option("Copy"), Folder("Apps", Option("Mail"), Option("Notes"))]);
-        var second = new RoseMenu([
-            new RoseItem(ButtonAction.Nothing, PassThrough: true),
-            Folder("Apps", Option("Paint"), new RoseItem(ButtonAction.Nothing, PassThrough: true)),
-        ]);
-        var shown = second.Over(main);
-        Assert.True(shown.Items[0].FromMain);
-        Assert.Equal("Paint", shown.Items[1].Items![0].Label);
-        Assert.Equal("Notes", shown.Items[1].Items![1].Label);
-        Assert.True(shown.Items[1].Items![1].FromMain);
-
-        // A whole folder passed through brings the main layer's options, marked as the main layer's.
-        var passed = new RoseMenu([Option("Paste"), new RoseItem(ButtonAction.Nothing, PassThrough: true)]).Over(main);
-        Assert.All(passed.Items[1].Items!, item => Assert.True(item.FromMain));
     }
 
     [Fact]
@@ -117,64 +96,56 @@ public class RoseLibraryTests
     }
 
     [Fact]
-    public void RosesFromBeforeTheLibraryMoveIntoItFromBothLayers()
+    public void RosesFromBeforeTheLibraryMoveIntoIt()
     {
         var rose = new RoseMenu([Option("Copy"), Option("Paste")]);
-        var other = new RoseMenu([Option("Copy"), new RoseItem(ButtonAction.Nothing, PassThrough: true)]);
-        var work = new Profile("work", "Work", [new ButtonBinding("gesture", ButtonBinding.RoseMode, Rose: rose)],
-            Layer: new ProfileLayer([new ButtonBinding("gesture", ButtonBinding.RoseMode, Rose: other)]));
+        var work = new Profile("work", "Work", [new ButtonBinding("gesture", ButtonBinding.RoseMode, Rose: rose)]);
         var game = new Profile("game", "Game", [new ButtonBinding("middle", ButtonBinding.RoseMode, Rose: rose)]);
         var settings = new AgentSettings(Profiles: [work, game], ActiveProfile: "work").Migrated();
 
-        Assert.Equal(2, settings.RoseMenus!.Count);
-        var first = settings.AllProfiles[0].AllBindings[0];
+        Assert.Single(settings.RoseMenus!);
+        var first = settings.FindProfile("work")!.AllBindings[0];
         Assert.Null(first.Rose);
         Assert.Equal("Gesture button (Work)", settings.FindRose(first.Menu!)!.Name);
-        Assert.Equal(first.Menu, settings.AllProfiles[1].AllBindings[0].Menu);
-        var layer = settings.AllProfiles[0].SecondLayer.AllBindings[0];
-        Assert.Equal("Gesture button (Work, second layer)", settings.FindRose(layer.Menu!)!.Name);
+        Assert.Equal(first.Menu, settings.FindProfile(Profile.GameId)!.AllBindings[0].Menu);
         Assert.Same(settings, settings.Migrated());
 
         var json = JsonSerializer.Serialize(settings, Protocol.Json);
         var back = JsonSerializer.Deserialize<AgentSettings>(json, Protocol.Json)!;
-        Assert.Equal("Copy", back.Resolved(back.AllProfiles[0], false).Single().Rose!.Items[0].Label);
+        Assert.Equal("Copy", back.Resolved(back.FindProfile("work")!).Single().Rose!.Items[0].Label);
     }
 
     private static readonly ButtonBinding Copy = new("back", ButtonBinding.ActionMode, Press("ControlLeft", "KeyC"));
-    private static readonly ButtonBinding Paste = new("back", ButtonBinding.ActionMode, Press("ControlLeft", "KeyV"));
     private static readonly ButtonBinding Follow = new("back", ButtonBinding.InheritMode);
 
     [Fact]
-    public void AnInheritingButtonRunsTheBaseProfilesBindingInTheSameLayer()
+    public void AnInheritingButtonRunsTheBaseProfilesBinding()
     {
-        var baseProfile = new Profile(Profile.DefaultId, "Default", [Copy], Layer: new ProfileLayer([Paste]));
-        var work = new Profile("work", "Work", [Follow], Layer: new ProfileLayer([Follow]));
+        var baseProfile = new Profile(Profile.DefaultId, "Default", [Copy]);
+        var work = new Profile("work", "Work", [Follow]);
         var settings = new AgentSettings(Profiles: [baseProfile, work]);
         Assert.Null(Follow.Problem(Platform));
 
-        Assert.Equal(["ControlLeft", "KeyC"], settings.Resolved(work, false).Single().Action!.Keys);
-        Assert.Equal(["ControlLeft", "KeyV"], settings.Resolved(work, true).Single().Action!.Keys);
-        // Without a second-layer binding of its own, the base profile's second layer runs its main one.
-        var plain = settings with { Profiles = [baseProfile with { Layer = null }, work] };
-        Assert.Equal(["ControlLeft", "KeyC"], plain.Resolved(work, true).Single().Action!.Keys);
+        Assert.Equal(["ControlLeft", "KeyC"], settings.Resolved(work).Single().Action!.Keys);
     }
 
     [Fact]
     public void AnInheritingButtonIsUnboundWhereTheBaseProfileLeavesItAlone()
     {
         var settings = new AgentSettings(Profiles: [new Profile(Profile.DefaultId, "Default", []), new Profile("work", "Work", [Follow])]);
-        Assert.Empty(settings.Resolved(settings.AllProfiles[1], false));
+        Assert.Empty(settings.Resolved(settings.AllProfiles[1]));
         // The base profile can't follow itself.
         var self = new AgentSettings(Profiles: [new Profile(Profile.DefaultId, "Default", [Follow])]);
-        Assert.Empty(self.Resolved(self.AllProfiles[0], false));
+        Assert.Empty(self.Resolved(self.AllProfiles[0]));
     }
 
     [Fact]
-    public void TheBaseProfileIsTheFirstOnceDefaultIsDeleted()
+    public void ADeletedDefaultProfileComesBackAsTheBase()
     {
         var settings = new AgentSettings(Profiles: [new Profile("home", "Home", [Copy]), new Profile("work", "Work", [Follow])]);
-        Assert.Equal("home", settings.BaseProfile.Id);
-        Assert.Equal(["ControlLeft", "KeyC"], settings.Resolved(settings.AllProfiles[1], false).Single().Action!.Keys);
+        Assert.Equal(["default", "home", "work", "game"], settings.AllProfiles.Select(p => p.Id));
+        Assert.Equal(Profile.DefaultId, settings.BaseProfile.Id);
+        Assert.Empty(settings.Resolved(settings.FindProfile("work")!));
     }
 
     [Fact]

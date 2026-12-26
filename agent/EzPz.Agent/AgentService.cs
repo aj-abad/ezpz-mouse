@@ -55,8 +55,11 @@ public sealed class AgentService(IPlatform platform, SettingsStore store) : IAsy
     // What's in front, written by the platform's watcher thread.
     private volatile ForegroundProgram _foreground = ForegroundProgram.None;
     private IDisposable? _foregroundWatch;
-    // The profile the engines run, so starting another one goes back to its main layer.
+    // The profile the engines run.
     private string? _appliedProfile;
+    // The pointer and scroll settings last put on the mouse. The wheel's button can turn its ratchet since then, which
+    // stays until a profile sets it differently.
+    private PointScroll _appliedPoint = PointScroll.Unset;
     private string? _publishedProfile;
 
     /// <summary>An event for every client: its name and payload.</summary>
@@ -73,6 +76,12 @@ public sealed class AgentService(IPlatform platform, SettingsStore store) : IAsy
     /// </summary>
     public static bool Automation { get; } = Environment.GetEnvironmentVariable("EZPZ_AUTOMATION") is "1";
 
+    /// <summary>
+    /// Whether this is a development build standing in for the installed agent, from <c>EZPZ_DEV=1</c>. It leaves the
+    /// login item alone, which would otherwise start the development build at the next sign-in.
+    /// </summary>
+    private static bool Development { get; } = Environment.GetEnvironmentVariable("EZPZ_DEV") is "1";
+
     public AgentState State
     {
         get
@@ -83,7 +92,7 @@ public sealed class AgentService(IPlatform platform, SettingsStore store) : IAsy
                 settings.AllProfiles.Select(Summary).ToArray(), running.Id,
                 settings.StartAtLogin, _optionsPlus, _error, Interlocked.Read(ref _revision), settings.MultiClickMs,
                 settings.AllPresets, PresetLibrary.BuiltIn, PresetUses(settings), settings.Macros ?? [], MacroUses(settings),
-                settings.Active.Id, _engine?.LayerActive ?? false, platform.Programs is not null, AgentBuild.Hash,
+                settings.Active.Id, platform.Programs is not null, AgentBuild.Hash,
                 settings.HostShortcuts ?? [], _systemActions, platform.Apps is not null, platform.Shortcuts is not null,
                 settings.RoseMenus ?? [], RoseUses(settings), settings.BaseProfile.Id, platform.Input.NavigationKeys,
                 new GameSummary(settings.GameRules.Enabled, settings.GameRules.AllExceptions));
@@ -98,19 +107,17 @@ public sealed class AgentService(IPlatform platform, SettingsStore store) : IAsy
     }
 
     private static ProfileSummary Summary(Profile p) =>
-        new(p.Id, p.Name, p.Icon, p.AllPrograms, p.AllBindings, p.Wheel, new LayerSummary(p.SecondLayer.AllBindings, p.SecondLayer.ThumbWheel));
+        new(p.Id, p.Name, p.Icon, p.AllPrograms, p.AllBindings, p.Wheel, p.Pointing);
 
     private static IReadOnlyList<PresetUse> PresetUses(AgentSettings settings) =>
-        settings.AllProfiles.SelectMany(p =>
-            p.AllBindings.Select(b => (Binding: b, Layer: false)).Concat(p.SecondLayer.AllBindings.Select(b => (Binding: b, Layer: true)))
-                .Where(x => x.Binding is { IsGesture: true, Preset: not null })
-                .Select(x => new PresetUse(x.Binding.Preset!, p.Id, x.Binding.Button, x.Layer))).ToArray();
+        settings.AllProfiles.SelectMany(p => p.AllBindings
+            .Where(b => b is { IsGesture: true, Preset: not null })
+            .Select(b => new PresetUse(b.Preset!, p.Id, b.Button))).ToArray();
 
     private static IReadOnlyList<RoseUse> RoseUses(AgentSettings settings) =>
-        settings.AllProfiles.SelectMany(p =>
-            p.AllBindings.Select(b => (Binding: b, Layer: false)).Concat(p.SecondLayer.AllBindings.Select(b => (Binding: b, Layer: true)))
-                .Where(x => x.Binding is { IsRose: true, Menu: not null })
-                .Select(x => new RoseUse(x.Binding.Menu!, p.Id, x.Binding.Button, x.Layer))).ToArray();
+        settings.AllProfiles.SelectMany(p => p.AllBindings
+            .Where(b => b is { IsRose: true, Menu: not null })
+            .Select(b => new RoseUse(b.Menu!, p.Id, b.Button))).ToArray();
 
     public async Task RunAsync(CancellationToken stop)
     {
@@ -152,6 +159,8 @@ public sealed class AgentService(IPlatform platform, SettingsStore store) : IAsy
     /// <summary>Points the login item at this executable, so it follows the app when it moves or updates.</summary>
     private void ApplyLoginItem()
     {
+        if (Development)
+            return;
         try
         {
             foreach (var former in FormerLoginItemNames)
@@ -211,7 +220,7 @@ public sealed class AgentService(IPlatform platform, SettingsStore store) : IAsy
     /// <param name="since">When the mouse was found or woke, for the time in the log.</param>
     private async Task ApplyScrollDirectionAsync(MxDevice mx, string when, Stopwatch since)
     {
-        if (_settings.ScrollInverted is not { } inverted)
+        if ((Running(_settings).Pointing.ScrollInverted ?? _settings.ScrollInverted) is not { } inverted)
             return;
         try
         {
@@ -246,6 +255,7 @@ public sealed class AgentService(IPlatform platform, SettingsStore store) : IAsy
             _device.CallRetried += call => Log.Write($"No reply to {call}; sent it again");
             await StartEnginesAsync(_device);
             _deviceState = await ReadDeviceAsync(_device);
+            await StartPointScrollAsync(_deviceState);
             _batteryReadAt = DateTime.UtcNow;
             _error = null;
             Log.Write($"Connected to {_deviceState.Name}");
@@ -270,6 +280,7 @@ public sealed class AgentService(IPlatform platform, SettingsStore store) : IAsy
         _engine = null;
         _thumb = null;
         _appliedProfile = null;
+        _appliedPoint = PointScroll.Unset;
         _device = null;
         _deviceState = null;
         _held = [];
@@ -291,22 +302,93 @@ public sealed class AgentService(IPlatform platform, SettingsStore store) : IAsy
         return true;
     }
 
+    private static PointScroll PointScrollOf(DeviceState device) =>
+        new(device.Dpi.Current,
+            new(device.SmartShift.Ratchet, (byte)device.SmartShift.AutoDisengage, (byte)device.SmartShift.Torque),
+            device.ScrollInverted);
+
+    /// <summary>
+    /// Gives every profile without pointer and scroll settings the base profile's, or else the mouse's own, so that
+    /// leaving a profile that changes them has something to go back to.
+    /// </summary>
+    private AgentSettings WithPointScroll(AgentSettings settings)
+    {
+        if (_deviceState is not { } device)
+            return settings;
+        var start = settings.BaseProfile.Pointing.Or(new PointScroll(ScrollInverted: settings.ScrollInverted)).Or(PointScrollOf(device));
+        return settings.AllProfiles.All(p => p.Pointing.Or(start) == p.Pointing)
+            ? settings
+            : settings with { Profiles = settings.AllProfiles.Select(p => p with { PointScroll = p.Pointing.Or(start) }).ToArray() };
+    }
+
+    /// <summary>Puts the running profile's pointer and scroll settings on a mouse that has just connected.</summary>
+    private async Task StartPointScrollAsync(DeviceState device)
+    {
+        _appliedPoint = PointScrollOf(device);
+        // The buttons are what matter most, so a mouse that won't take these still connects.
+        try
+        {
+            await ChangeSettingsAsync(WithPointScroll, apply: false);
+            await ApplyPointScrollAsync(Running(_settings).Pointing);
+        }
+        catch (Exception error)
+        {
+            Log.Write($"Applying the pointer and scroll settings failed: {error.Message}");
+        }
+    }
+
+    /// <summary>
+    /// Writes the pointer and scroll settings that differ from the ones last applied. Each counts as unknown while
+    /// it's being written, so putting back the ones before writes it again.
+    /// </summary>
+    private async Task ApplyPointScrollAsync(PointScroll wanted)
+    {
+        if (_device is not { } mx || _deviceState is not { } known)
+            return;
+        if (wanted.Dpi is { } dpi && dpi != _appliedPoint.Dpi)
+        {
+            _appliedPoint = _appliedPoint with { Dpi = null };
+            await mx.Pointer.SetDpiAsync(Math.Clamp(dpi, known.Dpi.Min, known.Dpi.Max));
+            var (current, _) = await mx.Pointer.GetDpiAsync();
+            _deviceState = _deviceState with { Dpi = _deviceState.Dpi with { Current = current } };
+            if (_engine is not null)
+                _engine.Dpi = current;
+            _appliedPoint = _appliedPoint with { Dpi = dpi };
+        }
+        if (wanted.SmartShift is { } choice && choice != _appliedPoint.SmartShift)
+        {
+            _appliedPoint = _appliedPoint with { SmartShift = null };
+            await mx.Wheels.SetSmartShiftAsync(choice.State);
+            KeepSmartShift(await mx.Wheels.GetSmartShiftAsync());
+            _appliedPoint = _appliedPoint with { SmartShift = choice };
+        }
+        if (known.ScrollInverted is not null && wanted.ScrollInverted is { } inverted && inverted != _appliedPoint.ScrollInverted)
+        {
+            _appliedPoint = _appliedPoint with { ScrollInverted = null };
+            await mx.Wheels.SetHiResInvertedAsync(inverted);
+            _deviceState = _deviceState with { ScrollInverted = inverted };
+            _appliedPoint = _appliedPoint with { ScrollInverted = inverted };
+        }
+    }
+
+    private void KeepSmartShift(SmartShiftState shift) =>
+        _deviceState = _deviceState! with
+        {
+            SmartShift = _deviceState.SmartShift with { Ratchet = shift.Ratchet, AutoDisengage = shift.AutoDisengage, Torque = shift.Torque },
+        };
+
     private async Task StartEnginesAsync(MxDevice mx)
     {
         var profile = Running(_settings);
         _macros.Set(_settings.Macros ?? []);
-        var engine = await ButtonEngine.StartAsync(mx, platform, UsableBindings(_settings, profile, false), _macros,
-            UsableBindings(_settings, profile, true));
+        var engine = await ButtonEngine.StartAsync(mx, platform, UsableBindings(_settings, profile), _macros);
         _engine = engine;
         _appliedProfile = profile.Id;
         engine.Failed += error => Log.Write($"Running an action failed: {error.Message}");
         engine.GestureFired += (cid, direction) => Published?.Invoke("gesture", new GestureEvent(ButtonId(cid), direction));
         engine.ClickFired += (cid, count) => Published?.Invoke("click", new ClickEvent(ButtonId(cid), count));
-        engine.LayerChanged += active => OnLayerChanged(engine, active);
         engine.RoseChanged += (cid, path, option, ran) => Published?.Invoke("rose", new RoseEvent(ButtonId(cid), option, ran, path));
-        engine.DiversionStale += () => OnLayerChanged(engine, engine.LayerActive);
         engine.ProfileRequested += OnProfileRequested;
-        engine.NativePressed += cid => OnNativePressed(engine, cid);
         engine.MultiClickMs = _settings.MultiClickMs;
 
         if (!mx.Has(FeatureIds.ThumbWheel))
@@ -316,7 +398,7 @@ public sealed class AgentService(IPlatform platform, SettingsStore store) : IAsy
         // The buttons are what matter most; a wheel that won't take its settings keeps scrolling as it did.
         try
         {
-            await _thumb.UpdateAsync(UsableWheel(profile.Wheel), UsableSecondWheel(profile));
+            await _thumb.UpdateAsync(UsableWheel(profile.Wheel));
         }
         catch (Exception error)
         {
@@ -325,29 +407,26 @@ public sealed class AgentService(IPlatform platform, SettingsStore store) : IAsy
     }
 
     // A binding this platform can't run is skipped rather than stopping the others.
-    private IEnumerable<ButtonBinding> UsableBindings(AgentSettings settings, Profile profile, bool secondLayer) =>
-        settings.Resolved(profile, secondLayer).Where(b => b.Problem(platform) is null);
+    private IEnumerable<ButtonBinding> UsableBindings(AgentSettings settings, Profile profile) =>
+        settings.Resolved(profile).Where(b => b.Problem(platform) is null);
 
     private ThumbWheelSettings UsableWheel(ThumbWheelSettings wheel) =>
         wheel.Problem(platform) is null ? wheel : ThumbWheelSettings.Default;
 
-    private ThumbWheelSettings? UsableSecondWheel(Profile profile) =>
-        profile.SecondLayer.ThumbWheel is { } wheel && wheel.Problem(platform) is null ? wheel : null;
-
     /// <summary>
     /// Runs the profile for the program in front on the connected mouse, writing only what differs from what's
-    /// running. A profile that wasn't running starts on its main layer.
+    /// running.
     /// </summary>
     private async Task ApplyProfileAsync(AgentSettings settings)
     {
         var profile = Running(settings);
         try
         {
-            await _engine!.UpdateAsync(UsableBindings(settings, profile, false),
-                UsableBindings(settings, profile, true), resetLayer: profile.Id != _appliedProfile);
+            await _engine!.UpdateAsync(UsableBindings(settings, profile));
             _appliedProfile = profile.Id;
             if (_thumb is not null)
-                await _thumb.UpdateAsync(UsableWheel(profile.Wheel), UsableSecondWheel(profile));
+                await _thumb.UpdateAsync(UsableWheel(profile.Wheel));
+            await ApplyPointScrollAsync(profile.Pointing);
         }
         finally
         {
@@ -398,28 +477,6 @@ public sealed class AgentService(IPlatform platform, SettingsStore store) : IAsy
         }
     }
 
-    /// <summary>
-    /// The second layer turned on or off. The thumb wheel follows at once; buttons that are a gesture in one layer
-    /// only change their raw XY, a write that waits its turn.
-    /// </summary>
-    private void OnLayerChanged(ButtonEngine engine, bool active)
-    {
-        if (_thumb is { } thumb)
-            thumb.LayerActive = active;
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await _queue.RunLatestAsync("layer", () => _engine == engine ? engine.SyncLayerAsync() : Task.CompletedTask);
-            }
-            catch (Exception error)
-            {
-                Log.Write($"Changing raw XY for the layer failed: {error.Message}");
-            }
-            PublishState();
-        });
-    }
-
     /// <summary>A <c>profile</c> action ran: it chooses that profile, unless programs choose it instead.</summary>
     private void OnProfileRequested(string id)
     {
@@ -429,14 +486,9 @@ public sealed class AgentService(IPlatform platform, SettingsStore store) : IAsy
             {
                 await _queue.RunLatestAsync("switchProfile", () => ChangeSettingsAsync(s =>
                 {
-                    if (s.FindProfile(id) is not { } profile)
+                    if (s.FindProfile(id) is null)
                     {
                         Log.Write($"A button switched to the profile '{id}', which was deleted");
-                        return s;
-                    }
-                    if (!profile.Switchable)
-                    {
-                        Log.Write($"A button switched to {profile.Name}, which {RunsOnly(profile)}");
                         return s;
                     }
                     return s.Active.Id == id ? s : s with { ActiveProfile = id };
@@ -446,39 +498,6 @@ public sealed class AgentService(IPlatform platform, SettingsStore store) : IAsy
             catch (Exception error)
             {
                 Log.Write($"Switching profiles from a button failed: {error.Message}");
-            }
-        });
-    }
-
-    /// <summary>
-    /// A button bound only in the layer that's off went down. Smart Shift's own switch between ratchet and free spin
-    /// is done for it; the other buttons do nothing of their own without Logi Options+.
-    /// </summary>
-    private void OnNativePressed(ButtonEngine engine, ushort cid)
-    {
-        if (ButtonId(cid) != "smartshift")
-            return;
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await _queue.RunAsync(async () =>
-                {
-                    if (_engine != engine || _device is not { } mx)
-                        return;
-                    var shift = await mx.Wheels.GetSmartShiftAsync();
-                    await mx.Wheels.SetSmartShiftAsync(shift with { Ratchet = !shift.Ratchet });
-                    shift = await mx.Wheels.GetSmartShiftAsync();
-                    _deviceState = _deviceState! with
-                    {
-                        SmartShift = _deviceState.SmartShift with { Ratchet = shift.Ratchet, AutoDisengage = shift.AutoDisengage, Torque = shift.Torque },
-                    };
-                });
-                PublishState();
-            }
-            catch (Exception error)
-            {
-                Log.Write($"Switching the wheel's ratchet failed: {error.Message}");
             }
         });
     }
@@ -527,6 +546,17 @@ public sealed class AgentService(IPlatform platform, SettingsStore store) : IAsy
                 await _engine.DivertAsync();
             if (_thumb is not null)
                 await _thumb.ReapplyAsync();
+            // The mouse may have forgotten these too, so what it has now is read rather than remembered.
+            if (_device is { } mx && _deviceState is not null)
+            {
+                var (current, _) = await mx.Pointer.GetDpiAsync();
+                _deviceState = _deviceState with { Dpi = _deviceState.Dpi with { Current = current } };
+                KeepSmartShift(await mx.Wheels.GetSmartShiftAsync());
+                if (_deviceState.ScrollInverted is not null)
+                    _deviceState = _deviceState with { ScrollInverted = (await mx.Wheels.GetHiResWheelAsync()).Inverted };
+                _appliedPoint = PointScrollOf(_deviceState);
+                await ApplyPointScrollAsync(Running(_settings).Pointing);
+            }
             Log.Write("The mouse asked for reconfiguration; diverted bound controls again");
         }
         catch (Exception error)
@@ -763,24 +793,21 @@ public sealed class AgentService(IPlatform platform, SettingsStore store) : IAsy
                     s => s with { Profiles = s.AllProfiles.Select(p => p.Id == id ? p with { Name = name } : p).ToArray() }, apply: false));
                 break;
             case "deleteProfile":
-                var doomed = ProfileArg(args).Id;
-                if (doomed == Profile.GameId)
-                    throw new ArgumentException("The game profile can't be deleted. Turn it off instead.");
+                var doomed = ProfileArg(args);
+                if (doomed.IsBuiltIn)
+                    throw new ArgumentException($"{doomed.Name} is built in, so it can't be deleted.");
                 await _queue.RunAsync(() => ChangeSettingsAsync(s =>
                 {
-                    var rest = s.AllProfiles.Where(p => p.Id != doomed).ToArray();
-                    if (!rest.Any(p => p.Switchable))
-                        throw new InvalidOperationException(KeepOneChosen);
-                    var chosen = s.Active.Id == doomed ? rest.First(p => p.Switchable).Id : s.Active.Id;
-                    return s with { Profiles = rest, ActiveProfile = chosen };
+                    var next = s with { Profiles = s.AllProfiles.Where(p => p.Id != doomed.Id).ToArray(), ActiveProfile = s.Active.Id };
+                    return next with { ActiveProfile = next.Active.Id };
                 }));
                 break;
             case "setGesturePreset":
                 var preset = args.GetProperty("preset").Deserialize(AgentJson.Default.GesturePreset)
                     ?? throw new ArgumentException("Missing the gesture preset.");
                 PresetArg(preset);
-                CheckMacros(preset.Moves);
-                CheckProfileActions(preset.Moves);
+                CheckMacros(preset.AllActions);
+                CheckProfileActions(preset.AllActions);
                 await _queue.RunAsync(() => ChangeSettingsAsync(s => s with
                 {
                     GesturePresets = s.GesturePresets?.Any(p => p.Id == preset.Id) == true
@@ -789,8 +816,8 @@ public sealed class AgentService(IPlatform platform, SettingsStore store) : IAsy
                 }));
                 break;
             case "deleteGesturePreset":
-                // A built-in one goes back to how it came. Buttons keep pointing at a deleted one and run just their
-                // clicks, so putting it back with the same ID, as undo does, brings their moves back too.
+                // A built-in one goes back to how it came. Buttons keep pointing at a deleted one and do what they
+                // do unbound, so putting it back with the same ID, as undo does, brings its actions back.
                 var gone = args.GetProperty("id").GetString() ?? "";
                 await _queue.RunAsync(() => ChangeSettingsAsync(s => s with
                 {
@@ -842,9 +869,14 @@ public sealed class AgentService(IPlatform platform, SettingsStore store) : IAsy
                 break;
             default:
                 // A setting: its arguments are checked now, and its work waits its turn, giving way to a newer change
-                // to the same setting. Each layer of each profile is a setting of its own.
+                // to the same setting. Each profile has its own.
                 var work = Prepare(method, args);
-                var key = method is "setBindings" or "setThumbWheel" ? $"{method}:{EditedProfile(args)}:{EditsLayer(args)}" : method;
+                var key = method switch
+                {
+                    "setBindings" or "setThumbWheel" => $"{method}:{EditedProfile(args)}",
+                    "setDpi" or "setSmartShift" or "setScrollInverted" => $"{method}:{EditedProfile(args)}",
+                    _ => method,
+                };
                 await _queue.RunLatestAsync(key, work);
                 break;
         }
@@ -917,61 +949,32 @@ public sealed class AgentService(IPlatform platform, SettingsStore store) : IAsy
                     CheckProfileActions(binding.AllActions);
                 }
                 var distinct = bindings.DistinctBy(b => b.Button.ToLowerInvariant()).ToArray();
-                return EditsLayer(args)
-                    ? () => ChangeSettingsAsync(s => EditProfile(s, bindingsFor, p => WithLayer(p, p.SecondLayer with { Bindings = distinct })))
-                    : () => ChangeSettingsAsync(s => EditProfile(s, bindingsFor, p => p with { Bindings = distinct }));
+                return () => ChangeSettingsAsync(s => EditProfile(s, bindingsFor, p => p with { Bindings = distinct }));
             case "setThumbWheel":
-                var layer = EditsLayer(args);
-                var wheelArg = args.GetProperty("thumbWheel");
-                // The second layer takes null for keeping the main layer's settings.
-                var wheel = layer && wheelArg.ValueKind == JsonValueKind.Null
-                    ? null
-                    : wheelArg.Deserialize(AgentJson.Default.ThumbWheelSettings) ?? throw new ArgumentException("Missing thumb wheel settings.");
-                if (wheel?.Problem(platform) is { } wheelProblem)
+                var wheel = args.GetProperty("thumbWheel").Deserialize(AgentJson.Default.ThumbWheelSettings)
+                    ?? throw new ArgumentException("Missing thumb wheel settings.");
+                if (wheel.Problem(platform) is { } wheelProblem)
                     throw new ArgumentException(wheelProblem);
-                CheckMacros([wheel?.Left, wheel?.Right]);
+                CheckMacros([wheel.Left, wheel.Right]);
                 var wheelFor = EditedProfile(args);
-                return layer
-                    ? () => ChangeSettingsAsync(s => EditProfile(s, wheelFor, p => WithLayer(p, p.SecondLayer with { ThumbWheel = wheel })))
-                    : () => ChangeSettingsAsync(s => EditProfile(s, wheelFor, p => p with { ThumbWheel = wheel!.IsDefault ? null : wheel }));
+                return () => ChangeSettingsAsync(s => EditProfile(s, wheelFor, p => p with { ThumbWheel = wheel.IsDefault ? null : wheel }));
             case "switchProfile":
                 var target = ProfileArg(args);
-                if (!target.Switchable)
-                    throw new ArgumentException($"{target.Name} {RunsOnly(target)}, so it can't be chosen.");
-                return () => ChangeSettingsAsync(s => s.FindProfile(target.Id) is { Switchable: true }
+                return () => ChangeSettingsAsync(s => s.FindProfile(target.Id) is not null
                     ? s with { ActiveProfile = target.Id }
-                    : throw new ArgumentException($"The profile {target.Name} was deleted or follows programs now."));
+                    : throw new ArgumentException($"The profile {target.Name} was deleted."));
             case "setDpi":
                 int dpi = args.GetProperty("dpi").GetInt32();
-                return async () =>
-                {
-                    await Device().Pointer.SetDpiAsync(dpi);
-                    var (current, _) = await Device().Pointer.GetDpiAsync();
-                    _deviceState = _deviceState! with { Dpi = _deviceState.Dpi with { Current = current } };
-                    if (_engine is not null)
-                        _engine.Dpi = current;
-                };
+                if (_deviceState?.Dpi is { } range)
+                    dpi = Math.Clamp(dpi, range.Min, range.Max);
+                return ChangePointScroll(args, p => p with { Dpi = dpi });
             case "setSmartShift":
-                var wanted = new SmartShiftState(args.GetProperty("ratchet").GetBoolean(),
+                var shift = new SmartShiftChoice(args.GetProperty("ratchet").GetBoolean(),
                     (byte)args.GetProperty("autoDisengage").GetInt32(), (byte)args.GetProperty("torque").GetInt32());
-                return async () =>
-                {
-                    await Device().Wheels.SetSmartShiftAsync(wanted);
-                    var shift = await Device().Wheels.GetSmartShiftAsync();
-                    _deviceState = _deviceState! with
-                    {
-                        SmartShift = _deviceState.SmartShift with { Ratchet = shift.Ratchet, AutoDisengage = shift.AutoDisengage, Torque = shift.Torque },
-                    };
-                };
+                return ChangePointScroll(args, p => p with { SmartShift = shift });
             case "setScrollInverted":
                 bool inverted = args.GetProperty("inverted").GetBoolean();
-                return async () =>
-                {
-                    await Device().Wheels.SetHiResInvertedAsync(inverted);
-                    await ChangeSettingsAsync(s => s with { ScrollInverted = inverted }, apply: false);
-                    var mode = await Device().Wheels.GetHiResWheelAsync();
-                    _deviceState = _deviceState! with { ScrollInverted = mode.Inverted };
-                };
+                return ChangePointScroll(args, p => p with { ScrollInverted = inverted });
             case "setHapticLevel":
                 int level = args.GetProperty("level").GetInt32();
                 return async () =>
@@ -1127,24 +1130,21 @@ public sealed class AgentService(IPlatform platform, SettingsStore store) : IAsy
         }
     }
 
-    /// <summary>The profile a <c>setBindings</c> or <c>setThumbWheel</c> changes: the one named, or the one running.</summary>
+    /// <summary>Changes one profile's pointer and scroll settings, which reach the mouse if it's running.</summary>
+    private Func<Task> ChangePointScroll(JsonElement args, Func<PointScroll, PointScroll> change)
+    {
+        var id = EditedProfile(args);
+        return () => ChangeSettingsAsync(s => EditProfile(s, id, p => p with { PointScroll = change(p.Pointing) }));
+    }
+
+    /// <summary>The profile a request to change one's settings is for: the one named, or the one running.</summary>
     private string EditedProfile(JsonElement args) =>
         args.TryGetProperty("profile", out var profile) && profile.GetString() is { } id ? FindProfile(id).Id : Running(_settings).Id;
-
-    private static bool EditsLayer(JsonElement args) =>
-        args.TryGetProperty("layer", out var layer) && layer.ValueKind == JsonValueKind.True;
 
     private static AgentSettings EditProfile(AgentSettings settings, string id, Func<Profile, Profile> change) =>
         settings.FindProfile(id) is null
             ? throw new ArgumentException("That profile was deleted.")
             : settings.WithProfile(id, change);
-
-    private static Profile WithLayer(Profile profile, ProfileLayer layer) => profile with { Layer = layer.IsEmpty ? null : layer };
-
-    private static string RunsOnly(Profile profile) =>
-        profile.IsGame ? "runs only in fullscreen programs" : "runs only while its programs are in front";
-
-    private const string KeepOneChosen = "Keep at least one profile without programs; it runs for every other program.";
 
     /// <summary>Program IDs as stored: trimmed, lower case and each once. A path is cut down to its file name.</summary>
     private static string[] ProgramsArg(JsonElement args)
@@ -1158,8 +1158,8 @@ public sealed class AgentService(IPlatform platform, SettingsStore store) : IAsy
     }
 
     /// <summary>
-    /// Binds <paramref name="programs"/> to the profile, replacing what it had. A program follows one profile, and
-    /// one profile stays without programs to run for the rest.
+    /// Binds <paramref name="programs"/> to the profile, replacing what it had. A program follows one profile.
+    /// The active profile stays active, whether or not it's this one.
     /// </summary>
     private static AgentSettings SetPrograms(AgentSettings settings, string id, IReadOnlyList<string> programs)
     {
@@ -1172,11 +1172,7 @@ public sealed class AgentService(IPlatform platform, SettingsStore store) : IAsy
             if (settings.ProfileFor(program) is { } other && other.Id != id)
                 throw new ArgumentException($"{program} already runs {other.Name}.");
         }
-        var next = settings.WithProfile(id, p => p with { Programs = programs.Count > 0 ? [.. programs] : null });
-        if (!next.AllProfiles.Any(p => p.Switchable))
-            throw new ArgumentException(KeepOneChosen);
-        // Profiles that follow programs aren't chosen; the chosen one stays put unless it's this one.
-        return next with { ActiveProfile = next.Active.Id };
+        return settings.WithProfile(id, p => p with { Programs = programs.Count > 0 ? [.. programs] : null });
     }
 
     private static IReadOnlyList<MacroUse> MacroUses(AgentSettings settings)
@@ -1188,15 +1184,11 @@ public sealed class AgentService(IPlatform platform, SettingsStore store) : IAsy
         {
             foreach (var b in profile.AllBindings)
                 uses.AddRange(Run(b.AllActions).Select(id => new MacroUse(id, profile.Id, b.Button)));
-            foreach (var b in profile.SecondLayer.AllBindings)
-                uses.AddRange(Run(b.AllActions).Select(id => new MacroUse(id, profile.Id, b.Button, Layer: true)));
             if (profile.ThumbWheel is { } wheel)
                 uses.AddRange(Run([wheel.Left, wheel.Right]).Select(id => new MacroUse(id, profile.Id, "thumbwheel")));
-            if (profile.SecondLayer.ThumbWheel is { } second)
-                uses.AddRange(Run([second.Left, second.Right]).Select(id => new MacroUse(id, profile.Id, "thumbwheel", Layer: true)));
         }
         foreach (var preset in settings.AllPresets)
-            uses.AddRange(Run(preset.Moves).Select(id => new MacroUse(id, Preset: preset.Id)));
+            uses.AddRange(Run(preset.AllActions).Select(id => new MacroUse(id, Preset: preset.Id)));
         foreach (var menu in settings.RoseMenus ?? [])
             uses.AddRange(Run(menu.AllActions).Select(id => new MacroUse(id, Rose: menu.Id)));
         return uses.Distinct().ToArray();
@@ -1252,7 +1244,7 @@ public sealed class AgentService(IPlatform platform, SettingsStore store) : IAsy
     private async Task ChangeSettingsAsync(Func<AgentSettings, AgentSettings> change, bool apply = true)
     {
         var previous = _settings;
-        var next = change(previous);
+        var next = WithPointScroll(change(previous));
         if (ReferenceEquals(next, previous))
             return;
         if (apply && _engine is not null)

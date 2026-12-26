@@ -41,7 +41,7 @@ export function useMacros() {
           ? `${presets.find(use.preset)?.name ?? "A gesture preset"} gesture`
           : use.rose
             ? `${state.value?.roseMenus.find((m) => m.id === use.rose)?.name ?? "A radial menu"}`
-            : `${use.button === "thumbwheel" ? "Thumb wheel" : presets.buttonLabel(use.button ?? "")} · ${profileName(use.profile ?? "")}${use.layer ? " (second layer)" : ""}`,
+            : `${use.button === "thumbwheel" ? "Thumb wheel" : presets.buttonLabel(use.button ?? "")} · ${profileName(use.profile ?? "")}`,
       );
   }
 

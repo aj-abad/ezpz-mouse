@@ -12,9 +12,9 @@ import { agentCall, onAgentEvent, shell } from "~/utils/shell";
 export interface AgentState {
   connected: boolean;
   device: DeviceState | null;
-  /** The running profile's main bindings. */
+  /** The running profile's bindings. */
   bindings: ButtonBinding[];
-  /** The running profile's main thumb wheel settings. */
+  /** The running profile's thumb wheel settings. */
   thumbWheel: ThumbWheelSettings;
   profiles: ProfileSummary[];
   /**
@@ -22,10 +22,8 @@ export interface AgentState {
    * fullscreen, or else `selectedProfile`.
    */
   activeProfile: string;
-  /** The profile chosen by hand or by a button; never one that follows programs, nor the game profile. */
+  /** The active profile, chosen by hand or by a button: it runs wherever no other one takes over. */
   selectedProfile: string;
-  /** Whether the running profile's second layer is on. */
-  layerActive: boolean;
   /** Whether the agent can tell which program is in front, so profiles can follow programs. */
   followsPrograms: boolean;
   startAtLogin: boolean;
@@ -41,15 +39,15 @@ export interface AgentState {
   gesturePresets: GesturePreset[];
   /** The built-in presets as they come, to tell an edited one and reset it. */
   builtInPresets: GesturePreset[];
-  /** Which buttons follow which preset, in every profile; `layer` for the second layer. */
-  presetUses: { preset: string; profile: string; button: string; layer?: boolean }[];
+  /** Which buttons follow which preset, in every profile. */
+  presetUses: { preset: string; profile: string; button: string }[];
   macros: Macro[];
   /** Where each macro runs: a button or the thumb wheel in a profile, a gesture preset, or a radial menu. */
   macroUses: MacroUse[];
   /** The library's radial menus, which buttons show by ID. */
   roseMenus: RoseMenu[];
-  /** Which buttons show which radial menu, in every profile; `layer` for the second layer. */
-  roseUses: { menu: string; profile: string; button: string; layer?: boolean }[];
+  /** Which buttons show which radial menu, in every profile. */
+  roseUses: { menu: string; profile: string; button: string }[];
   /** The profile other profiles' buttons can follow with an `inherit` binding. */
   baseProfile: string;
   /** The named system actions this platform runs, such as "taskView" or "lockScreen". */
@@ -124,8 +122,6 @@ export interface MacroUse {
   preset?: string | null;
   /** A radial menu with an option that runs it. */
   rose?: string | null;
-  /** In the profile's second layer. */
-  layer?: boolean;
 }
 
 export interface DeviceState {
@@ -151,12 +147,18 @@ export interface ProfileSummary {
   name: string;
   /** A key of `PROFILE_ICONS`, or null for its first program's icon, or its initial without programs. */
   icon: string | null;
-  /** Program IDs, such as "chrome.exe", that run it while they're in front; empty for one chosen by hand. */
+  /** Program IDs, such as "chrome.exe", that run it while they're in front; empty for one that follows none. */
   programs: string[];
   bindings: ButtonBinding[];
   thumbWheel: ThumbWheelSettings;
-  /** The second layer: a button it leaves unbound runs its main binding, and a null thumb wheel keeps the main one. */
-  layer: { bindings: ButtonBinding[]; thumbWheel: ThumbWheelSettings | null };
+  pointScroll: PointScroll;
+}
+
+/** How a profile sets the pointer and the main wheel; what's null is left as the mouse has it. */
+export interface PointScroll {
+  dpi: number | null;
+  smartShift: Pick<SmartShift, "ratchet" | "autoDisengage" | "torque"> | null;
+  scrollInverted: boolean | null;
 }
 
 /** A program with a window open, as `listPrograms` gives it. */
@@ -180,6 +182,8 @@ export interface ThumbWheelSettings {
   /** Percent, from 25 to 300. */
   speed: number;
   inverted: boolean;
+  /** Taps the thumb at each notch scrolled, or each step for `actions`. */
+  haptics: boolean;
   /** For `actions`: run once a step. */
   left?: ButtonAction | null;
   right?: ButtonAction | null;
@@ -204,16 +208,7 @@ export interface ButtonState {
 /** Mirrors `agent/EzPz.Core/Actions/ButtonAction.cs`. */
 export interface ButtonAction {
   type:
-    | "none"
-    | "hold"
-    | "press"
-    | "system"
-    | "click"
-    | "macro"
-    | "layer"
-    | "profile"
-    | "open"
-    | "appleShortcut";
+    "none" | "hold" | "press" | "system" | "click" | "macro" | "profile" | "open" | "appleShortcut";
   /** `KeyboardEvent.code` names in press order, modifiers first. */
   keys?: string[] | null;
   system?: string | null;
@@ -222,9 +217,7 @@ export interface ButtonAction {
   mouse?: string | null;
   /** For `macro`: the macro's ID. */
   macro?: string | null;
-  /** For `layer`: hold the second layer on while pressed, or turn it on and off with each press. */
-  layer?: "momentary" | "toggle" | null;
-  /** For `profile`: the ID of a profile that follows no programs. */
+  /** For `profile`: the ID of the profile to make active. */
   profile?: string | null;
   /** For `open`: a web address, a file or folder path, or `app:` and an app's ID. */
   open?: string | null;
@@ -236,19 +229,16 @@ export interface ButtonAction {
 
 export type Direction = "up" | "down" | "left" | "right";
 
-/** Saved moves buttons follow, so editing one changes every button that uses it. Clicks stay on each button. */
-export interface GesturePreset extends Record<Direction, ButtonAction> {
+/** The clicks a gesture preset has actions for, as well as its moves. */
+export type ClickTrigger = "click" | "doubleClick" | "tripleClick";
+
+/** Saved clicks and moves buttons follow, so editing one changes every button that uses it. */
+export interface GesturePreset
+  extends Record<Direction, ButtonAction>, Partial<Record<ClickTrigger, ButtonAction | null>> {
   id: string;
   name: string;
   icon?: string | null;
 }
-
-/** A gesture carried whole, from before presets; the agent moves these into presets when it loads them. */
-export type GestureActions = Record<Direction, ButtonAction> & {
-  click: ButtonAction;
-  doubleClick?: ButtonAction | null;
-  tripleClick?: ButtonAction | null;
-};
 
 /** One option of a rose; mirrors `RoseItem` in `agent/EzPz.Core/Actions/RoseMenu.cs`. */
 export interface RoseItem {
@@ -259,8 +249,6 @@ export interface RoseItem {
   icon?: string | null;
   /** The icon's SVG path data on a 256-unit square, which the agent's overlay draws. */
   iconPath?: string | null;
-  /** Second layer only: shows and runs the main layer's option in the same place. */
-  passThrough?: boolean;
   /** For a folder, its 2 to 8 options, which open in a ring of their own; its action is then "none". */
   items?: RoseItem[] | null;
 }
@@ -277,19 +265,14 @@ export interface RoseMenu {
 }
 
 /**
- * A gesture follows `preset`, with `action` and the double and triple clicks as its clicks. A rose shows the menu
+ * A gesture follows `preset`, which has its clicks and moves. A rose shows the menu
  * `menu` while held, and `action` is what a quick press that never leaves the middle runs. `inherit` runs whatever
- * the base profile does with the button in the same layer, and carries nothing else.
+ * the base profile does with the button, and carries nothing else.
  */
 export interface ButtonBinding {
   button: string;
   mode: "action" | "gesture" | "rose" | "inherit";
   action?: ButtonAction | null;
-  gesture?: GestureActions | null;
-  /** What two quick clicks run. */
-  doubleClick?: ButtonAction | null;
-  /** What three quick clicks run; needs a double click. */
-  tripleClick?: ButtonAction | null;
   /** For `gesture`: the preset it follows. */
   preset?: string | null;
   /** For `rose`: the radial menu it shows. */
@@ -398,15 +381,19 @@ const OPTIMISTIC = new Set([
 ]);
 
 /**
- * Each preset, radial menu, macro, and layer of each profile is its own setting, so changes to two in a row don't stand in for
- * each other.
+ * Each preset, radial menu, macro and profile is its own setting, so changes to two in a row don't stand in for each
+ * other.
  */
 function settingKey(method: string, params: Record<string, unknown>) {
   if (method === "setGesturePreset") return `${method}:${(params.preset as { id: string }).id}`;
   if (method === "setRoseMenu") return `${method}:${(params.menu as { id: string }).id}`;
   if (method === "setMacro") return `${method}:${(params.macro as { id: string }).id}`;
-  if (method === "setBindings" || method === "setThumbWheel")
-    return `${method}:${params.profile ?? ""}:${!!params.layer}`;
+  if (
+    ["setBindings", "setThumbWheel", "setDpi", "setSmartShift", "setScrollInverted"].includes(
+      method,
+    )
+  )
+    return `${method}:${params.profile ?? ""}`;
   if (method === "setProfilePrograms" || method === "setProfileIcon" || method === "renameProfile")
     return `${method}:${params.id}`;
   if (method === "setHostShortcut") return `${method}:${params.host}`;

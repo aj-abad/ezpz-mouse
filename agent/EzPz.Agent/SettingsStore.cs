@@ -1,23 +1,25 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using EzPz.Actions;
+using EzPz.Features;
 
 namespace EzPz.Agent;
 
 /// <summary>
-/// A named set of button bindings and thumb wheel settings, with a second layer over them. One runs at a time: the
+/// A named set of button bindings, thumb wheel, pointer and scroll settings. One runs at a time: the
 /// profile bound to the program in front, or else the game profile if that program is fullscreen, or else the one
-/// chosen last among those bound to no program.
+/// chosen last.
 /// </summary>
 /// <param name="Icon">A stored icon name the app draws for the profile, or null for its initial.</param>
-/// <param name="Layer">The second layer, which runs over the main one while a button holds or toggles it on.</param>
 /// <param name="Programs">
-/// Program IDs, such as "chrome.exe", that run this profile while they're in front. A profile with programs is
-/// never chosen by hand or by a <c>profile</c> action.
+/// Program IDs, such as "chrome.exe", that run this profile while they're in front, whichever profile is active.
+/// It can be the active one too, and then also runs everywhere else.
 /// </param>
+/// <param name="PointScroll">Pointer and scroll wheel settings, or null until a mouse has been there to take them from.</param>
 public sealed record Profile(
     string Id, string Name, IReadOnlyList<ButtonBinding>? Bindings = null, ThumbWheelSettings? ThumbWheel = null, string? Icon = null,
-    ProfileLayer? Layer = null, IReadOnlyList<string>? Programs = null)
+    IReadOnlyList<string>? Programs = null, PointScroll? PointScroll = null)
 {
     public const string DefaultId = "default";
     public static readonly Profile Default = new(DefaultId, "Default", []);
@@ -51,14 +53,10 @@ public sealed record Profile(
     public ThumbWheelSettings Wheel => ThumbWheel ?? ThumbWheelSettings.Default;
 
     [JsonIgnore]
-    public ProfileLayer SecondLayer => Layer ?? ProfileLayer.Empty;
+    public PointScroll Pointing => PointScroll ?? PointScroll.Unset;
 
     [JsonIgnore]
     public IReadOnlyList<string> AllPrograms => Programs ?? [];
-
-    /// <summary>Whether it can be chosen by hand or by a <c>profile</c> action: it follows no programs and isn't the game profile.</summary>
-    [JsonIgnore]
-    public bool Switchable => AllPrograms.Count == 0 && !IsGame;
 
     public bool Follows(string program) => AllPrograms.Any(p => string.Equals(p, program, StringComparison.OrdinalIgnoreCase));
 
@@ -66,18 +64,26 @@ public sealed record Profile(
 }
 
 /// <summary>
-/// A profile's second layer. A button it leaves unbound runs its main binding, and a null thumb wheel keeps the main
-/// layer's settings.
+/// How a profile sets the pointer and the main wheel. The mouse holds one of each, so running a profile writes them;
+/// a null one leaves the mouse as it is.
 /// </summary>
-public sealed record ProfileLayer(IReadOnlyList<ButtonBinding>? Bindings = null, ThumbWheelSettings? ThumbWheel = null)
+/// <param name="ScrollInverted">Whether the main wheel is reversed; stays null for a mouse that can't reverse it.</param>
+public sealed record PointScroll(int? Dpi = null, SmartShiftChoice? SmartShift = null, bool? ScrollInverted = null)
 {
-    public static readonly ProfileLayer Empty = new();
+    public static readonly PointScroll Unset = new();
 
-    [JsonIgnore]
-    public IReadOnlyList<ButtonBinding> AllBindings => Bindings ?? [];
+    /// <summary>These settings, with <paramref name="other"/>'s where they have none.</summary>
+    public PointScroll Or(PointScroll other) =>
+        new(Dpi ?? other.Dpi, SmartShift ?? other.SmartShift, ScrollInverted ?? other.ScrollInverted);
+}
 
+/// <param name="Ratchet">Whether the wheel clicks and shifts to free spin when it's flicked, rather than always spinning freely.</param>
+/// <param name="AutoDisengage">How fast a flick lets it spin.</param>
+/// <param name="Torque">How firm each click is, in percent.</param>
+public sealed record SmartShiftChoice(bool Ratchet, byte AutoDisengage, byte Torque)
+{
     [JsonIgnore]
-    public bool IsEmpty => AllBindings.Count == 0 && ThumbWheel is null;
+    public SmartShiftState State => new(Ratchet, AutoDisengage, Torque);
 }
 
 /// <summary>When the game profile runs.</summary>
@@ -106,6 +112,7 @@ public sealed record HostShortcut(int Host, IReadOnlyList<string> Keys);
 /// The user's own presets, and built-in ones they've edited, under the built-in's ID. They belong to no profile.
 /// </param>
 /// <param name="Macros">The saved macros, which <c>macro</c> actions run by ID. They belong to no profile.</param>
+/// <param name="ScrollInverted">The wheel's direction from before profiles had their own, which profiles start with.</param>
 /// <param name="HostShortcuts">Keys for the Easy-Switch channels. They belong to no profile.</param>
 /// <param name="RoseMenus">The radial menus buttons show by ID. They belong to no profile.</param>
 /// <param name="NavigationKeys">
@@ -128,14 +135,21 @@ public sealed record AgentSettings(
 
     public static readonly AgentSettings Empty = new(GameSeeded: true);
 
-    /// <summary>Every profile, with the game profile last whether or not it's been saved yet.</summary>
+    /// <summary>
+    /// Every profile, with the game profile last. The built-in ones are here whether or not they've been saved, as the
+    /// default one could once be deleted.
+    /// </summary>
     [JsonIgnore]
     public IReadOnlyList<Profile> AllProfiles
     {
         get
         {
             var own = (Profiles ?? []).Where(p => !p.IsGame).ToArray();
-            return [.. own.Length > 0 ? own : [Profile.Default], Profiles?.FirstOrDefault(p => p.IsGame) ?? Profile.Game];
+            return
+            [
+                .. own.Any(p => p.Id == Profile.DefaultId) ? own : [Profile.Default, .. own],
+                Profiles?.FirstOrDefault(p => p.IsGame) ?? Profile.Game,
+            ];
         }
     }
 
@@ -144,12 +158,12 @@ public sealed record AgentSettings(
 
     /// <summary>
     /// The profile chosen by hand or by a <c>profile</c> action, which runs whenever the program in front has none
-    /// of its own; the first profile without programs if that one is gone or has gained programs since.
+    /// of its own; it can follow programs too, or be the game profile. If it's gone, the first one that doesn't.
     /// </summary>
     [JsonIgnore]
     public Profile Active =>
-        AllProfiles.FirstOrDefault(p => p.Id == ActiveProfile && p.Switchable)
-        ?? AllProfiles.FirstOrDefault(p => p.Switchable)
+        AllProfiles.FirstOrDefault(p => p.Id == ActiveProfile)
+        ?? AllProfiles.FirstOrDefault(p => !p.IsGame && p.AllPrograms.Count == 0)
         ?? AllProfiles[0];
 
     [JsonIgnore]
@@ -168,12 +182,9 @@ public sealed record AgentSettings(
 
     public Profile? FindProfile(string id) => AllProfiles.FirstOrDefault(p => p.Id == id);
 
-    /// <summary>
-    /// The profile others' <c>inherit</c> bindings follow: the one every install starts with, or the first if that
-    /// one was deleted.
-    /// </summary>
+    /// <summary>The profile others' <c>inherit</c> bindings follow: the one every install starts with.</summary>
     [JsonIgnore]
-    public Profile BaseProfile => FindProfile(Profile.DefaultId) ?? AllProfiles[0];
+    public Profile BaseProfile => AllProfiles.First(p => p.Id == Profile.DefaultId);
 
     /// <summary>The built-in presets, as edited if they have been, then the user's own.</summary>
     [JsonIgnore]
@@ -195,27 +206,24 @@ public sealed record AgentSettings(
     public RoseMenu? FindRose(string id) => RoseMenus?.FirstOrDefault(m => m.Id == id);
 
     /// <summary>
-    /// One layer of a profile's bindings as the engine runs them: each <c>inherit</c> binding swapped for the base
-    /// profile's, and presets' moves and roses' options filled in from the libraries.
+    /// A profile's bindings as the engine runs them: each <c>inherit</c> binding swapped for the base profile's, and
+    /// presets' actions and roses' options filled in from the libraries. A button whose preset was deleted is left
+    /// unbound.
     /// </summary>
-    public IEnumerable<ButtonBinding> Resolved(Profile profile, bool secondLayer) =>
-        (secondLayer ? profile.SecondLayer.AllBindings : profile.AllBindings)
-            .Select(b => b.Inherits ? Inherited(profile, b.Button, secondLayer) : b)
+    public IEnumerable<ButtonBinding> Resolved(Profile profile) =>
+        profile.AllBindings
+            .Select(b => b.Inherits ? Inherited(profile, b.Button) : b)
             .OfType<ButtonBinding>()
+            .Where(b => b is not { IsGesture: true, Gesture: null, Action: null, Preset: { } preset } || FindPreset(preset) is not null)
             .Select(b => b.Resolve(FindPreset, FindRose));
 
-    /// <summary>
-    /// What the base profile does with a button in a layer: its second layer's binding, or else its main one as
-    /// its second layer runs it. Null, leaving the button unbound, where it does nothing of its own.
-    /// </summary>
-    public ButtonBinding? Inherited(Profile profile, string button, bool secondLayer)
+    /// <summary>What the base profile does with a button. Null, leaving it unbound, where it does nothing of its own.</summary>
+    public ButtonBinding? Inherited(Profile profile, string button)
     {
         var source = BaseProfile;
         if (source.Id == profile.Id)
             return null;
-        ButtonBinding? Find(IReadOnlyList<ButtonBinding> bindings) =>
-            bindings.FirstOrDefault(b => string.Equals(b.Button, button, StringComparison.OrdinalIgnoreCase));
-        var found = (secondLayer ? Find(source.SecondLayer.AllBindings) : null) ?? Find(source.AllBindings);
+        var found = source.AllBindings.FirstOrDefault(b => string.Equals(b.Button, button, StringComparison.OrdinalIgnoreCase));
         return found is { Inherits: false } ? found with { Button = button } : null;
     }
 
@@ -288,18 +296,46 @@ public sealed class SettingsStore
         {
             if (!System.IO.File.Exists(SettingsPath))
                 return AgentSettings.Empty;
-            var settings = JsonSerializer.Deserialize(System.IO.File.ReadAllText(SettingsPath), AgentJson.Default.AgentSettings)
-                ?? AgentSettings.Empty;
+            var json = JsonNode.Parse(System.IO.File.ReadAllText(SettingsPath), documentOptions: Protocol.Document);
+            bool hadLayers = DropLayerActions(json);
+            var settings = json.Deserialize(AgentJson.Default.AgentSettings) ?? AgentSettings.Empty;
             var migrated = settings.Migrated().WithGameSeeded();
-            if (!ReferenceEquals(migrated, settings))
+            if (hadLayers || !ReferenceEquals(migrated, settings))
                 Save(migrated);
             return migrated;
         }
-        catch (JsonException error)
+        // A repeated property is an ArgumentException from JsonNode.
+        catch (Exception error) when (error is JsonException or ArgumentException)
         {
             Log.Write($"Ignoring unreadable settings: {error.Message}");
             return AgentSettings.Empty;
         }
+    }
+
+    /// <summary>
+    /// Profiles once had a second layer. An action that switched to it now does nothing: left as it was, it would be
+    /// an unknown action, which stops the whole gesture or radial menu it's in. Returns whether there were any.
+    /// </summary>
+    private static bool DropLayerActions(JsonNode? node)
+    {
+        bool dropped = false;
+        if (node is JsonObject item)
+        {
+            if (item["type"] is JsonValue type && type.TryGetValue(out string? name) && name == "layer")
+            {
+                item["type"] = ActionTypes.None;
+                item.Remove("layer");
+                dropped = true;
+            }
+            foreach (var (_, child) in item)
+                dropped |= DropLayerActions(child);
+        }
+        else if (node is JsonArray list)
+        {
+            foreach (var child in list)
+                dropped |= DropLayerActions(child);
+        }
+        return dropped;
     }
 
     public void Save(AgentSettings settings)

@@ -16,6 +16,8 @@ public sealed class AppWindow(AgentService service, IWindowShell shell) : IAppUi
 
     private const int Width = 1124;
     private const int Height = 660;
+    private const int MinWidth = 900;
+    private const int MinHeight = 600;
 
     // Touched on the shell's thread only.
     private PhotinoWindow? _window;
@@ -54,7 +56,8 @@ public sealed class AppWindow(AgentService service, IWindowShell shell) : IAppUi
             .SetTitle("ezPz")
             .SetUseOsDefaultSize(false)
             .SetSize(Width, Height)
-            .SetResizable(false)
+            .SetResizable(true)
+            .SetMinSize(MinWidth, MinHeight)
             .Center()
             .SetUseOsDefaultLocation(false)
             .SetDevToolsEnabled(Environment.GetEnvironmentVariable("EZPZ_UI_URL") is not null)
@@ -68,7 +71,7 @@ public sealed class AppWindow(AgentService service, IWindowShell shell) : IAppUi
         window.WaitForClose();
 
         _window = window;
-        _native = shell.Attach(window, Width, Height);
+        _native = shell.Attach(window, Width, Height, MinWidth, MinHeight);
         service.Published += Forward;
         Log.Write("Window opened");
     }
@@ -123,6 +126,9 @@ public sealed class AppWindow(AgentService service, IWindowShell shell) : IAppUi
         {
             case "window.drag":
                 shell.StartDrag(_native);
+                return true;
+            case "window.resize":
+                shell.StartResize(_native, args.GetProperty("edge").GetString() ?? "");
                 return true;
             case "window.minimize":
                 shell.Minimize(_native);

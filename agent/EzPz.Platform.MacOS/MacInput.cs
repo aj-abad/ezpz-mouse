@@ -21,6 +21,7 @@ public sealed unsafe partial class MacInput : IInputInjector
     private const uint EventOtherMouseDown = 25;
     private const uint EventOtherMouseUp = 26;
     private const int MouseClickState = 1;
+    private const int KeyboardAutorepeat = 8;
     private const int ScrollUnitPixel = 0;
     private const int ScrollUnitLine = 1;
     private const int MiddleButton = 2;
@@ -117,7 +118,22 @@ public sealed unsafe partial class MacInput : IInputInjector
 
     public void Up(string code) => Send(code, down: false);
 
-    private void Send(string code, bool down)
+    public void Repeat(string code) => Send(code, down: true, repeat: true);
+
+    public (TimeSpan Delay, TimeSpan Interval) KeyRepeat
+    {
+        get
+        {
+            NativeLibrary.Load("/System/Library/Frameworks/AppKit.framework/AppKit");
+            var read = (delegate* unmanaged<nint, nint, double>)MessageSend;
+            nint events = objc_getClass("NSEvent");
+            // Turning key repeat off sets a delay of hours, which a timer still takes.
+            static TimeSpan Time(double seconds) => TimeSpan.FromSeconds(Math.Clamp(seconds, 0.01, 86400));
+            return (Time(read(events, sel_registerName("keyRepeatDelay"))), Time(read(events, sel_registerName("keyRepeatInterval"))));
+        }
+    }
+
+    private void Send(string code, bool down, bool repeat = false)
     {
         RequireTrust();
         if (AuxiliaryKeys.TryGetValue(code, out var auxiliary))
@@ -131,6 +147,8 @@ public sealed unsafe partial class MacInput : IInputInjector
         lock (_lock)
         {
             nint e = CGEventCreateKeyboardEvent(_source, key, down ? (byte)1 : (byte)0);
+            if (repeat)
+                CGEventSetIntegerValueField(e, KeyboardAutorepeat, 1);
             bool modifier = Modifiers.ContainsKey(code);
             if (modifier)
             {

@@ -111,8 +111,7 @@ public static unsafe partial class WindowsShell
         // transparency is all the page needs.
         SetWindowLongPtrW(hwnd, ExStyleIndex, GetWindowLongPtrW(hwnd, ExStyleIndex) & ~ExLayered);
 
-        uint dpi = GetDpiForWindow(hwnd);
-        int w = (int)Math.Round(width * dpi / 96.0), h = (int)Math.Round(height * dpi / 96.0);
+        var (w, h) = ToPixels(hwnd, width, height);
         var monitor = new MonitorInfo { Size = (uint)sizeof(MonitorInfo) };
         GetMonitorInfoW(MonitorFromWindow(hwnd, MonitorNearest), &monitor);
         var work = monitor.Work;
@@ -141,17 +140,44 @@ public static unsafe partial class WindowsShell
         }
     }
 
+    /// <summary>A size in the page's units as pixels on the window's monitor.</summary>
+    public static (int Width, int Height) ToPixels(nint hwnd, int width, int height)
+    {
+        uint dpi = GetDpiForWindow(hwnd);
+        return ((int)Math.Round(width * dpi / 96.0), (int)Math.Round(height * dpi / 96.0));
+    }
+
     /// <summary>
     /// Moves the window with the mouse, from a press the page saw where it has no control, as a press on a title bar
     /// would. The window thread.
     /// </summary>
-    public static void StartDrag(nint hwnd)
+    public static void StartDrag(nint hwnd) => PressFrame(hwnd, HtCaption);
+
+    /// <summary>
+    /// Resizes the window with the mouse, from a press the page saw on one of its edges, as a press on a window
+    /// border would. The window thread.
+    /// </summary>
+    public static void StartResize(nint hwnd, string edge) => PressFrame(hwnd, edge switch
+    {
+        // HTLEFT to HTBOTTOMRIGHT
+        "left" => 10,
+        "right" => 11,
+        "top" => 12,
+        "topLeft" => 13,
+        "topRight" => 14,
+        "bottom" => 15,
+        "bottomLeft" => 16,
+        "bottomRight" => 17,
+        _ => throw new ArgumentException($"Unknown window edge '{edge}'."),
+    });
+
+    private static void PressFrame(nint hwnd, nint part)
     {
         if (!GetCursorPos(out var point))
             return;
-        // The webview holds the capture from the press; Windows moves the window only once it's let go.
+        // The webview holds the capture from the press; Windows moves or resizes the window only once it's let go.
         ReleaseCapture();
-        PostMessageW(hwnd, WmNcLButtonDown, HtCaption, ((point.Y & 0xFFFF) << 16) | (point.X & 0xFFFF));
+        PostMessageW(hwnd, WmNcLButtonDown, part, ((point.Y & 0xFFFF) << 16) | (point.X & 0xFFFF));
     }
 
     public static void Minimize(nint hwnd) => ShowWindow(hwnd, ShowMinimized);

@@ -29,6 +29,8 @@ public sealed partial class WindowsInput : IInputInjector
     private const uint KeyEventUnicode = 0x0004;
     private const uint KeyEventScanCode = 0x0008;
     private const uint MapVkToVscEx = 4;
+    private const uint GetKeyboardSpeed = 0x000A;
+    private const uint GetKeyboardDelay = 0x0016;
 
     private static readonly Dictionary<string, ushort> VirtualKeys = BuildVirtualKeys();
     private static readonly HashSet<ushort> ExtendedKeys =
@@ -73,6 +75,23 @@ public sealed partial class WindowsInput : IInputInjector
 
     [LibraryImport("user32.dll", EntryPoint = "MapVirtualKeyW")]
     private static partial uint MapVirtualKey(uint code, uint mapType);
+
+    [LibraryImport("user32.dll", EntryPoint = "SystemParametersInfoW")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool SystemParametersInfo(uint action, uint parameter, out int value, uint flags);
+
+    // The delay is 0 to 3, for 250 ms to 1 s, and the speed 0 to 31, for about 2.5 to 30 repeats a second.
+    public (TimeSpan Delay, TimeSpan Interval) KeyRepeat
+    {
+        get
+        {
+            if (!SystemParametersInfo(GetKeyboardDelay, 0, out int delay, 0))
+                delay = 1;
+            if (!SystemParametersInfo(GetKeyboardSpeed, 0, out int speed, 0))
+                speed = 31;
+            return (TimeSpan.FromMilliseconds(250 * (delay + 1)), TimeSpan.FromSeconds(1 / (2.5 + speed * 27.5 / 31)));
+        }
+    }
 
     public bool Supports(string code) => VirtualKeys.ContainsKey(code);
 

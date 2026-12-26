@@ -1,10 +1,10 @@
 import type { ButtonBinding } from "~/composables/useAgent";
 import { useAgent } from "~/composables/useAgent";
-import { describeAction, hasAction, NOTHING } from "~/utils/actions";
+import { describeAction, NOTHING } from "~/utils/actions";
 
 /**
- * "Copy · 2× Task View · Window tiling": the click, what extra clicks run where there's room, then what it does
- * while held. A button following the base profile says so.
+ * "Copy", or the gesture preset or radial menu it uses, which say what they do on their own pages. A button
+ * following the base profile says so.
  */
 export function describeBinding(binding: ButtonBinding): string {
   const state = useAgent().state.value;
@@ -14,17 +14,7 @@ export function describeBinding(binding: ButtonBinding): string {
     const menu = state?.roseMenus.find((m) => m.id === binding.menu);
     return menu ? `Radial · ${menu.name}` : "Radial · deleted menu";
   }
-  const double = hasAction(binding.doubleClick) ? binding.doubleClick : null;
-  const triple = hasAction(binding.tripleClick) ? binding.tripleClick : null;
-  const gesture =
-    binding.mode === "gesture"
-      ? (state?.gesturePresets.find((p) => p.id === binding.preset)?.name ?? "Gestures")
-      : null;
-  const clicks = triple
-    ? ["2×", "3×"]
-    : double
-      ? [gesture ? "2×" : `2× ${describeAction(double)}`]
-      : [];
-  const click = binding.action ?? binding.gesture?.click ?? NOTHING;
-  return [describeAction(click), ...clicks, gesture].filter(Boolean).join(" · ");
+  if (binding.mode === "gesture")
+    return state?.gesturePresets.find((p) => p.id === binding.preset)?.name ?? "Deleted preset";
+  return describeAction(binding.action ?? NOTHING);
 }

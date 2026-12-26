@@ -113,6 +113,14 @@ export function startWindowDrag() {
   if (shell) void photinoCall("window.drag");
 }
 
+export type WindowEdge =
+  "top" | "bottom" | "left" | "right" | "topLeft" | "topRight" | "bottomLeft" | "bottomRight";
+
+/** Resizes the window with the mouse from a press on `edge`. Windows only; a Mac's window has its own edges. */
+export function startWindowResize(edge: WindowEdge) {
+  if (shell) void photinoCall("window.resize", { edge });
+}
+
 export function minimizeWindow() {
   if (shell) void photinoCall("window.minimize");
 }

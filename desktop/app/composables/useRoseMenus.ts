@@ -16,22 +16,14 @@ export function useRoseMenus() {
   const profileName = (id: string) => state.value?.profiles.find((p) => p.id === id)?.name ?? id;
 
   /** "Smart Shift button · Work" for each button showing the menu, leaving out `except`. */
-  function usedBy(id: string, except?: { profile: string; button: string; layer?: boolean }) {
+  function usedBy(id: string, except?: { profile: string; button: string }) {
     return (state.value?.roseUses ?? [])
       .filter(
         (use) =>
           use.menu === id &&
-          !(
-            except &&
-            use.profile === except.profile &&
-            use.button === except.button &&
-            !!use.layer === !!except.layer
-          ),
+          !(except && use.profile === except.profile && use.button === except.button),
       )
-      .map(
-        (use) =>
-          `${presets.buttonLabel(use.button)} · ${profileName(use.profile)}${use.layer ? " (second layer)" : ""}`,
-      );
+      .map((use) => `${presets.buttonLabel(use.button)} · ${profileName(use.profile)}`);
   }
 
   const save = (menu: RoseMenu) => attempt("setRoseMenu", { menu }, `Couldn't save “${menu.name}”`);
@@ -107,7 +99,6 @@ export const describeRoseItem = (item: RoseItem) =>
 export function unfinishedRoseItem(items: RoseItem[], names: string[] = []): string | null {
   for (const [i, item] of items.entries()) {
     const here = [...names, item.label || `Option ${i + 1}`];
-    if (item.passThrough) continue;
     if (item.items) {
       const inside = unfinishedRoseItem(item.items, here);
       if (inside) return inside;

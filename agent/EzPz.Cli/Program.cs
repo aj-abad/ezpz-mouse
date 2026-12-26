@@ -13,7 +13,7 @@ const string Usage = """
                                                direction repeats, --trace saves them as JSON lines
       mx haptic <waveform>                     Play a haptic waveform, such as Completed or Knock
       mx hold <button>=<key> ... [--seconds N] Hold keyboard keys while mouse buttons are held
-      mx rose [count] [--layer]                Show the radial menu overlay with a ghost circling it, without the mouse
+      mx rose [count]                          Show the radial menu overlay with a ghost circling it, without the mouse
       mx icon <program> <file.png>             Save a program's icon, as profiles show it, such as chrome.exe
 
     Buttons: middle, back, forward, gesture, smartshift, haptic
@@ -62,12 +62,11 @@ static async Task<int> Rose(EzPz.Platform.IPlatform platform, string[] args)
 {
     if (platform.RoseOverlay is not { } overlay)
         return Fail("This platform has no radial menu overlay yet.");
-    int count = args.Where(a => a != "--layer").Select(int.Parse).FirstOrDefault(8);
-    bool layer = args.Contains("--layer");
+    int count = args.Select(int.Parse).FirstOrDefault(8);
     const string Circle = "M128,24a104,104,0,1,0,104,104A104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Z";
     string[] labels = ["Copy", "Paste", "Need backup", "Task View", "", "Undo", "Screenshot", "Mute"];
     var slots = Enumerable.Range(0, count).Select(i => new EzPz.Platform.RoseSlot(
-        labels[i % labels.Length], i % 2 == 0 ? Circle : null, labels[i % labels.Length].Length == 0, layer && i % 3 == 1)).ToArray();
+        labels[i % labels.Length], i % 2 == 0 ? Circle : null, labels[i % labels.Length].Length == 0)).ToArray();
     var tracker = new RoseTracker { Dpi = 1000 };
     tracker.Reset(count);
     tracker.Add(0, 0);
@@ -83,7 +82,7 @@ static async Task<int> Rose(EzPz.Platform.IPlatform platform, string[] args)
         int dx = (int)Math.Round(nx) - sentX, dy = (int)Math.Round(ny) - sentY;
         tracker.Add(dx, dy);
         (sentX, sentY) = (sentX + dx, sentY + dy);
-        overlay.Show(new EzPz.Platform.RoseView(slots, tracker.Selected, tracker.X, tracker.Y, RoseTracker.CenterRatio, layer));
+        overlay.Show(new EzPz.Platform.RoseView(slots, tracker.Selected, tracker.X, tracker.Y, RoseTracker.CenterRatio));
         await Task.Delay(16);
     }
     overlay.Hide();

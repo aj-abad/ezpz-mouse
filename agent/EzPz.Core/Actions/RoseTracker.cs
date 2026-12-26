@@ -26,7 +26,6 @@ public sealed class RoseTracker
 
     private double _xMm, _yMm;
     private bool _stale;
-    private int _count = RoseMenu.MinItems;
 
     /// <summary>The sensor's resolution, which distances are converted with.</summary>
     public int Dpi { get; set; } = 1000;
@@ -48,26 +47,13 @@ public sealed class RoseTracker
     /// <summary>The middle's share of the rose's radius, where nothing is highlighted.</summary>
     public static double CenterRatio => CenterMm / RadiusMm;
 
-    /// <summary>
-    /// How many options the rose has. Changing it, as switching layers can, picks again from where the ghost is.
-    /// </summary>
-    public int Count
-    {
-        get => _count;
-        set
-        {
-            if (value == _count)
-                return;
-            _count = Math.Clamp(value, RoseMenu.MinItems, RoseMenu.MaxItems);
-            Selected = null;
-            Select();
-        }
-    }
+    /// <summary>How many options the ring showing has.</summary>
+    public int Count { get; private set; } = RoseMenu.MinItems;
 
     public void Reset(int count)
     {
         _xMm = _yMm = 0;
-        _count = Math.Clamp(count, RoseMenu.MinItems, RoseMenu.MaxItems);
+        Count = Math.Clamp(count, RoseMenu.MinItems, RoseMenu.MaxItems);
         Selected = null;
         LeftCenter = false;
         // As with gestures, the first raw report of a press carries movement from before it.
@@ -81,7 +67,7 @@ public sealed class RoseTracker
     public void Enter(int count, bool leftCenter = true)
     {
         _xMm = _yMm = 0;
-        _count = Math.Clamp(count, RoseMenu.MinItems, RoseMenu.MaxItems);
+        Count = Math.Clamp(count, RoseMenu.MinItems, RoseMenu.MaxItems);
         Selected = null;
         LeftCenter = leftCenter;
     }
@@ -116,7 +102,7 @@ public sealed class RoseTracker
             return;
         }
         LeftCenter = true;
-        double width = 2 * Math.PI / _count;
+        double width = 2 * Math.PI / Count;
         // Clockwise from straight up, with the first option centred on it.
         double angle = Math.Atan2(_xMm, -_yMm);
         if (Selected is { } current && Math.Abs(Wrap(angle - current * width)) < width / 2 + AngleHysteresis)
@@ -124,7 +110,7 @@ public sealed class RoseTracker
         double turned = (angle + width / 2) % (2 * Math.PI);
         if (turned < 0)
             turned += 2 * Math.PI;
-        Selected = Math.Min(_count - 1, (int)(turned / width));
+        Selected = Math.Min(Count - 1, (int)(turned / width));
     }
 
     /// <summary>An angle brought into -π to π.</summary>

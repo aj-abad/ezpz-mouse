@@ -91,38 +91,6 @@ public class RoseTests
     }
 
     [Fact]
-    public void ChangingTheCountPicksAgainFromWhereTheGhostIs()
-    {
-        var tracker = Tracker(8);
-        tracker.Add(Mm(8), 0);
-        Assert.Equal(2, tracker.Selected);
-        tracker.Count = 4;
-        Assert.Equal(1, tracker.Selected);
-    }
-
-    [Fact]
-    public void ASecondLayerRosePassesOptionsThroughByPlace()
-    {
-        var main = Menu(3);
-        var second = new RoseMenu([
-            new RoseItem(Press("KeyV"), "Paste"),
-            new RoseItem(ButtonAction.Nothing, PassThrough: true),
-            new RoseItem(ButtonAction.Nothing, PassThrough: true),
-            new RoseItem(ButtonAction.Nothing, PassThrough: true),
-        ]);
-        var shown = second.Over(main);
-        Assert.Equal("Paste", shown.Items[0].Label);
-        Assert.Equal(main.Items[1].Label, shown.Items[1].Label);
-        Assert.Equal(main.Items[2].Label, shown.Items[2].Label);
-        Assert.True(shown.Items[1].FromMain);
-        Assert.False(shown.Items[0].FromMain);
-        // The main rose has no fourth option, so that place is empty.
-        Assert.False(shown.Items[3].Action.IsSet);
-        Assert.All(second.Over(null).Items.Skip(1), item => Assert.False(item.Action.IsSet));
-        Assert.Equal(main.Items.Select(i => i.Label), main.Over(null).Items.Select(i => i.Label));
-    }
-
-    [Fact]
     public void RoseBindingsAreChecked()
     {
         ButtonBinding Rose(RoseMenu? menu, ButtonAction? click = null) => new("gesture", ButtonBinding.RoseMode, click, Rose: menu);
@@ -133,25 +101,22 @@ public class RoseTests
         Assert.Contains("2 to 8", Rose(Menu(9)).Problem(Platform));
         Assert.Contains("taps keys", Rose(new([new(new(ActionTypes.Hold, ["KeyC"])), RoseItem.Empty])).Problem(Platform));
         Assert.Contains("can't repeat", Rose(new([new(Press("KeyC") with { Repeat = true }), RoseItem.Empty])).Problem(Platform));
-        Assert.Contains("not hold it",
-            Rose(new([new(new ButtonAction(ActionTypes.Layer, Layer: LayerModes.Momentary)), RoseItem.Empty])).Problem(Platform));
-        Assert.Null(Rose(new([new(new ButtonAction(ActionTypes.Layer, Layer: LayerModes.Toggle)), RoseItem.Empty])).Problem(Platform));
         Assert.Contains("at most", Rose(new([new(Press("KeyC"), new string('x', 25)), RoseItem.Empty])).Problem(Platform));
         Assert.Contains("icon", Rose(new([new(Press("KeyC"), IconPath: "M 1"), RoseItem.Empty])).Problem(Platform));
-        Assert.Contains("can't hold keys",
+        Assert.Contains("can't be a keyboard key",
             Rose(Menu(2), new ButtonAction(ActionTypes.Hold, ["KeyC"])).Problem(Platform));
         Assert.Contains("double or triple",
             (Rose(Menu(2)) with { DoubleClick = Press("KeyC") }).Problem(Platform));
     }
 
     [Fact]
-    public void RoseActionsCountAsTheBindingsActionsExceptPassThroughs()
+    public void RoseActionsCountAsTheBindingsActions()
     {
         var binding = new ButtonBinding("gesture", ButtonBinding.RoseMode, Rose: new([
             new RoseItem(new ButtonAction(ActionTypes.Macro, Macro: "m1")),
-            new RoseItem(new ButtonAction(ActionTypes.Macro, Macro: "m2"), PassThrough: true),
+            new RoseItem(new ButtonAction(ActionTypes.Macro, Macro: "m2")),
         ]));
-        Assert.Equal(["m1"], binding.AllActions.Select(a => a.Macro).OfType<string>());
+        Assert.Equal(["m1", "m2"], binding.AllActions.Select(a => a.Macro).OfType<string>());
         Assert.True(binding.NeedsRawXY);
         Assert.False(binding.Clicks.Single.IsSet);
     }
@@ -162,13 +127,13 @@ public class RoseTests
         var json = """
             [{"button":"gesture","mode":"rose","rose":{"items":[
               {"action":{"type":"press","keys":["KeyC"]},"label":"Copy","icon":"copy","iconPath":"M0,0H10V10Z"},
-              {"action":{"type":"none"},"passThrough":true}]}}]
+              {"action":{"type":"none"}}]}}]
             """;
         var bindings = JsonSerializer.Deserialize<ButtonBinding[]>(json, Protocol.Json)!;
         var rose = bindings[0].Rose!;
         Assert.Equal("Copy", rose.Items[0].Label);
-        Assert.True(rose.Items[1].PassThrough);
-        Assert.Contains("\"passThrough\":true", JsonSerializer.Serialize(bindings, Protocol.Json));
+        Assert.False(rose.Items[1].IsSet);
+        Assert.Contains("\"iconPath\":\"M0,0H10V10Z\"", JsonSerializer.Serialize(bindings, Protocol.Json));
     }
 
     [Fact]

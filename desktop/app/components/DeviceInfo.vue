@@ -31,10 +31,7 @@
       </dl>
 
       <div class="border-t border-line pt-4 text-sm">
-        <SettingRow
-          label="Start at sign-in"
-          label-for="start-at-login"
-          description="Keeps your buttons and gestures working after you sign in, even with this window closed.">
+        <SettingRow label="Start ezPz at sign-in" label-for="start-at-login">
           <UiSwitch
             id="start-at-login"
             :model-value="state?.startAtLogin ?? true"

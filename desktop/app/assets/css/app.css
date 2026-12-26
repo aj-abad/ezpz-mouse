@@ -73,6 +73,22 @@
   --color-fill-strong: #d4d4d8;
 }
 
+/* Fields as outlines on the page, where they have no panel to stand out from. */
+.flat-fields {
+  --color-field: transparent;
+}
+
+/* Settings fade out as they scroll under what's above and below; as much padding keeps the first and last clear. */
+.fade-ends {
+  mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    #000 1rem,
+    #000 calc(100% - 2rem),
+    transparent
+  );
+}
+
 html {
   color-scheme: dark;
 }
@@ -81,6 +97,12 @@ html,
 body,
 #__nuxt {
   height: 100%;
+}
+
+/* Only the page's content scrolls, in the layout's main; the title bar stays at the top of the window. */
+html,
+body {
+  overflow: hidden;
 }
 
 body {
@@ -112,5 +134,48 @@ body {
   .text-xxs {
     font-size: 0.6875rem;
     line-height: var(--tw-leading, var(--text-xs--line-height));
+  }
+}
+
+/* A scroller whose rows blur away as they pass under what lies over its ends. The rows are filtered themselves:
+   the window is see-through, and a backdrop filter would lay a second coat of its scrim over the first. */
+.blur-ends {
+  --blur-top: 5rem;
+  --blur-bottom: 6.5rem;
+}
+
+.blur-ends-row {
+  animation-name: blur-in, blur-out;
+  animation-duration: auto;
+  animation-timing-function: linear;
+  /* Without an inset of its own, each would start from the scroll padding rather than the edge. */
+  animation-timeline: view(0px), view(0px);
+  animation-range:
+    cover 0% cover var(--blur-bottom),
+    cover calc(100% - var(--blur-top)) cover 100%;
+}
+
+@keyframes blur-in {
+  from {
+    filter: blur(10px);
+    opacity: 0.2;
+  }
+}
+@keyframes blur-out {
+  to {
+    filter: blur(10px);
+    opacity: 0.2;
+  }
+}
+
+/* An older WebKit on a Mac fades them instead. */
+@supports not (animation-timeline: view()) {
+  .blur-ends {
+    mask-image: linear-gradient(
+      to bottom,
+      rgb(0 0 0 / 0.1),
+      black var(--blur-top) calc(100% - var(--blur-bottom)),
+      rgb(0 0 0 / 0.1)
+    );
   }
 }

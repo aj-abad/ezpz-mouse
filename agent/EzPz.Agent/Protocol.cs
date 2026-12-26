@@ -22,8 +22,8 @@ public static class Protocol
     public static readonly JsonDocumentOptions Document = new() { MaxDepth = MaxDepth };
 }
 
-/// <param name="Bindings">The running profile's main bindings.</param>
-/// <param name="ThumbWheel">The running profile's main thumb wheel settings.</param>
+/// <param name="Bindings">The running profile's bindings.</param>
+/// <param name="ThumbWheel">The running profile's thumb wheel settings.</param>
 /// <param name="ActiveProfile">
 /// The profile running now: the one the program in front follows, or else the game profile if that program is
 /// fullscreen, or else <paramref name="SelectedProfile"/>.
@@ -36,8 +36,7 @@ public static class Protocol
 /// <param name="RoseMenus">The library's radial menus, which buttons show by ID.</param>
 /// <param name="RoseUses">Which buttons show which radial menu, in every profile.</param>
 /// <param name="BaseProfile">The profile whose buttons others can follow with an <c>inherit</c> binding.</param>
-/// <param name="SelectedProfile">The profile chosen by hand or a <c>profile</c> action; it never follows programs and is never the game profile.</param>
-/// <param name="LayerActive">Whether the running profile's second layer is on.</param>
+/// <param name="SelectedProfile">The profile chosen by hand or a <c>profile</c> action, which runs wherever no other one takes over.</param>
 /// <param name="FollowsPrograms">Whether this platform can tell which program is in front, so profiles can follow programs.</param>
 /// <param name="AgentHash">The SHA-256 of the running agent's executable, so an app can tell an agent from another build.</param>
 /// <param name="HostShortcuts">Keys that send the mouse to an Easy-Switch channel.</param>
@@ -53,7 +52,7 @@ public sealed record AgentState(
     IReadOnlyList<ProfileSummary> Profiles, string ActiveProfile, bool StartAtLogin, bool OptionsPlusRunning, string? Error,
     long Revision, int MultiClickMs, IReadOnlyList<GesturePreset> GesturePresets, IReadOnlyList<GesturePreset> BuiltInPresets,
     IReadOnlyList<PresetUse> PresetUses, IReadOnlyList<Macro> Macros, IReadOnlyList<MacroUse> MacroUses,
-    string SelectedProfile, bool LayerActive, bool FollowsPrograms, string? AgentHash,
+    string SelectedProfile, bool FollowsPrograms, string? AgentHash,
     IReadOnlyList<HostShortcut> HostShortcuts, IReadOnlyList<string> SystemActions, bool OpensApps, bool RunsShortcuts,
     IReadOnlyList<RoseMenu> RoseMenus, IReadOnlyList<RoseUse> RoseUses, string BaseProfile, NavigationKeys? NavigationKeys,
     GameSummary Game);
@@ -62,28 +61,22 @@ public sealed record AgentState(
 /// <param name="Exceptions">Programs that don't run it.</param>
 public sealed record GameSummary(bool Enabled, IReadOnlyList<string> Exceptions);
 
-/// <param name="Layer">Whether the button is bound in the profile's second layer rather than its main one.</param>
-public sealed record PresetUse(string Preset, string Profile, string Button, bool Layer = false);
+public sealed record PresetUse(string Preset, string Profile, string Button);
 
-/// <param name="Layer">Whether the button shows it in the profile's second layer rather than its main one.</param>
-public sealed record RoseUse(string Menu, string Profile, string Button, bool Layer = false);
+public sealed record RoseUse(string Menu, string Profile, string Button);
 
 /// <summary>
 /// Where a macro runs: a button or the thumb wheel in a profile, a direction of a gesture preset, or an option of a
 /// radial menu.
 /// </summary>
-/// <param name="Layer">Whether it's in the profile's second layer rather than its main one.</param>
 public sealed record MacroUse(
-    string Macro, string? Profile = null, string? Button = null, string? Preset = null, bool Layer = false, string? Rose = null);
+    string Macro, string? Profile = null, string? Button = null, string? Preset = null, string? Rose = null);
 
 /// <summary>Everything a profile holds, so a client can show and edit one that isn't running.</summary>
-/// <param name="Programs">The programs that run it while they're in front; empty for a profile chosen by hand.</param>
+/// <param name="Programs">The programs that run it while they're in front; empty for one that follows none.</param>
 public sealed record ProfileSummary(
     string Id, string Name, string? Icon, IReadOnlyList<string> Programs, IReadOnlyList<ButtonBinding> Bindings,
-    ThumbWheelSettings ThumbWheel, LayerSummary Layer);
-
-/// <param name="ThumbWheel">Null where the second layer keeps the main layer's settings.</param>
-public sealed record LayerSummary(IReadOnlyList<ButtonBinding> Bindings, ThumbWheelSettings? ThumbWheel);
+    ThumbWheelSettings ThumbWheel, PointScroll PointScroll);
 
 public sealed record DeviceState(
     string Name, string ProductId, string Firmware, BatteryState Battery, DpiState Dpi, SmartShiftSettings SmartShift,

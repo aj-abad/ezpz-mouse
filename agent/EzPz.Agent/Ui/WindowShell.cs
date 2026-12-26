@@ -24,9 +24,12 @@ public interface IWindowShell
     void Configure(PhotinoWindow window);
 
     /// <summary>Styles the window once it exists and returns its native handle. The window's thread.</summary>
-    nint Attach(PhotinoWindow window, int width, int height);
+    nint Attach(PhotinoWindow window, int width, int height, int minWidth, int minHeight);
 
     void StartDrag(nint window);
+
+    /// <summary>Resizes the window with the mouse, from a press the page saw on one of its edges.</summary>
+    void StartResize(nint window, string edge);
     void Minimize(nint window);
     void Focus(nint window);
 
@@ -59,7 +62,7 @@ internal sealed class MacWindowShell : IWindowShell
         // layout. This is WebKit's usual one, which it no longer changes between versions.
         window.SetUserAgent("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) ezPz");
 
-    public nint Attach(PhotinoWindow window, int width, int height)
+    public nint Attach(PhotinoWindow window, int width, int height, int minWidth, int minHeight)
     {
         nint native = MacShell.FindWebViewWindow();
         if (native != 0)
@@ -70,6 +73,8 @@ internal sealed class MacWindowShell : IWindowShell
     }
 
     public void StartDrag(nint window) => MacShell.StartDrag(window);
+    // The window has the system's own edges, so the page never asks.
+    public void StartResize(nint window, string edge) { }
     public void Minimize(nint window) => MacShell.Minimize(window);
     public void Focus(nint window) => MacShell.Focus(window);
     public void Closed() => MacShell.SetInDock(false);
@@ -95,15 +100,19 @@ internal sealed class WindowsWindowShell : IWindowShell
         .SetTemporaryFilesPath(Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "EzPz", "WebView2"));
 
-    public nint Attach(PhotinoWindow window, int width, int height)
+    public nint Attach(PhotinoWindow window, int width, int height, int minWidth, int minHeight)
     {
         nint hwnd = window.WindowHandle;
         WindowsShell.Style(hwnd, width, height);
+        // Photino takes pixels, which depend on the monitor the window opened on.
+        var (minW, minH) = WindowsShell.ToPixels(hwnd, minWidth, minHeight);
+        window.SetMinSize(minW, minH);
         WindowsShell.Focus(hwnd);
         return hwnd;
     }
 
     public void StartDrag(nint window) => WindowsShell.StartDrag(window);
+    public void StartResize(nint window, string edge) => WindowsShell.StartResize(window, edge);
     public void Minimize(nint window) => WindowsShell.Minimize(window);
     public void Focus(nint window) => WindowsShell.Focus(window);
     public void Closed() { }

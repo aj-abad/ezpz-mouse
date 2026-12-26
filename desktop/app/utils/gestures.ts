@@ -1,5 +1,5 @@
-import type { ButtonAction, Direction, GesturePreset } from "~/composables/useAgent";
-import { openComplete } from "~/utils/actions";
+import type { ButtonAction, ClickTrigger, Direction, GesturePreset } from "~/composables/useAgent";
+import { hasAction, openComplete } from "~/utils/actions";
 
 export const DIRECTIONS: Direction[] = ["up", "down", "left", "right"];
 export const GLYPHS: Record<Direction, string> = { up: "↑", down: "↓", left: "←", right: "→" };
@@ -10,10 +10,27 @@ export const DIRECTION_LABELS: Record<Direction, string> = {
   right: "Right",
 };
 
-/** "4 moves": the directions that do something. */
+/** What a preset has actions for. */
+export type PresetTrigger = ClickTrigger | Direction;
+export const CLICKS: ClickTrigger[] = ["click", "doubleClick", "tripleClick"];
+export const isClick = (trigger: PresetTrigger): trigger is ClickTrigger =>
+  (CLICKS as PresetTrigger[]).includes(trigger);
+export const TRIGGER_LABELS: Record<PresetTrigger, string> = {
+  click: "Click",
+  doubleClick: "Double click",
+  tripleClick: "Triple click",
+  ...DIRECTION_LABELS,
+};
+
+/** "2 clicks · 4 moves": the clicks and directions that do something. */
 export function countsText(preset: GesturePreset) {
-  const moves = DIRECTIONS.filter((d) => preset[d].type !== "none").length;
-  return moves ? `${moves} move${moves === 1 ? "" : "s"}` : "No moves";
+  const count = (triggers: PresetTrigger[], noun: string) => {
+    const n = triggers.filter((t) => hasAction(preset[t])).length;
+    return n ? `${n} ${noun}${n === 1 ? "" : "s"}` : null;
+  };
+  return (
+    [count(CLICKS, "click"), count(DIRECTIONS, "move")].filter(Boolean).join(" · ") || "No actions"
+  );
 }
 
 /** Whether the agent would take the action: keys need a combination, opening needs a target, a Shortcut a choice. */

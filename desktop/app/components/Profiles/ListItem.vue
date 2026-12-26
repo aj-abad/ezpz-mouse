@@ -2,7 +2,7 @@
   <UiContextMenu :items="menu">
     <div
       ref="row"
-      class="relative flex shrink-0 items-center gap-1.5 rounded-lg p-1"
+      class="blur-ends-row relative flex shrink-0 items-center gap-1.5 rounded-lg p-1"
       :class="
         shown
           ? 'bg-accent/12 text-ink ring-1 ring-accent/25 ring-inset'
@@ -15,12 +15,13 @@
           :aria-label="label"
           :aria-pressed="shown"
           class="absolute inset-0 rounded-lg"
-          @click="choose"
+          @click="edit"
+          @dblclick="activate"
           @keydown.f2.prevent="startRenaming" />
       </UiTooltip>
 
       <ProfileAvatar
-        v-if="fixedIcon"
+        v-if="builtIn"
         :profile="profile"
         class="pointer-events-none relative size-8 shrink-0" />
       <PopoverRoot v-else v-model:open="pickingIcon">
@@ -39,7 +40,7 @@
       </PopoverRoot>
 
       <InlineRename
-        v-if="renamable && renaming === profile.id"
+        v-if="!builtIn && renaming === profile.id"
         class="relative"
         :value="profile.name"
         label="Profile name"
@@ -47,19 +48,24 @@
         @save="rename"
         @cancel="stopRenaming" />
       <span
-        v-else-if="!renamable"
+        v-else-if="builtIn"
         class="pointer-events-none relative min-w-0 truncate px-1 text-sm font-medium">
         {{ profile.name }}
       </span>
-      <UiTooltip v-else text="Rename">
-        <button
-          type="button"
-          :aria-label="`Rename ${profile.name}`"
-          class="relative min-w-0 cursor-text truncate rounded-sm px-1 text-sm font-medium hover:bg-fill-strong"
-          @click="startRenaming">
+      <!-- For the pointer only: the row's button selects from the keyboard, and F2 on it renames. -->
+      <UiTooltip v-else text="Double-click to rename">
+        <span
+          class="relative min-w-0 truncate rounded-sm px-1 text-sm font-medium"
+          @click="edit"
+          @dblclick="startRenaming">
           {{ profile.name }}
-        </button>
+        </span>
       </UiTooltip>
+
+      <span
+        v-if="inUse"
+        class="pointer-events-none relative size-1.5 shrink-0 rounded-full bg-accent"
+        aria-hidden="true" />
 
       <UiSwitch
         v-if="isGame"
@@ -67,12 +73,8 @@
         :aria-label="`Run ${profile.name} in fullscreen programs`"
         class="ml-auto" />
       <IconAppWindow
-        v-else-if="!switchable"
-        class="pointer-events-none relative size-4 shrink-0 text-ink-3" />
-      <span
-        v-if="inUse && !shown"
-        class="pointer-events-none relative size-1.5 shrink-0 rounded-full bg-accent"
-        aria-hidden="true" />
+        v-else-if="profile.programs.length"
+        class="pointer-events-none relative ml-auto size-4 shrink-0 text-ink-3" />
 
       <PopoverRoot v-model:open="assigning">
         <PopoverAnchor as="template" :reference="row ?? undefined" />
@@ -96,12 +98,13 @@ import {
   IconAppWindow,
   IconCheckCircle,
   IconCopy,
+  IconGameController,
   IconImage,
   IconPencilSimple,
   IconTrash,
 } from "~/utils/icons";
 import type { MenuEntry } from "~/utils/menu";
-import { isGameProfile, isRenamable, isSwitchable } from "~/utils/profiles";
+import { isBuiltInProfile, isGameProfile } from "~/utils/profiles";
 
 const { profile } = defineProps<{ profile: ProfileSummary }>();
 
@@ -115,10 +118,8 @@ const assigning = ref(false);
 
 const shown = computed(() => profile.id === view.profile.value?.id);
 const inUse = computed(() => profile.id === state.value?.selectedProfile);
-const renamable = computed(() => isRenamable(profile));
+const builtIn = computed(() => isBuiltInProfile(profile));
 const isGame = computed(() => isGameProfile(profile));
-/** The default and game profiles keep their own icons, so they have none to choose. */
-const fixedIcon = computed(() => isGame.value || profile.id === state.value?.baseProfile);
 const gameEnabled = computed({
   get: () => state.value?.game.enabled ?? false,
   set: (enabled) =>
@@ -128,47 +129,38 @@ const gameEnabled = computed({
       `Couldn't turn ${profile.name} ${enabled ? "on" : "off"}`,
     ),
 });
-/** A profile that follows programs, or the game profile, can't be put to use by hand. */
-const switchable = computed(() => isSwitchable(profile));
-/** One profile always stays without programs, to run everywhere else. */
-const lastSwitchable = computed(
-  () => switchable.value && (state.value?.profiles.filter(isSwitchable).length ?? 0) <= 1,
+
+/** When it runs without being the active profile. */
+const runsBySelf = computed(() => {
+  if (isGame.value) return gameEnabled.value ? "runs in fullscreen programs" : "off in fullscreen";
+  return profile.programs.length ? `runs in ${profile.programs.join(", ")}` : null;
+});
+const label = computed(() =>
+  [profile.name, runsBySelf.value, inUse.value && "in use"].filter(Boolean).join(", "),
 );
-
-const gameStatus = computed(() => (gameEnabled.value ? "runs in fullscreen programs" : "off"));
-
-const label = computed(() => {
-  if (isGame.value) return `${profile.name}, ${gameStatus.value}`;
-  if (!switchable.value) return `Runs in ${profile.programs.join(", ")}`;
-  return inUse.value ? `${profile.name}, in use` : profile.name;
-});
-
 const tooltip = computed(() => {
-  if (isGame.value) return `${profile.name} · ${gameStatus.value}`;
-  if (!switchable.value) return `${profile.name} · runs in ${profile.programs.join(", ")}`;
-  if (inUse.value && !shown.value) return `${profile.name} · active`;
-  return inUse.value ? "In use" : "Use this profile";
-});
-
-const useEntry = computed<MenuEntry>(() => {
-  if (isGame.value)
-    return {
-      label: "Run in fullscreen programs",
-      icon: IconCheckCircle,
-      checked: gameEnabled.value,
-      select: () => (gameEnabled.value = !gameEnabled.value),
-    };
-  return switchable.value
-    ? { label: "Use this profile", icon: IconCheckCircle, disabled: inUse.value, select: choose }
-    : { label: "Runs with its programs", icon: IconAppWindow, disabled: true, select: () => {} };
+  const use = inUse.value ? "In use" : "Double-click to use";
+  return runsBySelf.value ? `${profile.name} · ${runsBySelf.value} · ${use}` : use;
 });
 
 const menu = computed<MenuEntry[]>(() => [
-  useEntry.value,
-  ...(renamable.value ? [{ label: "Rename", icon: IconPencilSimple, select: startRenaming }] : []),
-  ...(fixedIcon.value
+  { label: "Use this profile", icon: IconCheckCircle, disabled: inUse.value, select: activate },
+  ...(isGame.value
+    ? [
+        {
+          label: "Run in fullscreen programs",
+          icon: IconGameController,
+          checked: gameEnabled.value,
+          select: () => (gameEnabled.value = !gameEnabled.value),
+        },
+      ]
+    : []),
+  ...(builtIn.value
     ? []
-    : [{ label: "Change icon…", icon: IconImage, select: () => (pickingIcon.value = true) }]),
+    : [
+        { label: "Rename", icon: IconPencilSimple, select: startRenaming },
+        { label: "Change icon…", icon: IconImage, select: () => (pickingIcon.value = true) },
+      ]),
   ...(state.value?.followsPrograms
     ? [
         {
@@ -179,7 +171,7 @@ const menu = computed<MenuEntry[]>(() => [
       ]
     : []),
   { label: "Duplicate", icon: IconCopy, select: () => create(profile) },
-  ...(isGame.value
+  ...(builtIn.value
     ? []
     : ([
         "separator",
@@ -187,21 +179,23 @@ const menu = computed<MenuEntry[]>(() => [
           label: "Delete",
           icon: IconTrash,
           danger: true,
-          disabled: lastSwitchable.value,
           select: remove,
         },
       ] satisfies MenuEntry[])),
 ]);
 
-// A profile that follows programs, or the game profile, is only shown for editing; any other one is also put to use.
-async function choose() {
-  view.view(profile.id);
-  if (!switchable.value || inUse.value) return;
+/** Shows the profile for editing; the one in use keeps running. */
+const edit = () => view.view(profile.id);
+
+/** Makes it the active profile, and shows it. */
+async function activate() {
+  edit();
+  if (inUse.value) return;
   await attempt("switchProfile", { id: profile.id }, "Couldn't switch profiles");
 }
 
 function startRenaming() {
-  if (renamable.value) renaming.value = profile.id;
+  if (!builtIn.value) renaming.value = profile.id;
 }
 
 function stopRenaming() {

@@ -81,11 +81,13 @@
 
       <div class="gesture-workspace min-h-0 flex-1 overflow-hidden">
         <UiScrollArea content-class="flex flex-col gap-3 px-5 py-4">
-          <div class="flex items-center justify-between">
-            <h3 class="text-xs font-medium text-ink-2">Mouse movement</h3>
-            <span class="text-xxs text-ink-3">{{ countsText(draft) }}</span>
-          </div>
-          <GestureMap :preset="draft" :selected="selected" @select="select" />
+          <h3 class="text-xs font-medium text-ink-2">Clicks</h3>
+          <GestureClicks :preset="draft" :selected="selected" @select="select" />
+          <h3 class="text-xs font-medium text-ink-2">Mouse movement</h3>
+          <GestureMap
+            :preset="draft"
+            :selected="isClick(selected) ? null : selected"
+            @select="select" />
           <p class="text-center text-xxs leading-relaxed text-ink-3">
             Hold the button, then move the mouse.
           </p>
@@ -105,7 +107,7 @@
               {{
                 uses.length
                   ? "Editing this shared preset updates every control listed above."
-                  : "In Profiles, select a button and choose this preset under Gestures while held."
+                  : "In Profiles, select a button and choose Gestures, then this preset."
               }}
             </p>
             <button
@@ -118,7 +120,7 @@
         </UiScrollArea>
 
         <UiScrollArea class="border-l border-line" content-class="px-5 py-4">
-          <GestureMoveEditor :preset="draft" :direction="selected" @change="setMove" />
+          <GestureMoveEditor :preset="draft" :trigger="selected" @change="setAction" />
         </UiScrollArea>
       </div>
       <footer
@@ -141,9 +143,7 @@
             ><DialogDescription class="mt-2 text-sm leading-relaxed text-ink-3"
               >{{ uses.join(" and ") }}
               {{
-                uses.length === 1
-                  ? "keeps its clicks and loses its movements"
-                  : "keep their clicks and lose their movements"
+                uses.length === 1 ? "goes back to its default" : "go back to their defaults"
               }}.</DialogDescription
             >
             <div class="mt-5 flex justify-end gap-2">
@@ -167,20 +167,30 @@ import {
   DialogTitle,
 } from "reka-ui";
 
-import type { ButtonAction, Direction, GesturePreset } from "~/composables/useAgent";
+import type { ButtonAction, GesturePreset } from "~/composables/useAgent";
 import { useAgent } from "~/composables/useAgent";
 import { useGesturePresets } from "~/composables/useGesturePresets";
 import { usePage } from "~/composables/usePage";
-import { canonical, complete, countsText, DIRECTION_LABELS, DIRECTIONS } from "~/utils/gestures";
+import { hasAction } from "~/utils/actions";
+import type { PresetTrigger } from "~/utils/gestures";
+import {
+  canonical,
+  CLICKS,
+  complete,
+  countsText,
+  DIRECTIONS,
+  isClick,
+  TRIGGER_LABELS,
+} from "~/utils/gestures";
 import { IconPlus } from "~/utils/icons";
 
 definePageMeta({
   title: "Gestures",
-  description: "Turn a held button and a movement into an action.",
+  description: "Turn clicks and held movements into actions.",
 });
 
 const { openPreset: openId, goTo } = usePage();
-const { lastGesture, state } = useAgent();
+const { lastClick, lastGesture, state } = useAgent();
 const presets = useGesturePresets();
 const preset = computed(() => presets.find(openId.value) ?? presets.presets.value[0]);
 const isBuiltIn = computed(() => !!preset.value && !!presets.builtIn(preset.value.id));
@@ -204,7 +214,7 @@ const cards = computed(() =>
 const draft = ref<GesturePreset | null>(null);
 const note = ref("");
 const confirming = ref(false);
-const selected = ref<Direction>("up");
+const selected = ref<PresetTrigger>("up");
 const copy = (p: GesturePreset): GesturePreset => JSON.parse(JSON.stringify(p));
 function resetDraft() {
   draft.value = preset.value ? copy(preset.value) : null;
@@ -221,8 +231,8 @@ watch(
 
 const unfinished = computed(() => {
   const d = draft.value;
-  const direction = d && DIRECTIONS.find((dir) => !complete(d[dir]));
-  return direction ? DIRECTION_LABELS[direction] : null;
+  const trigger = d && [...CLICKS, ...DIRECTIONS].find((t) => d[t] && !complete(d[t]));
+  return trigger ? TRIGGER_LABELS[trigger].toLowerCase() : null;
 });
 watch(
   () => canonical(draft.value),
@@ -233,13 +243,17 @@ watch(
   },
 );
 
-function select(direction: Direction) {
-  selected.value = direction;
+function select(trigger: PresetTrigger) {
+  selected.value = trigger;
   note.value = "";
 }
-function setMove(direction: Direction, action: ButtonAction) {
-  draft.value = { ...draft.value!, [direction]: action };
-  selected.value = direction;
+function setAction(trigger: PresetTrigger, action: ButtonAction | null) {
+  const next = { ...draft.value!, [trigger]: action };
+  // A triple click needs a double one before it, and "nothing" on either is the same as not having it.
+  if (!hasAction(next.doubleClick)) next.doubleClick = next.tripleClick = null;
+  if (!hasAction(next.tripleClick)) next.tripleClick = null;
+  draft.value = next;
+  selected.value = trigger;
 }
 function rename(event: Event) {
   const input = event.target as HTMLInputElement;
@@ -263,16 +277,18 @@ function askDelete() {
 async function deletePreset() {
   if (await presets.discard(preset.value!)) openId.value = null;
 }
-watch(lastGesture, (gesture) => {
-  if (!preset.value || !gesture || !draft.value) return;
+/** Shows what the mouse just ran, if it's one of this preset's. */
+function follow(button: string | null, trigger: PresetTrigger) {
   const follows = state.value?.presetUses.some(
     (use) =>
-      use.preset === preset.value!.id &&
+      use.preset === preset.value?.id &&
       use.profile === state.value?.activeProfile &&
-      use.button === gesture.button,
+      use.button === button,
   );
-  if (follows) selected.value = gesture.direction;
-});
+  if (follows) selected.value = trigger;
+}
+watch(lastGesture, (gesture) => gesture && follow(gesture.button, gesture.direction));
+watch(lastClick, (click) => click && follow(click.button, CLICKS[click.count - 1] ?? "click"));
 </script>
 
 <style scoped>

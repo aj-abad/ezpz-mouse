@@ -1,13 +1,10 @@
 import type { ButtonBinding, ProfileSummary, ThumbWheelSettings } from "~/composables/useAgent";
 import { useAgent } from "~/composables/useAgent";
 
-export type LayerId = "main" | "second";
-
-/** The profile being edited, which can differ from the one running: a profile that follows programs is only edited. */
+/** The profile being edited, which can differ from the active one and the one running. */
 const viewedId = ref<string | null>(null);
-const layer = ref<LayerId>("main");
 
-/** The profile and layer the Profiles page shows and edits, and requests aimed at them. */
+/** The profile the Profiles page shows and edits, and requests aimed at it. */
 export function useProfileView() {
   const { state } = useAgent();
 
@@ -21,37 +18,14 @@ export function useProfileView() {
       null
     );
   });
-  const second = computed(() => layer.value === "second");
 
-  /** The bindings of the layer shown; in the second layer, a button without one runs its main binding. */
-  const bindings = computed<ButtonBinding[]>(() =>
-    profile.value ? (second.value ? profile.value.layer.bindings : profile.value.bindings) : [],
-  );
-  const mainBindings = computed<ButtonBinding[]>(() => profile.value?.bindings ?? []);
-  /** Null in the second layer while it keeps the main layer's thumb wheel. */
-  const thumbWheel = computed<ThumbWheelSettings | null>(() =>
-    profile.value
-      ? second.value
-        ? profile.value.layer.thumbWheel
-        : profile.value.thumbWheel
-      : null,
-  );
-  const mainThumbWheel = computed(() => profile.value?.thumbWheel ?? null);
+  const bindings = computed<ButtonBinding[]>(() => profile.value?.bindings ?? []);
+  const thumbWheel = computed<ThumbWheelSettings | null>(() => profile.value?.thumbWheel ?? null);
 
   /** Where `setBindings` and `setThumbWheel` go, fixed when they're made so a later switch can't redirect them. */
-  const target = () => ({ profile: profile.value?.id, layer: second.value });
+  const target = () => ({ profile: profile.value?.id });
 
   const view = (id: string) => (viewedId.value = id);
 
-  return {
-    profile,
-    layer,
-    second,
-    bindings,
-    mainBindings,
-    thumbWheel,
-    mainThumbWheel,
-    target,
-    view,
-  };
+  return { profile, bindings, thumbWheel, target, view };
 }

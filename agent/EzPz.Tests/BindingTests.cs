@@ -87,16 +87,16 @@ public class BindingTests
 
         var changed = settings.WithActive(p => p with { Bindings = [] });
         Assert.Empty(changed.AllBindings);
-        Assert.Equal(work, changed.AllProfiles[0]);
+        Assert.Equal(work, changed.FindProfile("work"));
         Assert.Equal("middle", Assert.Single((changed with { ActiveProfile = "work" }).AllBindings).Button);
     }
 
     [Fact]
-    public void AMissingActiveProfileFallsBackToTheFirst()
+    public void AMissingActiveProfileFallsBackToTheDefaultOne()
     {
         Assert.Equal(Profile.DefaultId, AgentSettings.Empty.Active.Id);
         var settings = new AgentSettings(Profiles: [new Profile("a", "A")], ActiveProfile: "gone");
-        Assert.Equal("a", settings.Active.Id);
+        Assert.Equal(Profile.DefaultId, settings.Active.Id);
     }
 
     [Fact]
@@ -192,12 +192,10 @@ public class BindingTests
             Gesture: new(Press("KeyC"), ButtonAction.Nothing, ButtonAction.Nothing, ButtonAction.Nothing, right)).Problem(Platform);
 
     [Fact]
-    public void ADirectionCanHoldKeysOrRepeatButNotHoldTheLayer()
+    public void ADirectionCanHoldKeysOrRepeat()
     {
         Assert.Null(Problem(new ButtonAction(ActionTypes.Hold, ["ShiftLeft"])));
         Assert.Null(Problem(Press("KeyC") with { Repeat = true }));
-        Assert.Null(Problem(new ButtonAction(ActionTypes.Layer, Layer: LayerModes.Toggle)));
-        Assert.Contains("not hold it", Problem(new ButtonAction(ActionTypes.Layer, Layer: LayerModes.Momentary)));
         Assert.Contains("can't send the key 'F99'", Problem(Press("F99")));
     }
 
@@ -221,12 +219,13 @@ public class BindingTests
         ButtonAction.Nothing, ButtonAction.Nothing);
 
     [Fact]
-    public void AButtonFollowsItsPresetWithItsOwnClicks()
+    public void AButtonFollowsItsPresetsClicksAndMoves()
     {
-        var binding = new ButtonBinding("gesture", ButtonBinding.GestureMode, Press("Delete"), DoubleClick: Press("KeyV"), Preset: "copying");
+        var binding = new ButtonBinding("gesture", ButtonBinding.GestureMode, Preset: "copying");
         Assert.Null(binding.Problem(Platform));
 
-        var resolved = binding.Resolve(id => id == "copying" ? Copying : null, _ => null);
+        var clicking = Copying with { Click = Press("Delete"), DoubleClick = Press("KeyV") };
+        var resolved = binding.Resolve(id => id == "copying" ? clicking : null, _ => null);
         Assert.Equal(["ControlLeft", "KeyC"], resolved.Gesture!.Up.Keys);
         Assert.Equal(["Delete"], resolved.Gesture.Click.Keys);
         Assert.Equal(2, resolved.Clicks.Most);
@@ -242,9 +241,11 @@ public class BindingTests
     }
 
     [Fact]
-    public void AGestureFollowingAPresetNeedsAClick()
+    public void APresetWithoutAClickLeavesEachButtonItsOwn()
     {
-        Assert.Contains("click", new ButtonBinding("gesture", ButtonBinding.GestureMode, Preset: "copying").Problem(Platform));
+        ButtonBinding Follow(string button) => new ButtonBinding(button, ButtonBinding.GestureMode, Preset: "copying").Resolve(_ => Copying, _ => null);
+        Assert.Equal(MouseButtons.Back, Follow("back").Clicks.Single.Mouse);
+        Assert.False(Follow("gesture").Clicks.Single.IsSet);
     }
 
     [Fact]
@@ -256,17 +257,17 @@ public class BindingTests
         var game = new Profile("game", "Game", [new ButtonBinding("middle", ButtonBinding.GestureMode, Gesture: gesture with { Click = Press("KeyV") })]);
         var settings = new AgentSettings(Profiles: [work, game], ActiveProfile: "work").Migrated();
 
-        var preset = Assert.Single(settings.GesturePresets!);
-        Assert.Equal("Gesture button (Work)", preset.Name);
-        var first = settings.AllProfiles[0].AllBindings[0];
-        Assert.Equal(preset.Id, first.Preset);
+        Assert.Equal(["Gesture button (Work)", "Middle button (Game)"], settings.GesturePresets!.Select(p => p.Name));
+        var first = settings.FindProfile("work")!.AllBindings[0];
+        var preset = settings.FindPreset(first.Preset!)!;
         Assert.Null(first.Gesture);
-        Assert.Equal(ActionTypes.Press, first.Action!.Type);
-        Assert.Equal(["KeyC"], first.Action.Keys);
-        Assert.Equal(ActionTypes.Press, first.DoubleClick!.Type);
-        Assert.Equal(["Delete"], first.DoubleClick.Keys);
+        Assert.Null(first.Action);
+        Assert.Equal(["KeyC"], preset.Click!.Keys);
+        Assert.Equal(["Delete"], preset.DoubleClick!.Keys);
         Assert.Empty(settings.Macros ?? []);
-        Assert.Equal(preset.Id, settings.AllProfiles[1].AllBindings[0].Preset);
+        var other = settings.FindPreset(settings.FindProfile(Profile.GameId)!.AllBindings[0].Preset!)!;
+        Assert.Equal(["KeyV"], other.Click!.Keys);
+        Assert.True(PresetLibrary.SameMoves(preset, other));
         Assert.Same(settings, settings.Migrated());
     }
 
@@ -275,9 +276,9 @@ public class BindingTests
     {
         var media = PresetLibrary.BuiltIn.Single(p => p.Id == "media");
         var gesture = media.With(Press("MediaPlayPause"), null, null);
-        var settings = new AgentSettings(Profiles: [new Profile("a", "A", [new ButtonBinding("gesture", ButtonBinding.GestureMode, Gesture: gesture)])])
+        var settings = new AgentSettings(Profiles: [new Profile("a", "A", [new ButtonBinding("gesture", ButtonBinding.GestureMode, Gesture: gesture)])], ActiveProfile: "a")
             .Migrated();
-        Assert.Empty(settings.GesturePresets!);
+        Assert.Equal(["MediaPlayPause"], Assert.Single(settings.GesturePresets!).Click!.Keys);
         Assert.Equal("media", settings.AllBindings[0].Preset);
     }
 

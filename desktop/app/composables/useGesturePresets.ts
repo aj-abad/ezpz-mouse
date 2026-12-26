@@ -31,22 +31,14 @@ export function useGesturePresets() {
   const profileName = (id: string) => state.value?.profiles.find((p) => p.id === id)?.name ?? id;
 
   /** "Gesture button · Work" for each button following the preset, leaving out `except`. */
-  function usedBy(id: string, except?: { profile: string; button: string; layer?: boolean }) {
+  function usedBy(id: string, except?: { profile: string; button: string }) {
     return (state.value?.presetUses ?? [])
       .filter(
         (use) =>
           use.preset === id &&
-          !(
-            except &&
-            use.profile === except.profile &&
-            use.button === except.button &&
-            !!use.layer === !!except.layer
-          ),
+          !(except && use.profile === except.profile && use.button === except.button),
       )
-      .map(
-        (use) =>
-          `${buttonLabel(use.button)} · ${profileName(use.profile)}${use.layer ? " (second layer)" : ""}`,
-      );
+      .map((use) => `${buttonLabel(use.button)} · ${profileName(use.profile)}`);
   }
 
   const save = (preset: GesturePreset) =>

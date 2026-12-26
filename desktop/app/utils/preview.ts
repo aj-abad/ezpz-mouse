@@ -7,17 +7,19 @@ import type {
   Macro,
   MacroUse,
   NavigationKeys,
+  PointScroll,
   ProfileSummary,
   ProgramInfo,
   RoseItem,
   RoseMenu,
   ShortcutInfo,
+  SmartShift,
   ThumbWheelSettings,
 } from "~/composables/useAgent";
 import { DEFAULT_NAVIGATION_KEYS } from "~/composables/useAgent";
 import { presetById } from "~/utils/actions";
-import { DIRECTIONS } from "~/utils/gestures";
-import { GAME_PROFILE_ID, isGameProfile, isRenamable, isSwitchable } from "~/utils/profiles";
+import { CLICKS, DIRECTIONS } from "~/utils/gestures";
+import { GAME_PROFILE_ID, isBuiltInProfile, isGameProfile } from "~/utils/profiles";
 import { roseIconPath } from "~/utils/roseIcons";
 
 const step = (id: string, more: Partial<ButtonAction> = {}): ButtonAction => ({
@@ -54,36 +56,25 @@ const builtInPresets = (): GesturePreset[] => [
   },
 ];
 
-const usesOf = (profile: string, bindings: ButtonBinding[], layer = false) =>
-  bindings
-    .filter((b) => b.mode === "gesture" && b.preset)
-    .map((b) => ({ preset: b.preset!, profile, button: b.button, ...(layer && { layer }) }));
-
 const presetUsesOf = (profiles: ProfileSummary[]) =>
-  profiles.flatMap((p) => [...usesOf(p.id, p.bindings), ...usesOf(p.id, p.layer.bindings, true)]);
+  profiles.flatMap((p) =>
+    p.bindings
+      .filter((b) => b.mode === "gesture" && b.preset)
+      .map((b) => ({ preset: b.preset!, profile: p.id, button: b.button })),
+  );
 
 const roseUsesOf = (profiles: ProfileSummary[]) =>
   profiles.flatMap((p) =>
-    [
-      ...p.bindings.map((b) => ({ b, layer: false })),
-      ...p.layer.bindings.map((b) => ({ b, layer: true })),
-    ]
-      .filter(({ b }) => b.mode === "rose" && b.menu)
-      .map(({ b, layer }) => ({
-        menu: b.menu!,
-        profile: p.id,
-        button: b.button,
-        ...(layer && { layer }),
-      })),
+    p.bindings
+      .filter((b) => b.mode === "rose" && b.menu)
+      .map((b) => ({ menu: b.menu!, profile: p.id, button: b.button })),
   );
 
-/** Every action a rose's options and folders run, leaving out pass-through options. */
+/** Every action a rose's options and folders run. */
 export const roseActions = (items: RoseItem[]): ButtonAction[] =>
-  items.flatMap((item) =>
-    item.passThrough ? [] : item.items ? roseActions(item.items) : [item.action],
-  );
+  items.flatMap((item) => (item.items ? roseActions(item.items) : [item.action]));
 
-const SCROLL: ThumbWheelSettings = { mode: "scroll", speed: 100, inverted: false };
+const SCROLL: ThumbWheelSettings = { mode: "scroll", speed: 100, inverted: false, haptics: false };
 
 const profile = (
   id: string,
@@ -97,7 +88,7 @@ const profile = (
   programs: [],
   bindings: [],
   thumbWheel: SCROLL,
-  layer: { bindings: [], thumbWheel: null },
+  pointScroll: { dpi: null, smartShift: null, scrollInverted: null },
   ...more,
 });
 
@@ -138,13 +129,13 @@ export const previewPrograms = (): ProgramInfo[] => [
   { id: "spotify.exe", name: "Spotify" },
 ];
 
-/** The running profile's main layer, as the agent mirrors it at the top of the state. */
+/** The running profile's bindings and thumb wheel, as the agent mirrors it at the top of the state. */
 function withRunning(state: AgentState): AgentState {
   const running = state.profiles.find((p) => p.id === state.activeProfile) ?? state.profiles[0]!;
   return { ...state, bindings: running.bindings, thumbWheel: running.thumbWheel };
 }
 
-/** The profile a `setBindings` or `setThumbWheel` changes: the one named, or the one running. */
+/** The profile a request to change one's settings is for: the one named, or the one running. */
 const editedProfile = (state: AgentState, params: Record<string, unknown>) =>
   (params.profile as string | undefined) ?? state.activeProfile;
 
@@ -162,6 +153,16 @@ function editProfile(
     roseUses: roseUsesOf(profiles),
   });
 }
+
+const editPointScroll = (
+  state: AgentState,
+  params: Record<string, unknown>,
+  change: Partial<PointScroll>,
+) =>
+  editProfile(state, editedProfile(state, params), (p) => ({
+    ...p,
+    pointScroll: { ...p.pointScroll, ...change },
+  }));
 
 const MACROS: Macro[] = [
   { id: "snapleft", name: "Snap left", steps: [{ type: "keys", keys: ["MetaLeft", "ArrowLeft"] }] },
@@ -185,32 +186,17 @@ const MACROS: Macro[] = [
 function withMacroUses(state: AgentState): AgentState {
   const ran = (actions: (ButtonAction | null | undefined)[]) =>
     actions.filter((a): a is ButtonAction => a?.type === "macro" && !!a.macro).map((a) => a.macro!);
-  const steps = (p: GesturePreset) => DIRECTIONS.map((d) => p[d]);
-  const inLayer = (
-    profile: string,
-    bindings: ButtonBinding[],
-    wheel: ThumbWheelSettings | null,
-    layer: boolean,
-  ): MacroUse[] => [
-    ...bindings.flatMap((b) =>
-      ran([b.action, b.doubleClick, b.tripleClick]).map((macro) => ({
-        macro,
-        profile,
-        button: b.button,
-        ...(layer && { layer }),
-      })),
-    ),
-    ...ran([wheel?.left, wheel?.right]).map((macro) => ({
-      macro,
-      profile,
-      button: "thumbwheel",
-      ...(layer && { layer }),
-    })),
-  ];
+  const steps = (p: GesturePreset) => [...CLICKS, ...DIRECTIONS].map((t) => p[t]);
   const uses: MacroUse[] = [
     ...state.profiles.flatMap((p) => [
-      ...inLayer(p.id, p.bindings, p.thumbWheel, false),
-      ...inLayer(p.id, p.layer.bindings, p.layer.thumbWheel, true),
+      ...p.bindings.flatMap((b) =>
+        ran([b.action]).map((macro) => ({ macro, profile: p.id, button: b.button })),
+      ),
+      ...ran([p.thumbWheel.left, p.thumbWheel.right]).map((macro) => ({
+        macro,
+        profile: p.id,
+        button: "thumbwheel",
+      })),
     ]),
     ...state.gesturePresets.flatMap((p) => ran(steps(p)).map((macro) => ({ macro, preset: p.id }))),
     ...state.roseMenus.flatMap((m) =>
@@ -233,10 +219,9 @@ export function previewState(): AgentState {
     {
       button: "gesture",
       mode: "gesture",
-      action: { type: "press", keys: ["ControlLeft", "KeyC"] },
       preset: "tiling",
     },
-    { button: "haptic", mode: "action", action: { type: "layer", layer: "momentary" } },
+    { button: "haptic", mode: "action", action: { type: "profile", profile: "work" } },
     { button: "smartshift", mode: "rose", action: { type: "none" }, menu: "tools" },
   ];
   const option = (id: string, more: Partial<RoseItem> = {}): RoseItem => ({
@@ -273,30 +258,7 @@ export function previewState(): AgentState {
     },
   ];
   const profiles = [
-    profile("default", "Default", null, {
-      bindings,
-      layer: {
-        bindings: [
-          {
-            button: "back",
-            mode: "action",
-            action: { type: "press", keys: ["ControlLeft", "KeyZ"] },
-          },
-          {
-            button: "forward",
-            mode: "action",
-            action: { type: "press", keys: ["ControlLeft", "KeyY"] },
-          },
-        ],
-        thumbWheel: {
-          mode: "actions",
-          speed: 100,
-          inverted: false,
-          left: { type: "system", system: "zoomOut" },
-          right: { type: "system", system: "zoomIn" },
-        },
-      },
-    }),
+    profile("default", "Default", null, { bindings }),
     profile("work", "Work", "briefcase", {
       bindings: [
         { button: "smartshift", mode: "action", action: { type: "macro", macro: "shot" } },
@@ -304,9 +266,7 @@ export function previewState(): AgentState {
       ],
     }),
     profile("games", "Games", "game-controller", {
-      bindings: [
-        { button: "gesture", mode: "gesture", action: { type: "none" }, preset: "desktops" },
-      ],
+      bindings: [{ button: "gesture", mode: "gesture", preset: "desktops" }],
     }),
     profile("code", "Code", "terminal-window", {
       programs: ["code.exe", "devenv.exe"],
@@ -340,6 +300,7 @@ export function previewState(): AgentState {
       {
         id: "tiling",
         name: "Window tiling",
+        click: { type: "press", keys: ["ControlLeft", "KeyC"] },
         up: { type: "press", keys: ["MetaLeft", "ArrowUp"] },
         down: { type: "press", keys: ["MetaLeft", "ArrowDown"] },
         left: { type: "press", keys: ["MetaLeft", "ArrowLeft"] },
@@ -357,7 +318,6 @@ export function previewState(): AgentState {
     profiles,
     activeProfile: "default",
     selectedProfile: "default",
-    layerActive: false,
     followsPrograms: true,
     systemActions: IS_MAC
       ? [
@@ -495,17 +455,11 @@ function apply(state: AgentState, method: string, params: Record<string, unknown
   switch (method) {
     case "setBindings": {
       const bindings = params.bindings as ButtonBinding[];
-      return editProfile(state, editedProfile(state, params), (p) =>
-        params.layer ? { ...p, layer: { ...p.layer, bindings } } : { ...p, bindings },
-      );
+      return editProfile(state, editedProfile(state, params), (p) => ({ ...p, bindings }));
     }
     case "setThumbWheel": {
-      const wheel = params.thumbWheel as ThumbWheelSettings | null;
-      return editProfile(state, editedProfile(state, params), (p) =>
-        params.layer
-          ? { ...p, layer: { ...p.layer, thumbWheel: wheel } }
-          : { ...p, thumbWheel: wheel ?? SCROLL },
-      );
+      const thumbWheel = params.thumbWheel as ThumbWheelSettings;
+      return editProfile(state, editedProfile(state, params), (p) => ({ ...p, thumbWheel }));
     }
     case "setGameEnabled": {
       const enabled = params.enabled as boolean;
@@ -527,15 +481,7 @@ function apply(state: AgentState, method: string, params: Record<string, unknown
         );
         if (other) throw new Error(`${program} already runs ${other.name}.`);
       }
-      const next = editProfile(state, params.id as string, (p) => ({ ...p, programs }));
-      if (!next.profiles.some(isSwitchable))
-        throw new Error(
-          "Keep at least one profile without programs; it runs for every other program.",
-        );
-      const chosen =
-        next.profiles.find((p) => p.id === next.selectedProfile && isSwitchable(p)) ??
-        next.profiles.find(isSwitchable)!;
-      return withRunning({ ...next, selectedProfile: chosen.id, activeProfile: chosen.id });
+      return editProfile(state, params.id as string, (p) => ({ ...p, programs }));
     }
     case "setGesturePreset": {
       const preset = params.preset as GesturePreset;
@@ -595,14 +541,13 @@ function apply(state: AgentState, method: string, params: Record<string, unknown
       };
     }
     case "setDpi":
-      return {
-        ...state,
-        device: { ...device, dpi: { ...device.dpi, current: params.dpi as number } },
-      };
+      return editPointScroll(state, params, { dpi: params.dpi as number });
     case "setScrollInverted":
-      return { ...state, device: { ...device, scrollInverted: params.inverted as boolean } };
-    case "setSmartShift":
-      return { ...state, device: { ...device, smartShift: { ...device.smartShift, ...params } } };
+      return editPointScroll(state, params, { scrollInverted: params.inverted as boolean });
+    case "setSmartShift": {
+      const { ratchet, autoDisengage, torque } = params as unknown as SmartShift;
+      return editPointScroll(state, params, { smartShift: { ratchet, autoDisengage, torque } });
+    }
     case "setHapticLevel": {
       const level = params.level as number;
       return {
@@ -616,14 +561,11 @@ function apply(state: AgentState, method: string, params: Record<string, unknown
     case "switchProfile": {
       const target = state.profiles.find((p) => p.id === params.id);
       if (!target) throw new Error("That profile was deleted.");
-      if (!isSwitchable(target))
-        throw new Error(`${target.name} runs by itself, so it can't be chosen.`);
       // The preview has no program in front, so the chosen profile is the one running.
       return withRunning({
         ...state,
         selectedProfile: target.id,
         activeProfile: target.id,
-        layerActive: false,
       });
     }
     case "createProfile": {
@@ -656,7 +598,7 @@ function apply(state: AgentState, method: string, params: Record<string, unknown
         ),
       };
     case "renameProfile":
-      if (!isRenamable({ id: params.id as string }))
+      if (isBuiltInProfile({ id: params.id as string }))
         throw new Error("Built-in profiles keep their names.");
       return {
         ...state,
@@ -665,23 +607,17 @@ function apply(state: AgentState, method: string, params: Record<string, unknown
         ),
       };
     case "deleteProfile": {
-      if (params.id === GAME_PROFILE_ID)
-        throw new Error("The game profile can't be deleted. Turn it off instead.");
+      if (isBuiltInProfile({ id: params.id as string }))
+        throw new Error("Built-in profiles can't be deleted.");
       const profiles = state.profiles.filter((p) => p.id !== params.id);
-      if (!profiles.some(isSwitchable))
-        throw new Error(
-          "Keep at least one profile without programs; it runs for every other program.",
-        );
       const chosen =
         state.selectedProfile === params.id
-          ? profiles.find(isSwitchable)!.id
+          ? (profiles.find((p) => !isGameProfile(p) && !p.programs.length) ?? profiles[0]!).id
           : state.selectedProfile;
       const running = state.activeProfile === params.id ? chosen : state.activeProfile;
-      const baseProfile = profiles.some((p) => p.id === "default") ? "default" : profiles[0]!.id;
       return withRunning({
         ...state,
         profiles,
-        baseProfile,
         presetUses: presetUsesOf(profiles),
         roseUses: roseUsesOf(profiles),
         selectedProfile: chosen,

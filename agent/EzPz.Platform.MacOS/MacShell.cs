@@ -197,7 +197,7 @@ public static unsafe partial class MacShell
 
     /// <summary>
     /// Draws the window the app's way: the system's backdrop behind a see-through page, the traffic lights
-    /// over the content with no title, and no zoom, since the layout has one size.
+    /// over the content with no title, and no zoom.
     /// </summary>
     public static void Style(nint window, double width, double height)
     {

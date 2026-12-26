@@ -56,6 +56,8 @@
       </PopoverContent>
     </PopoverPortal>
   </PopoverRoot>
+  <!-- The chosen action's own settings. -->
+  <slot />
 </template>
 
 <script setup lang="ts">
@@ -73,43 +75,20 @@ import {
   PopoverTrigger,
 } from "reka-ui";
 
-import type { ButtonAction, ShortcutInfo } from "~/composables/useAgent";
-import { useAgent } from "~/composables/useAgent";
-import { presetAvailable, PRESETS } from "~/utils/actions";
+import type { ActionChoiceProps } from "~/composables/useActionChoices";
+import { needsKeys, useActionChoices } from "~/composables/useActionChoices";
 import { IconCaretDown, IconCheck } from "~/utils/icons";
-import { keyLabel } from "~/utils/keys";
-import { isSwitchable } from "~/utils/profiles";
 
-/**
- * Picks an action by what it does: a preset such as "Copy", a saved macro as "macro:<id>", a layer as
- * "layer:momentary" or "layer:toggle", a profile as "profile:<id>", a macOS Shortcut as "appleShortcut:<id>",
- * something to open as "open:app", "open:url" or "open:path", or one of the custom choices: "shortcut" (an inline
- * combination), "hold" (keys held down), and "none". `modelValue` is the ID of the choice shown.
- */
+/** Picks an action from a menu, where it's one setting among several. ActionList shows the same choices in place. */
 const {
   modelValue,
   label,
   allowHold = true,
   defaultLabel,
   inheritLabel,
-  layers = "none",
   profiles = false,
   currentName,
-} = defineProps<{
-  modelValue: string;
-  /** The name of the app or Shortcut chosen, for a choice the menu can't list right now. */
-  currentName?: string;
-  label: string;
-  allowHold?: boolean;
-  /** Offers "default", what the button does without ezPz, under this name. */
-  defaultLabel?: string;
-  /** Offers "inherit", whatever the base profile does with the button, under this name. */
-  inheritLabel?: string;
-  /** Which second-layer actions fit here: holding it needs a press that lasts. */
-  layers?: "hold" | "toggle" | "none";
-  /** Offers switching to each profile that can be chosen by hand. */
-  profiles?: boolean;
-}>();
+} = defineProps<ActionChoiceProps>();
 const emit = defineEmits<{
   /** For a Shortcut, its name comes along, so the action can say it without looking it up. */
   "update:modelValue": [id: string, name?: string];
@@ -117,209 +96,29 @@ const emit = defineEmits<{
   record: [];
 }>();
 
-interface Choice {
-  id: string;
-  label: string;
-  hint?: string;
-  keywords?: string;
-}
+const { query, groups, current, nameOf, refreshShortcuts } = useActionChoices(() => ({
+  modelValue,
+  label,
+  allowHold,
+  defaultLabel,
+  inheritLabel,
+  profiles,
+  currentName,
+}));
 
-const IS_MAC = navigator.userAgent.includes("Mac");
-const SHORT_KEYS: Record<string, string> = {
-  ControlLeft: "Ctrl",
-  ShiftLeft: "Shift",
-  AltLeft: IS_MAC ? "⌥" : "Alt",
-  MetaLeft: IS_MAC ? "⌘" : "Win",
-};
-
-/** The keys a preset presses, shortened, so people learn what it does without it taking over the row. */
-function hintFor(action: ButtonAction) {
-  if (action.type !== "press" || !action.keys) return undefined;
-  if (action.keys.length === 1 && !action.keys[0]!.startsWith("Key")) return undefined;
-  return action.keys.map((key) => SHORT_KEYS[key] ?? keyLabel(key)).join(" ");
-}
-
-const KEYBOARD: Choice[] = [
-  {
-    id: "shortcut",
-    label: "Keyboard shortcut…",
-    hint: "This action",
-    keywords: "custom keys press record combination chord once",
-  },
-  { id: "hold", label: "Hold keys…", keywords: "custom keyboard modifier down while held" },
-];
-
-const { state } = useAgent();
-
-const choices = computed(() => {
-  const all: (Choice & { group: string })[] = defaultLabel
-    ? [
-        {
-          id: "default",
-          group: "This button",
-          label: defaultLabel,
-          hint: "default",
-          keywords: "reset own",
-        },
-      ]
-    : [];
-  if (inheritLabel)
-    all.push({
-      id: "inherit",
-      group: "This button",
-      label: inheritLabel,
-      hint: "Follows it",
-      keywords: "inherit base default profile same follow",
-    });
-  for (const choice of KEYBOARD)
-    if (allowHold || choice.id !== "hold") all.push({ ...choice, group: "Keyboard" });
-  all.push(
-    ...PRESETS.filter(presetAvailable).map((preset) => ({
-      id: preset.id,
-      group: preset.group,
-      label: preset.label,
-      hint: hintFor(preset.action),
-      keywords: preset.keywords,
-    })),
-  );
-  if (state.value?.opensApps) {
-    all.push(
-      {
-        id: "open:app",
-        group: "Open",
-        label: "Open app…",
-        keywords: "launch program application start run",
-      },
-      {
-        id: "open:url",
-        group: "Open",
-        label: "Open website…",
-        keywords: "url link web browser address page",
-      },
-      {
-        id: "open:path",
-        group: "Open",
-        label: "Open file or folder…",
-        keywords: "document directory path explorer finder",
-      },
-    );
-  }
-  if (state.value?.runsShortcuts) {
-    for (const shortcut of shortcuts.value ?? [])
-      all.push({
-        id: `appleShortcut:${shortcut.id}`,
-        group: "Shortcuts",
-        label: shortcut.name,
-        hint: "Shortcut",
-        keywords: "shortcuts app automation run",
-      });
-    if (modelValue.startsWith("appleShortcut:") && !all.some((c) => c.id === modelValue))
-      all.push({
-        id: modelValue,
-        group: "Shortcuts",
-        label: currentName ?? "Shortcut",
-        hint: shortcuts.value ? "Not found" : "Shortcut",
-      });
-    if (shortcuts.value && !shortcuts.value.length)
-      all.push({
-        id: "noShortcuts",
-        group: "Shortcuts",
-        label: "No Shortcuts yet",
-        hint: "Make one in Shortcuts",
-        keywords: "shortcuts",
-      });
-  }
-  for (const macro of state.value?.macros ?? [])
-    all.push({
-      id: `macro:${macro.id}`,
-      group: "Shared macros",
-      label: macro.name,
-      hint: "Shared",
-      keywords: "macro saved sequence",
-    });
-  const group = "Layers & profiles";
-  if (layers === "hold")
-    all.push({
-      id: "layer:momentary",
-      group,
-      label: "Hold second layer",
-      hint: "While held",
-      keywords: "layer shift fn momentary",
-    });
-  if (layers !== "none")
-    all.push({
-      id: "layer:toggle",
-      group,
-      label: "Toggle second layer",
-      hint: "On / off",
-      keywords: "layer shift fn lock",
-    });
-  if (profiles) {
-    for (const profile of state.value?.profiles ?? []) {
-      if (!isSwitchable(profile)) continue;
-      all.push({
-        id: `profile:${profile.id}`,
-        group,
-        label: `Switch to ${profile.name}`,
-        hint: "Profile",
-        keywords: "profile change",
-      });
-    }
-    // A profile that's gone or follows programs now can't be picked again, but the action still says what it was.
-    if (modelValue.startsWith("profile:") && !all.some((c) => c.id === modelValue)) {
-      const name = state.value?.profiles.find((p) => `profile:${p.id}` === modelValue)?.name;
-      all.push({
-        id: modelValue,
-        group,
-        label: name ? `Switch to ${name}` : "Switch to a deleted profile",
-        hint: name ? "Follows programs" : undefined,
-      });
-    }
-  }
-  all.push({ id: "none", group: "Other", label: "Do nothing", keywords: "off disable none" });
-  return all;
-});
-
-const query = ref("");
 const open = ref(false);
-watch(open, (isOpen) => isOpen && (query.value = ""));
-
-// The Shortcuts app is read each time the menu opens, so one made a moment ago is there.
-const { call } = useAgent();
-const shortcuts = ref<ShortcutInfo[] | null>(null);
-watch(open, async (isOpen) => {
-  if (!isOpen || !state.value?.runsShortcuts) return;
-  try {
-    shortcuts.value = await call<ShortcutInfo[]>("listShortcuts");
-  } catch {
-    shortcuts.value ??= [];
-  }
-});
-
-const groups = computed(() => {
-  const words = query.value.toLowerCase().split(/\s+/).filter(Boolean);
-  const found = choices.value.filter((choice) => {
-    const text =
-      `${choice.label} ${choice.group} ${choice.hint ?? ""} ${choice.keywords ?? ""}`.toLowerCase();
-    return words.every((word) => text.includes(word));
-  });
-  const byGroup = new Map<string, Choice[]>();
-  for (const choice of found)
-    byGroup.set(choice.group, [...(byGroup.get(choice.group) ?? []), choice]);
-  return [...byGroup].map(([name, list]) => ({ name, choices: list }));
-});
-
-const current = computed(() => {
-  const choice = choices.value.find((c) => c.id === modelValue);
-  return { label: choice?.label.replace(/…$/, "") ?? "Choose an action", hint: choice?.hint };
+watch(open, (isOpen) => {
+  if (!isOpen) return;
+  query.value = "";
+  void refreshShortcuts();
 });
 
 let recordAfterClose = false;
 
 function pick(value: string) {
   if (value === "noShortcuts") return;
-  recordAfterClose = value === "shortcut" || value === "hold";
-  emit("update:modelValue", value, choices.value.find((c) => c.id === value)?.label);
+  recordAfterClose = needsKeys(value);
+  emit("update:modelValue", value, nameOf(value));
   open.value = false;
 }
 

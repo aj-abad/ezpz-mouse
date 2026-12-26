@@ -1,4 +1,4 @@
-import type { ControlId } from "~/utils/controlMap";
+import type { PanelId } from "~/utils/controlMap";
 
 const PATHS = {
   profiles: "/",
@@ -12,8 +12,8 @@ type Page = keyof typeof PATHS;
 const openPreset = ref<string | null>(null);
 const openRose = ref<string | null>(null);
 const openMacro = ref<string | null>(null);
-/** The control whose settings are open on Profiles, kept while another page shows. */
-const openControl = ref<ControlId | null>(null);
+/** The settings open on Profiles, a control's or the pointer's, kept while another page shows. */
+const openControl = ref<PanelId | null>(null);
 
 /** What each page has open, and moving between pages. */
 export function usePage() {

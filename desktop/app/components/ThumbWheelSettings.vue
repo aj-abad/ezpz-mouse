@@ -1,14 +1,6 @@
 <template>
-  <div
-    v-if="inherits"
-    class="flex flex-col items-start gap-3 rounded-xl bg-fill/60 p-4 ring-1 ring-line ring-inset">
-    <p class="text-[13px] leading-relaxed text-ink-2">
-      In the second layer the thumb wheel keeps what it does in the main layer.
-    </p>
-    <UiButton size="sm" @click="customize">Set it for this layer</UiButton>
-  </div>
-  <div v-else class="flex flex-col gap-6">
-    <UiSegmented
+  <div class="flex flex-col gap-5">
+    <UiChips
       v-model="draft.mode"
       :options="MODE_OPTIONS"
       label="What the thumb wheel does"
@@ -19,6 +11,18 @@
       label-for="thumb-invert"
       description="Swaps left and right.">
       <UiSwitch id="thumb-invert" v-model="draft.inverted" @update:model-value="save" />
+    </SettingRow>
+
+    <SettingRow
+      v-if="device.haptics.waveforms.length"
+      label="Haptic feedback"
+      label-for="thumb-haptics"
+      :description="
+        device.haptics.enabled
+          ? 'Taps your thumb at each notch.'
+          : 'Haptics are off. Turn them on under Haptic button.'
+      ">
+      <UiSwitch id="thumb-haptics" v-model="draft.haptics" @update:model-value="save" />
     </SettingRow>
 
     <div
@@ -43,6 +47,7 @@
           :label="`Thumb wheel ${side.id}`"
           :allow-hold="false"
           :allow-repeat="false"
+          compact
           @update:model-value="(action) => ((draft[side.id] = action), save())" />
       </div>
     </div>
@@ -52,7 +57,7 @@
       :label="draft.mode === 'scroll' ? 'Scroll speed' : 'Action rate'"
       :description="
         draft.mode === 'scroll'
-          ? 'Speeds other than 100% only apply while ezPz runs in the background.'
+          ? 'Speeds other than 100% and haptics only apply while ezPz runs in the background.'
           : 'At 100%, an action runs once per notch.'
       "
       :default-value="100"
@@ -61,14 +66,6 @@
       :step="5"
       :format="(value) => `${value}%`"
       @commit="save" />
-
-    <button
-      v-if="view.second.value"
-      type="button"
-      class="self-start text-xs text-ink-3 hover:text-ink"
-      @click="inherit">
-      Use the main layer's settings instead
-    </button>
   </div>
 </template>
 
@@ -81,8 +78,6 @@ import { NOTHING, presetById } from "~/utils/actions";
 defineProps<{ device: DeviceState }>();
 const { attempt } = useAgent();
 const view = useProfileView();
-/** The second layer keeps the main layer's settings until it's given its own. */
-const inherits = computed(() => view.second.value && !view.thumbWheel.value);
 
 const MODE_OPTIONS = [
   { value: "scroll", label: "Scroll sideways" },
@@ -102,24 +97,16 @@ const STEP_PRESETS = [
   { id: "history", label: "Back and forward", left: "back", right: "forward" },
 ];
 
-const draft = ref<ThumbWheelSettings>({ mode: "scroll", speed: 100, inverted: false });
+const draft = ref<ThumbWheelSettings>({
+  mode: "scroll",
+  speed: 100,
+  inverted: false,
+  haptics: false,
+});
 watchEffect(() => {
-  const saved = view.thumbWheel.value ?? view.mainThumbWheel.value;
+  const saved = view.thumbWheel.value;
   if (saved) draft.value = { ...saved };
 });
-
-function customize() {
-  draft.value = { ...(view.mainThumbWheel.value ?? draft.value) };
-  save();
-}
-
-function inherit() {
-  void attempt(
-    "setThumbWheel",
-    { thumbWheel: null, ...view.target() },
-    "Couldn't change the thumb wheel",
-  );
-}
 
 const presetAction = (id: string): ButtonAction => presetById(id)?.action ?? NOTHING;
 

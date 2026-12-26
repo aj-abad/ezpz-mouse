@@ -1,6 +1,6 @@
 <template>
   <div class="flex flex-col gap-6">
-    <section v-if="device.forceButton" class="border-t border-line pt-5">
+    <section v-if="device.forceButton">
       <UiSlider
         v-model="force"
         label="Press force"
@@ -14,7 +14,7 @@
         " />
     </section>
 
-    <section class="flex flex-col gap-5 border-t border-line pt-5">
+    <section class="flex flex-col gap-5" :class="device.forceButton && 'border-t border-line pt-5'">
       <SettingRow
         label="Haptic feedback"
         label-for="haptics"
@@ -36,12 +36,10 @@
           :key="waveform"
           type="button"
           :disabled="!device.haptics.enabled"
-          class="flex items-center gap-2.5 rounded-xl bg-field px-3 py-2.5 text-left text-sm hover:bg-fill disabled:opacity-40"
+          class="flex items-center h-10 gap-2 rounded-lg bg-field px-3 text-left text-sm ring-1 ring-line ring-inset hover:bg-fill disabled:opacity-40"
           @click="attempt('playHaptic', { waveform }, 'Couldn\'t play the effect')">
-          <span class="grid size-7 shrink-0 place-items-center rounded-full bg-ink text-on-ink">
-            <IconPlay filled class="size-3" />
-          </span>
-          {{ humanize(waveform) }}
+          <IconPlay filled class="size-4 shrink-0 text-ink-3" />
+          <span class="truncate">{{ humanize(waveform) }}</span>
         </button>
       </div>
     </section>

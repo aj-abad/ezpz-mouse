@@ -4,8 +4,8 @@
   "type": "module",
   "scripts": {
     "dev": "pnpm --dir desktop dev",
+    "win:dev": "node desktop/scripts/win-dev.mjs",
     "build": "node desktop/scripts/package.mjs",
-    "shell": "node desktop/scripts/shell.mjs",
     "ui": "node desktop/scripts/ui.mjs"
   }
 }

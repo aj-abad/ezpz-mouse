@@ -1,96 +1,104 @@
 <template>
-  <div class="action-editor flex flex-col gap-2.5">
-    <ActionPicker
+  <div class="flex flex-col gap-2.5" :class="inline && 'min-h-0 flex-1'">
+    <!-- Either puts the settings below where they belong: under the menu, or under the chosen row. -->
+    <component
+      :is="inline ? ActionList : ActionPicker"
       :model-value="choice"
       :label="label"
       :allow-hold="allowHold"
       :default-label="defaultLabel"
       :inherit-label="inheritLabel"
-      :layers="layers"
       :profiles="profiles"
       :current-name="modelValue?.name ?? undefined"
       @update:model-value="choose"
-      @record="capture?.start()" />
-    <div class="flex h-10 shrink-0 items-center gap-3">
-      <AppPicker
-        v-if="modelValue?.type === 'open' && openKind(modelValue.open) === 'app'"
-        class="min-w-0 flex-1"
-        :id="(modelValue.open ?? '').slice(APP_PREFIX.length)"
-        :name="modelValue.name"
-        :label="label"
-        :auto-open="justChose"
-        @pick="(app) => update({ open: APP_PREFIX + app.id, name: app.name })" />
-      <input
-        v-else-if="modelValue?.type === 'open'"
-        ref="target"
-        :value="
-          openKind(modelValue.open) === 'url' && !openComplete(modelValue.open)
-            ? ''
-            : (modelValue.open ?? '')
-        "
-        :placeholder="
-          openKind(modelValue.open) === 'url'
-            ? 'https://example.com'
-            : IS_MAC
-              ? '~/Documents/Notes.txt'
-              : 'C:\Users\Me\Documents'
-        "
-        :aria-label="`${label}: ${openKind(modelValue.open) === 'url' ? 'web address' : 'file or folder path'}`"
-        spellcheck="false"
-        class="h-10 min-w-0 flex-1 rounded-lg bg-field px-3 text-sm ring-1 ring-line ring-inset outline-none! placeholder:text-ink-3 focus:ring-ink"
-        @change="(event) => setTarget((event.target as HTMLInputElement).value)" />
-      <ShortcutCapture
-        v-if="modelValue && (choice === 'shortcut' || choice === 'hold')"
-        ref="capture"
-        class="min-w-0 flex-1"
-        :model-value="modelValue.keys"
-        :label="label"
-        @update:model-value="(keys) => update({ keys })" />
-      <button
-        v-if="modelValue?.type === 'macro' && modelValue.macro"
-        type="button"
-        class="mr-auto text-xs text-ink-3 hover:text-ink"
-        @click="goTo('macros', modelValue.macro)">
-        Edit shared macro ›
-      </button>
-      <template v-if="navButton && navKeys">
-        <span class="shrink-0 text-xs text-ink-3">Sends</span>
-        <ShortcutCapture
+      @record="capture?.start()">
+      <div
+        class="flex shrink-0 items-center gap-3"
+        :class="tight ? 'min-h-10 empty:hidden' : 'h-10'">
+        <AppPicker
+          v-if="modelValue?.type === 'open' && openKind(modelValue.open) === 'app'"
           class="min-w-0 flex-1"
-          :model-value="navKeys[navButton]"
-          :label="`${navButton === 'back' ? 'Back' : 'Forward'} in apps that ignore the side buttons`"
-          @update:model-value="(keys) => setNavigationKeys(keys)" />
+          :id="(modelValue.open ?? '').slice(APP_PREFIX.length)"
+          :name="modelValue.name"
+          :label="label"
+          :auto-open="justChose"
+          @pick="(app) => update({ open: APP_PREFIX + app.id, name: app.name })" />
+        <input
+          v-else-if="modelValue?.type === 'open'"
+          ref="target"
+          :value="
+            openKind(modelValue.open) === 'url' && !openComplete(modelValue.open)
+              ? ''
+              : (modelValue.open ?? '')
+          "
+          :placeholder="
+            openKind(modelValue.open) === 'url'
+              ? 'https://example.com'
+              : IS_MAC
+                ? '~/Documents/Notes.txt'
+                : 'C:\Users\Me\Documents'
+          "
+          :aria-label="`${label}: ${openKind(modelValue.open) === 'url' ? 'web address' : 'file or folder path'}`"
+          spellcheck="false"
+          class="h-10 min-w-0 flex-1 rounded-lg bg-field px-3 text-sm ring-1 ring-line ring-inset outline-none! placeholder:text-ink-3 focus:ring-ink"
+          @change="(event) => setTarget((event.target as HTMLInputElement).value)" />
+        <ShortcutCapture
+          v-if="modelValue && (choice === 'shortcut' || choice === 'hold')"
+          ref="capture"
+          class="min-w-0 flex-1"
+          :model-value="modelValue.keys"
+          :label="label"
+          @update:model-value="(keys) => update({ keys })" />
         <button
-          v-if="!sameKeys(navKeys[navButton], DEFAULT_NAVIGATION_KEYS[navButton])"
+          v-if="modelValue?.type === 'macro' && modelValue.macro"
           type="button"
-          class="flex size-8 shrink-0 items-center justify-center rounded-lg text-ink-3 transition-colors duration-150 hover:bg-fill hover:text-ink"
-          :aria-label="`Put back ${chordLabel(DEFAULT_NAVIGATION_KEYS[navButton])}`"
-          :title="`Put back ${chordLabel(DEFAULT_NAVIGATION_KEYS[navButton])}`"
-          @click="setNavigationKeys(null)">
-          <IconArrowCounterClockwise class="size-4" />
+          class="mr-auto text-xs text-ink-3 hover:text-ink"
+          @click="goTo('macros', modelValue.macro)">
+          Edit shared macro ›
         </button>
-      </template>
-      <button
-        v-if="macroKeys"
-        type="button"
-        class="text-xs font-medium text-accent hover:underline"
-        @click="useAsShortcut">
-        Use as shortcut
-      </button>
-    </div>
-    <div class="flex h-8 shrink-0 items-center text-xs text-ink-3">
-      <UiCheckbox
-        v-if="canRepeat"
-        :model-value="!!modelValue?.repeat"
-        :label="repeatLabel"
-        class="text-xs! text-ink-2"
-        @update:model-value="(repeat) => update({ repeat })" />
-      <span v-else class="line-clamp-2">{{ actionHint }}</span>
-    </div>
+        <template v-if="navButton && navKeys">
+          <span class="shrink-0 text-xs text-ink-3">Sends</span>
+          <ShortcutCapture
+            class="min-w-0 flex-1"
+            :model-value="navKeys[navButton]"
+            :label="`${navButton === 'back' ? 'Back' : 'Forward'} in apps that ignore the side buttons`"
+            @update:model-value="(keys) => setNavigationKeys(keys)" />
+          <button
+            v-if="!sameKeys(navKeys[navButton], DEFAULT_NAVIGATION_KEYS[navButton])"
+            type="button"
+            class="flex size-8 shrink-0 items-center justify-center rounded-lg text-ink-3 transition-colors duration-150 hover:bg-fill hover:text-ink"
+            :aria-label="`Put back ${chordLabel(DEFAULT_NAVIGATION_KEYS[navButton])}`"
+            :title="`Put back ${chordLabel(DEFAULT_NAVIGATION_KEYS[navButton])}`"
+            @click="setNavigationKeys(null)">
+            <IconArrowCounterClockwise class="size-4" />
+          </button>
+        </template>
+        <button
+          v-if="macroKeys"
+          type="button"
+          class="text-xs font-medium text-accent hover:underline"
+          @click="useAsShortcut">
+          Use as shortcut
+        </button>
+      </div>
+      <div
+        v-if="!tight || canRepeat || actionHint"
+        class="flex shrink-0 items-center text-xs text-ink-3"
+        :class="!tight && 'h-8'">
+        <UiCheckbox
+          v-if="canRepeat"
+          :model-value="!!modelValue?.repeat"
+          :label="repeatLabel"
+          class="text-xs! text-ink-2"
+          @update:model-value="(repeat) => update({ repeat })" />
+        <span v-else :class="tight ? 'leading-relaxed' : 'line-clamp-2'">{{ actionHint }}</span>
+      </div>
+    </component>
   </div>
 </template>
 
 <script setup lang="ts">
+import { ActionList, ActionPicker } from "#components";
 import type { ButtonAction } from "~/composables/useAgent";
 import { DEFAULT_NAVIGATION_KEYS, useAgent } from "~/composables/useAgent";
 import { usePage } from "~/composables/usePage";
@@ -114,8 +122,10 @@ const {
   defaultLabel,
   inheritLabel,
   inherits = false,
-  layers = "none",
   profiles = false,
+  compact = false,
+  inline = false,
+  inheritHint = "",
   defaultAction,
 } = defineProps<{
   /** Null for the button's default, where `defaultLabel` is given. */
@@ -133,10 +143,14 @@ const {
   inheritLabel?: string;
   /** The button follows the base profile, so the action shown is that choice rather than `modelValue`. */
   inherits?: boolean;
-  /** Which second-layer actions fit here; holding the layer needs a press that lasts. */
-  layers?: "hold" | "toggle" | "none";
   /** Offers switching profiles. */
   profiles?: boolean;
+  /** Leaves out rows with nothing in them, where what's below can move, instead of keeping their space. */
+  compact?: boolean;
+  /** Lists the actions in the page, filling the column, rather than in a menu. */
+  inline?: boolean;
+  /** What following the base profile does here. */
+  inheritHint?: string;
   /** What the default does, where `defaultLabel` is given, so settings that belong to that action can show. */
   defaultAction?: ButtonAction;
 }>();
@@ -146,6 +160,7 @@ const emit = defineEmits<{
   inherit: [];
 }>();
 
+const tight = computed(() => compact || inline);
 const capture = useTemplateRef("capture");
 
 /**
@@ -159,7 +174,6 @@ const choice = computed(() => {
   if (modelValue.type === "macro") return `macro:${modelValue.macro}`;
   if (modelValue.type === "open") return `open:${openKind(modelValue.open)}`;
   if (modelValue.type === "appleShortcut") return `appleShortcut:${modelValue.shortcut}`;
-  if (modelValue.type === "layer") return `layer:${modelValue.layer}`;
   if (modelValue.type === "profile") return `profile:${modelValue.profile}`;
   const preset = presetFor(modelValue);
   if (preset && !custom.value) return preset.id;
@@ -208,11 +222,6 @@ function choose(id: string, name?: string) {
         macro: id.slice(6),
       }),
     );
-  if (id.startsWith("layer:"))
-    return emit("update:modelValue", {
-      type: "layer",
-      layer: id.slice(6) as "momentary" | "toggle",
-    });
   if (id.startsWith("profile:"))
     return emit("update:modelValue", { type: "profile", profile: id.slice(8) });
   const keys =
@@ -233,15 +242,11 @@ const canRepeat = computed(
 const keepRepeat = (action: ButtonAction): ButtonAction =>
   allowRepeat && modelValue?.repeat && repeatable(action) ? { ...action, repeat: true } : action;
 const actionHint = computed(() => {
-  if (inherits)
-    return "Clicks, gestures and radial menus all come from that profile, and change with it.";
-  if (modelValue?.type === "hold") return "Keys stay down until you release the button.";
+  if (inherits) return inheritHint;
+  if (modelValue?.type === "hold")
+    return "Works like the key on your keyboard: down, and repeating, until you let go.";
   if (modelValue?.type === "press") return "One key combination, saved only on this action.";
   if (modelValue?.type === "macro") return "Shared macro. Editing it updates every assignment.";
-  if (modelValue?.type === "layer")
-    return modelValue.layer === "momentary"
-      ? "The second layer runs while you hold this button."
-      : "Each time, turns this profile's second layer on or off.";
   if (modelValue?.type === "profile")
     return "Programs with a profile of their own keep it; every other program gets this one.";
   if (modelValue?.type === "open")

@@ -247,7 +247,6 @@ const identity = (action: ButtonAction) =>
     action.keys?.join("+") ?? "",
     action.system ?? "",
     action.mouse ?? "",
-    action.layer ?? "",
     action.profile ?? "",
   ].join("|");
 const PRESETS_BY_IDENTITY = new Map(PRESETS.map((preset) => [identity(preset.action), preset]));
@@ -311,8 +310,6 @@ export function describeAction(action: ButtonAction) {
         (useAgent().state.value?.macros.find((m) => m.id === action.macro)?.name ??
           "Deleted macro") + repeat
       );
-    case "layer":
-      return action.layer === "momentary" ? "Hold second layer" : "Toggle second layer";
     case "profile": {
       const name = useAgent().state.value?.profiles.find((p) => p.id === action.profile)?.name;
       return name ? `Switch to ${name}` : "Switch to a deleted profile";

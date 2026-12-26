@@ -75,7 +75,7 @@ function onKey(event: KeyboardEvent) {
 }
 function movementHint(direction: Direction) {
   if (preset[direction].repeat) return "Repeats";
-  if (preset[direction].type === "hold") return "Keys held";
+  if (preset[direction].type === "hold") return "Keyboard key";
   return preset[direction].type === "none" ? "Unassigned" : "On movement";
 }
 function summary(direction: Direction) {

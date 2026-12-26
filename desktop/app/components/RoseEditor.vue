@@ -109,14 +109,12 @@
         <component
           :is="ROSE_ICONS[slot.item.icon ?? '']"
           v-if="slot.item.icon && ROSE_ICONS[slot.item.icon]"
-          class="size-4"
-          :class="slot.dim ? 'text-ink-3' : 'text-ink'" />
+          class="size-4" />
         <span
           class="line-clamp-2 text-[10px] leading-tight font-semibold tracking-wide uppercase"
-          :class="slot.empty ? 'text-ink-3/70' : slot.dim ? 'text-ink-3' : 'text-ink'">
+          :class="slot.empty ? 'text-ink-3/70' : 'text-ink'">
           {{ slot.text }}
         </span>
-        <span v-if="slot.inherited" class="size-1 rounded-full bg-accent" aria-hidden="true" />
       </button>
     </div>
     <p class="-mt-1 text-center text-xxs leading-relaxed text-ink-3">
@@ -128,105 +126,89 @@
     </p>
 
     <section class="flex flex-col gap-3" :aria-label="`Option ${editing + 1}`">
-      <div class="flex items-center justify-between">
-        <h4 class="text-xs font-medium text-ink-3">
-          Option {{ editing + 1 }}
-          <span class="text-ink-3/70">· {{ POSITIONS[count]?.[editing] }}</span>
-        </h4>
-        <UiCheckbox
-          :model-value="!!current.passThrough"
-          label="Same as main layer"
-          class="text-xs! text-ink-2"
-          @update:model-value="setPassThrough" />
+      <h4 class="text-xs font-medium text-ink-3">
+        Option {{ editing + 1 }}
+        <span class="text-ink-3/70">· {{ POSITIONS[count]?.[editing] }}</span>
+      </h4>
+      <UiSegmented
+        :model-value="current.items ? 'folder' : 'action'"
+        :options="KINDS"
+        :label="`Option ${editing + 1} kind`"
+        @update:model-value="(kind) => setKind(kind as 'action' | 'folder')" />
+      <div
+        v-if="current.items"
+        class="flex h-10 items-center gap-2 rounded-lg bg-fill/60 px-3 text-[13px]">
+        <IconFolder class="size-4 shrink-0 text-ink-3" />
+        <span class="min-w-0 flex-1 truncate text-ink-2">{{ folderSummary(current.items) }}</span>
+        <UiButton size="sm" @click="open(editing)">Open folder ›</UiButton>
       </div>
-
-      <p
-        v-if="current.passThrough"
-        class="rounded-lg bg-fill/60 px-3 py-2.5 text-[13px] leading-relaxed text-ink-3">
-        {{ passThroughText }}
-      </p>
-      <template v-else>
-        <UiSegmented
-          :model-value="current.items ? 'folder' : 'action'"
-          :options="KINDS"
-          :label="`Option ${editing + 1} kind`"
-          @update:model-value="(kind) => setKind(kind as 'action' | 'folder')" />
-        <div
-          v-if="current.items"
-          class="flex h-10 items-center gap-2 rounded-lg bg-fill/60 px-3 text-[13px]">
-          <IconFolder class="size-4 shrink-0 text-ink-3" />
-          <span class="min-w-0 flex-1 truncate text-ink-2">{{ folderSummary(current.items) }}</span>
-          <UiButton size="sm" @click="open(editing)">Open folder ›</UiButton>
-        </div>
-        <ActionEditor
-          v-else
-          :key="`${pathKey}:${editing}`"
-          :model-value="current.action"
-          :label="`Radial menu option ${editing + 1}`"
-          :allow-hold="false"
-          :allow-repeat="false"
-          layers="toggle"
-          profiles
-          @update:model-value="(action) => patch({ action })" />
-        <div class="flex items-center gap-2">
-          <PopoverRoot v-model:open="iconsOpen">
-            <PopoverTrigger
-              class="grid size-9 shrink-0 place-items-center rounded-lg bg-field ring-1 ring-line ring-inset hover:ring-fill-strong"
-              :aria-label="
-                current.icon ? `Icon: ${current.icon.replaceAll('-', ' ')}` : 'Choose an icon'
-              ">
-              <component
-                :is="ROSE_ICONS[current.icon]"
-                v-if="current.icon && ROSE_ICONS[current.icon]"
-                class="size-4.5" />
-              <IconImageSquare v-else class="size-4.5 text-ink-3" />
-            </PopoverTrigger>
-            <UiPopoverContent :open="iconsOpen" class="w-80 p-2">
-              <div class="grid grid-cols-8 gap-1" role="group" aria-label="Icons">
-                <button
-                  type="button"
-                  aria-label="No icon"
-                  :aria-pressed="!current.icon"
-                  class="grid size-8 place-items-center rounded-md text-xs text-ink-3"
-                  :class="!current.icon ? 'bg-ink text-on-ink' : 'hover:bg-fill'"
-                  @click="setIcon(null)">
-                  <IconProhibit class="size-4" />
-                </button>
-                <button
-                  v-for="(icon, name) in ROSE_ICONS"
-                  :key="name"
-                  type="button"
-                  :aria-label="name.replaceAll('-', ' ')"
-                  :aria-pressed="current.icon === name"
-                  class="grid size-8 place-items-center rounded-md"
-                  :class="
-                    current.icon === name
-                      ? 'bg-ink text-on-ink'
-                      : 'text-ink-2 hover:bg-fill hover:text-ink'
-                  "
-                  @click="setIcon(name)">
-                  <component :is="icon" class="size-4" />
-                </button>
-              </div>
-            </UiPopoverContent>
-          </PopoverRoot>
-          <input
-            :value="current.label ?? ''"
-            :maxlength="MAX_LABEL"
-            :placeholder="
-              current.items
-                ? 'Folder name'
-                : current.action.type === 'none'
-                  ? 'Label'
-                  : describeAction(current.action)
-            "
-            :aria-label="`Option ${editing + 1} label`"
-            class="h-9 min-w-0 flex-1 rounded-lg bg-field px-3 text-sm ring-1 ring-line ring-inset outline-none! placeholder:text-ink-3 focus:ring-ink"
-            @change="
-              (event) => patch({ label: (event.target as HTMLInputElement).value.trim() || null })
-            " />
-        </div>
-      </template>
+      <ActionEditor
+        v-else
+        :key="`${pathKey}:${editing}`"
+        :model-value="current.action"
+        :label="`Radial menu option ${editing + 1}`"
+        :allow-hold="false"
+        :allow-repeat="false"
+        profiles
+        @update:model-value="(action) => patch({ action })" />
+      <div class="flex items-center gap-2">
+        <PopoverRoot v-model:open="iconsOpen">
+          <PopoverTrigger
+            class="grid size-9 shrink-0 place-items-center rounded-lg bg-field ring-1 ring-line ring-inset hover:ring-fill-strong"
+            :aria-label="
+              current.icon ? `Icon: ${current.icon.replaceAll('-', ' ')}` : 'Choose an icon'
+            ">
+            <component
+              :is="ROSE_ICONS[current.icon]"
+              v-if="current.icon && ROSE_ICONS[current.icon]"
+              class="size-4.5" />
+            <IconImageSquare v-else class="size-4.5 text-ink-3" />
+          </PopoverTrigger>
+          <UiPopoverContent :open="iconsOpen" class="w-80 p-2">
+            <div class="grid grid-cols-8 gap-1" role="group" aria-label="Icons">
+              <button
+                type="button"
+                aria-label="No icon"
+                :aria-pressed="!current.icon"
+                class="grid size-8 place-items-center rounded-md text-xs text-ink-3"
+                :class="!current.icon ? 'bg-ink text-on-ink' : 'hover:bg-fill'"
+                @click="setIcon(null)">
+                <IconProhibit class="size-4" />
+              </button>
+              <button
+                v-for="(icon, name) in ROSE_ICONS"
+                :key="name"
+                type="button"
+                :aria-label="name.replaceAll('-', ' ')"
+                :aria-pressed="current.icon === name"
+                class="grid size-8 place-items-center rounded-md"
+                :class="
+                  current.icon === name
+                    ? 'bg-ink text-on-ink'
+                    : 'text-ink-2 hover:bg-fill hover:text-ink'
+                "
+                @click="setIcon(name)">
+                <component :is="icon" class="size-4" />
+              </button>
+            </div>
+          </UiPopoverContent>
+        </PopoverRoot>
+        <input
+          :value="current.label ?? ''"
+          :maxlength="MAX_LABEL"
+          :placeholder="
+            current.items
+              ? 'Folder name'
+              : current.action.type === 'none'
+                ? 'Label'
+                : describeAction(current.action)
+          "
+          :aria-label="`Option ${editing + 1} label`"
+          class="h-9 min-w-0 flex-1 rounded-lg bg-field px-3 text-sm ring-1 ring-line ring-inset outline-none! placeholder:text-ink-3 focus:ring-ink"
+          @change="
+            (event) => patch({ label: (event.target as HTMLInputElement).value.trim() || null })
+          " />
+      </div>
     </section>
   </div>
 </template>
@@ -261,18 +243,12 @@ import { ROSE_ICONS, roseIconPath } from "~/utils/roseIcons";
 const {
   modelValue,
   name,
-  below,
   liveButtons = [],
 } = defineProps<{
   /** The menu's own options; folders hold theirs. */
   modelValue: RoseItem[];
   /** The menu's name, which starts the folder trail. */
   name: string;
-  /**
-   * The main layer's rose options where this menu shows in a second layer, to show what passes through; null
-   * where the main layer has none. Undefined where the menu is edited on its own.
-   */
-  below?: RoseItem[] | null;
   /** Buttons showing this menu in the profile running, whose use on the mouse lights up the options. */
   liveButtons?: string[];
 }>();
@@ -342,36 +318,17 @@ function open(index: number) {
   editing.value = 0;
 }
 
-/** The main layer's option in a place of the ring showing, as far as its folders match this one's. */
-const belowLevel = computed(() => (below ? roseLevel(below, path.value) : null));
-const belowItem = (i: number) => {
-  const item = belowLevel.value?.[i];
-  return item && !item.passThrough ? item : null;
-};
-const passThroughText = computed(() => {
-  if (below === undefined)
-    return "Where a button shows this menu in its second layer, this option runs the main layer's option in the same place.";
-  const item = belowItem(editing.value);
-  return item
-    ? `Runs the main layer's option here: ${describeRoseItem(item)}.`
-    : "The main layer has no option here, so this one does nothing.";
-});
-
 const folderSummary = (options: RoseItem[]) => {
-  const named = options.filter((o) => o.items || o.action.type !== "none" || o.passThrough).length;
+  const named = options.filter((o) => o.items || o.action.type !== "none").length;
   return `${options.length} options, ${named} set. Double-click it in the wheel to open it too.`;
 };
 
-/** What the wheel shows in each place: a pass-through option shows the main layer's, dimmed. */
+/** What the wheel shows in each place. */
 const slots = computed(() =>
-  items.value.map((own, i) => {
-    const inherited = !!own.passThrough;
-    const item = inherited ? (belowItem(i) ?? { action: NOTHING }) : own;
+  items.value.map((item) => {
     const folder = !!item.items;
     const empty = !folder && item.action.type === "none";
-    const text =
-      inherited && below === undefined ? "Main layer" : empty ? "—" : describeRoseItem(item);
-    return { item, inherited, empty, folder: folder && !inherited, dim: inherited, text };
+    return { item, empty, folder, text: empty ? "—" : describeRoseItem(item) };
   }),
 );
 
@@ -394,14 +351,6 @@ function setCount(n: number) {
 function patch(change: Partial<RoseItem>) {
   emitLevel((level) =>
     level.map((item, i) => (i === editing.value ? { ...item, ...change } : item)),
-  );
-}
-
-function setPassThrough(on: boolean) {
-  patch(
-    on
-      ? { action: NOTHING, label: null, icon: null, iconPath: null, items: null, passThrough: true }
-      : { passThrough: false },
   );
 }
 

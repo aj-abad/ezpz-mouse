@@ -1,10 +1,12 @@
+using EzPz.Input;
 using EzPz.Platform;
 
 namespace EzPz.Actions;
 
 /// <summary>
 /// Starts and ends actions for held controls. A <c>hold</c> action keeps its keys down until <see cref="End"/>,
-/// and a <c>click</c> its mouse button, so apps see the press and release when the real button makes them;
+/// and a <c>click</c> its mouse button, so apps see the press and release when the real button makes them. The
+/// system repeats only a real keyboard's keys, so a <c>hold</c>'s last key is sent again here, at the user's rate;
 /// a repeating action fires again after <see cref="ButtonEngine.RepeatDelay"/> and every
 /// <see cref="ButtonEngine.RepeatInterval"/> until then. Callers serialize calls.
 /// </summary>
@@ -15,6 +17,8 @@ namespace EzPz.Actions;
 internal sealed class ActionRunner(IPlatform platform, object gate, MacroLibrary? macros = null, Action<Exception>? failed = null)
 {
     private readonly Dictionary<ushort, (ButtonAction Action, Timer? Repeat)> _active = [];
+    // The held key that repeats. Only one does, as on a keyboard, where pressing another key stops the one before.
+    private (ushort Cid, Timer Timer)? _heldRepeat;
     private readonly SemaphoreSlim _macroTurn = new(1, 1);
 
     public void Begin(ushort cid, ButtonAction action)
@@ -23,8 +27,11 @@ internal sealed class ActionRunner(IPlatform platform, object gate, MacroLibrary
         switch (action.Type)
         {
             case ActionTypes.Hold:
+                StopHeldRepeat();
                 foreach (var key in action.Keys!)
                     platform.Input.Down(key);
+                if (Repeats(action.Keys![^1]))
+                    StartHeldRepeat(cid, action.Keys[^1]);
                 break;
             case ActionTypes.Click:
                 platform.Input.MouseDown(action.Mouse!);
@@ -51,6 +58,8 @@ internal sealed class ActionRunner(IPlatform platform, object gate, MacroLibrary
         active.Repeat?.Dispose();
         if (active.Action.Type == ActionTypes.Hold)
         {
+            if (_heldRepeat?.Cid == cid)
+                StopHeldRepeat();
             foreach (var key in active.Action.Keys!.Reverse())
                 platform.Input.Up(key);
         }
@@ -58,6 +67,43 @@ internal sealed class ActionRunner(IPlatform platform, object gate, MacroLibrary
         {
             platform.Input.MouseUp(active.Action.Mouse!);
         }
+    }
+
+    // Play, mute and track keys act once a press; sent again, they would flip back and forth or skip on.
+    private static bool Repeats(string key) =>
+        !ShortcutMatcher.Modifiers.Contains(key) && key != "AudioVolumeMute" && !key.StartsWith("Media", StringComparison.Ordinal);
+
+    private void StartHeldRepeat(ushort cid, string key)
+    {
+        var (delay, interval) = platform.Input.KeyRepeat;
+        Timer timer = null!;
+        timer = new Timer(_ =>
+        {
+            lock (gate)
+            {
+                // The timer can fire once more after it's disposed, when the key may be up already.
+                if (_heldRepeat?.Timer != timer)
+                    return;
+                try
+                {
+                    platform.Input.Repeat(key);
+                }
+                catch (Exception error)
+                {
+                    // Such as a window that refuses our input coming to the front, which would fail every time.
+                    StopHeldRepeat();
+                    failed?.Invoke(error);
+                }
+            }
+        });
+        _heldRepeat = (cid, timer);
+        timer.Change(delay, interval);
+    }
+
+    private void StopHeldRepeat()
+    {
+        _heldRepeat?.Timer.Dispose();
+        _heldRepeat = null;
     }
 
     public void EndAll()

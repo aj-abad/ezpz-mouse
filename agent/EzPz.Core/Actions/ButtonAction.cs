@@ -5,11 +5,10 @@ namespace EzPz.Actions;
 
 /// <summary>
 /// What a button, or one direction of a gesture, does. <see cref="Type"/> is one of <see cref="ActionTypes"/>:
-/// <c>hold</c> keeps <see cref="Keys"/> down for as long as the button is held, <c>press</c> taps them,
+/// <c>hold</c> makes the button act as <see cref="Keys"/>, down and repeating for as long as it's held, <c>press</c> taps them,
 /// <c>system</c> runs <see cref="System"/>, <c>click</c> holds the mouse button <see cref="Mouse"/>,
-/// <c>macro</c> runs the <see cref="Actions.Macro"/> called <see cref="Macro"/>, <c>layer</c> turns on the profile's
-/// second layer as <see cref="Layer"/> says, <c>profile</c> switches to the profile <see cref="Profile"/>,
-/// <c>open</c> opens <see cref="Open"/>, <c>appleShortcut</c> runs the macOS Shortcut <see cref="Shortcut"/>, and
+/// <c>macro</c> runs the <see cref="Actions.Macro"/> called <see cref="Macro"/>, <c>profile</c> switches to the profile
+/// <see cref="Profile"/>, <c>open</c> opens <see cref="Open"/>, <c>appleShortcut</c> runs the macOS Shortcut <see cref="Shortcut"/>, and
 /// <c>none</c> does nothing.
 /// </summary>
 /// <param name="Keys"><c>KeyboardEvent.code</c> names in press order, modifiers first.</param>
@@ -20,8 +19,7 @@ namespace EzPz.Actions;
 /// </param>
 /// <param name="Mouse">For <c>click</c>: one of <see cref="MouseButtons"/>.</param>
 /// <param name="Macro">For <c>macro</c>: the macro's ID.</param>
-/// <param name="Layer">For <c>layer</c>: one of <see cref="LayerModes"/>.</param>
-/// <param name="Profile">For <c>profile</c>: the ID of a profile with no programs of its own.</param>
+/// <param name="Profile">For <c>profile</c>: the ID of the profile to make active.</param>
 /// <param name="Open">
 /// For <c>open</c>: a web address, a file or folder path, or <c>app:</c> and an app's ID from the list of apps.
 /// </param>
@@ -29,7 +27,7 @@ namespace EzPz.Actions;
 /// <param name="Name">For an app or a Shortcut: its name when it was chosen, to show without looking it up.</param>
 public sealed record ButtonAction(
     string Type, IReadOnlyList<string>? Keys = null, string? System = null, bool Repeat = false, string? Mouse = null,
-    string? Macro = null, string? Layer = null, string? Profile = null, string? Open = null, string? Shortcut = null,
+    string? Macro = null, string? Profile = null, string? Open = null, string? Shortcut = null,
     string? Name = null)
 {
     public static readonly ButtonAction Nothing = new(ActionTypes.None);
@@ -37,21 +35,16 @@ public sealed record ButtonAction(
     [JsonIgnore]
     public bool IsSet => Type != ActionTypes.None;
 
-    /// <summary>Whether it keeps the second layer on for as long as the button is held.</summary>
-    [JsonIgnore]
-    public bool HoldsLayer => Type == ActionTypes.Layer && Layer == LayerModes.Momentary;
-
     public string? Problem(IPlatform platform) => Type switch
     {
         ActionTypes.None => null,
         ActionTypes.Macro => string.IsNullOrEmpty(Macro) ? "A macro action needs a macro." : null,
-        ActionTypes.Layer or ActionTypes.Profile when Repeat => "Switching layers or profiles can't repeat.",
+        ActionTypes.Profile when Repeat => "Switching profiles can't repeat.",
         ActionTypes.Open or ActionTypes.AppleShortcut when Repeat => "Opening something or running a Shortcut can't repeat.",
         ActionTypes.Open when platform.Apps is null => "This platform can't open apps or files.",
         ActionTypes.Open => OpenTarget.Problem(Open),
         ActionTypes.AppleShortcut when platform.Shortcuts is null => "Shortcuts run only on a Mac.",
         ActionTypes.AppleShortcut => string.IsNullOrWhiteSpace(Shortcut) ? "A Shortcuts action needs a Shortcut." : null,
-        ActionTypes.Layer => Layer is LayerModes.Momentary or LayerModes.Toggle ? null : $"Unknown layer mode '{Layer}'.",
         ActionTypes.Profile => string.IsNullOrEmpty(Profile) ? "A profile action needs a profile." : null,
         ActionTypes.Hold or ActionTypes.Press when Keys is not { Count: > 0 } => "A key action needs at least one key.",
         ActionTypes.Hold or ActionTypes.Press => Keys!.FirstOrDefault(k => !platform.Input.Supports(k)) is { } key
@@ -71,7 +64,6 @@ public static class ActionTypes
     public const string System = "system";
     public const string Click = "click";
     public const string Macro = "macro";
-    public const string Layer = "layer";
     public const string Profile = "profile";
     public const string Open = "open";
     public const string AppleShortcut = "appleShortcut";
@@ -109,22 +101,18 @@ public static class OpenTarget
     }
 }
 
-/// <summary>
-/// Names for <see cref="ButtonAction.Layer"/>: <c>momentary</c> keeps the second layer on while the button is held,
-/// and <c>toggle</c> turns it on or off with each press.
-/// </summary>
-public static class LayerModes
-{
-    public const string Momentary = "momentary";
-    public const string Toggle = "toggle";
-}
-
 /// <summary>Names for <see cref="ButtonAction.Mouse"/>. Back and forward are the side buttons apps use for history.</summary>
 public static class MouseButtons
 {
     public const string Middle = "middle";
     public const string Back = "back";
     public const string Forward = "forward";
+
+    /// <summary>What a button does on its own, as an action; nothing for one whose own action can't be sent.</summary>
+    public static ButtonAction OwnAction(string button) =>
+        new[] { Middle, Back, Forward }.FirstOrDefault(b => string.Equals(b, button, StringComparison.OrdinalIgnoreCase)) is { } mouse
+            ? new ButtonAction(ActionTypes.Click, Mouse: mouse)
+            : ButtonAction.Nothing;
 }
 
 /// <summary>
@@ -187,30 +175,25 @@ public sealed record GestureActions(
     };
 
     /// <summary>
-    /// What's wrong with the directions, leaving the clicks out; the rules are the same for a gesture preset, which
-    /// has no clicks.
+    /// What's wrong with the directions, leaving the clicks out; the rules are the same for a gesture preset.
     /// </summary>
     public string? MovesProblem(IPlatform platform)
     {
-        foreach (var direction in Directions)
-        {
-            var action = this[direction];
-            if (action.Problem(platform) is { } problem)
-                return problem;
-            if (action.HoldsLayer)
-                return "A gesture direction can toggle the second layer but not hold it.";
-        }
-        return null;
+        return Directions.Select(direction => this[direction].Problem(platform)).FirstOrDefault(problem => problem is not null);
     }
 }
 
 /// <summary>
-/// Saved moves that buttons follow: editing one changes every button that uses it, in every profile. It has no
-/// clicks; those stay on each button. Built-in presets keep their IDs, so an edited one is stored under the same ID.
+/// Saved clicks and moves that buttons follow: editing one changes every button that uses it, in every profile.
+/// Built-in presets keep their IDs, so an edited one is stored under the same ID.
 /// </summary>
 /// <param name="Icon">A stored icon name, as profiles have, or null.</param>
+/// <param name="Click">What a click without movement runs, or null for what each button does on its own.</param>
+/// <param name="DoubleClick">What two quick clicks run, or null.</param>
+/// <param name="TripleClick">What three quick clicks run, or null; needs a double click.</param>
 public sealed record GesturePreset(
-    string Id, string Name, ButtonAction Up, ButtonAction Down, ButtonAction Left, ButtonAction Right, string? Icon = null)
+    string Id, string Name, ButtonAction Up, ButtonAction Down, ButtonAction Left, ButtonAction Right, string? Icon = null,
+    ButtonAction? Click = null, ButtonAction? DoubleClick = null, ButtonAction? TripleClick = null)
 {
     public GestureActions With(ButtonAction click, ButtonAction? doubleClick, ButtonAction? tripleClick) =>
         new(click, Up, Down, Left, Right, doubleClick, tripleClick);
@@ -218,8 +201,18 @@ public sealed record GesturePreset(
     [JsonIgnore]
     public IEnumerable<ButtonAction> Moves => [Up, Down, Left, Right];
 
-    public string? Problem(IPlatform platform) =>
-        string.IsNullOrWhiteSpace(Name) ? "A gesture preset needs a name." : With(ButtonAction.Nothing, null, null).MovesProblem(platform);
+    /// <summary>Every action it runs, clicks and moves alike.</summary>
+    [JsonIgnore]
+    public IEnumerable<ButtonAction> AllActions => new[] { Click, DoubleClick, TripleClick }.OfType<ButtonAction>().Concat(Moves);
+
+    public string? Problem(IPlatform platform)
+    {
+        if (string.IsNullOrWhiteSpace(Name))
+            return "A gesture preset needs a name.";
+        var click = Click ?? ButtonAction.Nothing;
+        return With(click, DoubleClick, TripleClick).MovesProblem(platform) ?? click.Problem(platform)
+            ?? new ClickActions(click, DoubleClick, TripleClick).Problem(platform);
+    }
 }
 
 /// <summary>
@@ -241,23 +234,24 @@ public sealed record ClickActions(ButtonAction Single, ButtonAction? Double, But
     {
         if (Triple is { IsSet: true } && Double is not { IsSet: true })
             return "A triple click needs a double click too.";
-        if (Most > 1 && new[] { Single, Double, Triple }.Any(a => a is { Type: ActionTypes.Hold } or { Repeat: true } or { HoldsLayer: true }))
-            return "With a double click set, each click runs once, so none of them can hold keys or a layer, or repeat.";
+        if (Most > 1 && new[] { Single, Double, Triple }.Any(a => a is { Type: ActionTypes.Hold } or { Repeat: true }))
+            return "With a double click set, each click runs once, so none of them can be a keyboard key or repeat.";
         return new[] { Double, Triple }.Select(a => a?.Problem(platform)).FirstOrDefault(p => p is not null);
     }
 }
 
 /// <summary>
 /// What one button does: a single <see cref="Action"/>, a gesture, a rose, or whatever the base profile does with it.
-/// A gesture follows a <see cref="Preset"/>, with <see cref="Action"/> and the double and triple clicks as its clicks,
-/// and a rose shows the library's <see cref="Menu"/>; <see cref="Resolve"/> fills in <see cref="Gesture"/> and
+/// A gesture follows a <see cref="Preset"/>, which has its clicks and moves, and a rose shows the library's <see cref="Menu"/>; <see cref="Resolve"/> fills in <see cref="Gesture"/> and
 /// <see cref="Rose"/> from the libraries before the engine runs them. Settings from before the libraries carry the
 /// <see cref="Gesture"/> or <see cref="Rose"/> itself until they're migrated.
 /// </summary>
 /// <param name="Button">A button ID such as "gesture"; see <see cref="Features.ReprogControls.KnownButtons"/>.</param>
 /// <param name="Mode"><c>action</c>, <c>gesture</c>, <c>rose</c> or <c>inherit</c>.</param>
-/// <param name="DoubleClick">What two quick clicks run, or null. A gesture carried whole keeps its own.</param>
-/// <param name="TripleClick">What three quick clicks run, or null.</param>
+/// <param name="DoubleClick">
+/// What two quick clicks run, or null. Set only once resolved, and in settings from before presets had the clicks.
+/// </param>
+/// <param name="TripleClick">What three quick clicks run, or null, as <paramref name="DoubleClick"/>.</param>
 /// <param name="Preset">For <c>gesture</c>: the ID of the <see cref="GesturePreset"/> it follows.</param>
 /// <param name="Rose">
 /// For <c>rose</c>: the options shown while it's held, once resolved. <see cref="Action"/> is then what a quick press
@@ -273,7 +267,7 @@ public sealed record ButtonBinding(
     public const string GestureMode = "gesture";
     public const string RoseMode = "rose";
 
-    /// <summary>Runs the base profile's binding for the same button in the same layer; the base profile can't.</summary>
+    /// <summary>Runs the base profile's binding for the same button; the base profile can't.</summary>
     public const string InheritMode = "inherit";
 
     [JsonIgnore]
@@ -304,14 +298,14 @@ public sealed record ButtonBinding(
             ActionMode when Action is null => "An action binding needs an action.",
             ActionMode => Action.Problem(platform) ?? Clicks.Problem(platform),
             GestureMode when Gesture is not null =>
-                Gesture.Click.Problem(platform) ?? Gesture.MovesProblem(platform) ?? Clicks.Problem(platform) ?? ClickHoldsLayer(Gesture.Click),
+                Gesture.Click.Problem(platform) ?? Gesture.MovesProblem(platform) ?? Clicks.Problem(platform),
             GestureMode when Preset is null => "A gesture binding needs a preset or its five actions.",
-            GestureMode when Action is null => "A gesture binding needs an action for its click.",
-            GestureMode => Action.Problem(platform) ?? Clicks.Problem(platform) ?? ClickHoldsLayer(Action),
+            GestureMode when Action is null => DoubleClick is not null || TripleClick is not null ? "A gesture's clicks are its preset's." : null,
+            GestureMode => Action.Problem(platform) ?? Clicks.Problem(platform),
             RoseMode when Rose is null && Menu is null => "A radial menu binding needs a radial menu.",
             RoseMode when DoubleClick is not null || TripleClick is not null => "A radial menu's quick press runs alone, without double or triple clicks.",
-            RoseMode when Action is { Type: ActionTypes.Hold } or { Repeat: true } or { HoldsLayer: true } =>
-                "A radial menu's quick press runs when you let go, so it can't hold keys or a layer, or repeat.",
+            RoseMode when Action is { Type: ActionTypes.Hold } or { Repeat: true } =>
+                "A radial menu's quick press runs when you let go, so it can't be a keyboard key or repeat.",
             RoseMode => Action?.Problem(platform) ?? Rose?.Problem(platform),
             InheritMode when Action is not null || Gesture is not null || Rose is not null || Menu is not null
                 || Preset is not null || DoubleClick is not null || TripleClick is not null =>
@@ -321,9 +315,6 @@ public sealed record ButtonBinding(
         };
     }
 
-    private static string? ClickHoldsLayer(ButtonAction click) =>
-        click.HoldsLayer ? "A gesture's click runs when you let go, so it can toggle the second layer but not hold it." : null;
-
     /// <summary>Every action it runs, the moves of a gesture and the options of a rose carried whole included.</summary>
     [JsonIgnore]
     public IEnumerable<ButtonAction> AllActions =>
@@ -332,8 +323,9 @@ public sealed record ButtonBinding(
             : []).Concat(Rose?.AllActions ?? []);
 
     /// <summary>
-    /// This binding as the engine runs it: a gesture with its preset's moves filled in, and a rose with its menu's
-    /// options. One whose preset or menu has gone is just its clicks.
+    /// This binding as the engine runs it: a gesture with its preset's clicks and moves filled in, and a rose with
+    /// its menu's options. One whose preset or menu has gone is just its clicks, and so is one whose preset has no
+    /// moves, so the pointer isn't held still for nothing.
     /// </summary>
     public ButtonBinding Resolve(Func<string, GesturePreset?> findPreset, Func<string, RoseMenu?> findMenu)
     {
@@ -341,11 +333,14 @@ public sealed record ButtonBinding(
             return findMenu(Menu) is { } menu
                 ? this with { Rose = menu }
                 : new ButtonBinding(Button, ActionMode, Action ?? ButtonAction.Nothing);
-        if (!IsGesture || Gesture is not null || Preset is null || Action is null)
+        if (!IsGesture || Gesture is not null || Preset is null)
             return this;
-        return findPreset(Preset) is { } preset
-            ? this with { Gesture = preset.With(Action, DoubleClick, TripleClick) }
-            : this with { Mode = ActionMode };
+        var preset = findPreset(Preset);
+        var click = Action ?? preset?.Click ?? MouseButtons.OwnAction(Button);
+        var (twice, thrice) = Action is null ? (preset?.DoubleClick, preset?.TripleClick) : (DoubleClick, TripleClick);
+        return preset is not null && preset.Moves.Any(m => m.IsSet)
+            ? this with { Gesture = preset.With(click, twice, thrice) }
+            : new ButtonBinding(Button, ActionMode, click, DoubleClick: twice, TripleClick: thrice);
     }
 
     public static ButtonBinding Hold(string button, params string[] keys) =>

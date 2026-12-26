@@ -7,7 +7,7 @@ namespace EzPz.Input;
 /// </summary>
 public sealed class ShortcutMatcher
 {
-    private static readonly HashSet<string> Modifiers =
+    internal static readonly HashSet<string> Modifiers =
         ["ShiftLeft", "ShiftRight", "ControlLeft", "ControlRight", "AltLeft", "AltRight", "MetaLeft", "MetaRight"];
 
     private sealed record Entry(int Id, string Key, HashSet<string> Modifiers);

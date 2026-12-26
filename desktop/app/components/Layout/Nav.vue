@@ -1,6 +1,6 @@
 <template>
   <!-- Links replace, as goTo does, so Back and Alt+Left have no history to walk. -->
-  <nav aria-label="Workspace" class="shrink-0">
+  <nav aria-label="Workspace" class="relative z-10 shrink-0">
     <!-- The viewport adds 2 below for its scrollbar, which makes the bottom padding match the top. -->
     <UiScrollArea
       orientation="horizontal"
