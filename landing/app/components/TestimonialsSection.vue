@@ -10,7 +10,7 @@
           <figure>
             <blockquote class="text-xl leading-snug sm:text-2xl">“{{ quote }}”</blockquote>
             <figcaption class="mt-3 text-ink-3">
-              <span class="font-medium text-ink-2">{{ name }}</span>, {{ role }}
+              <span class="font-medium text-ink-2">{{ name }}</span> {{ role }}
             </figcaption>
           </figure>
         </li>
@@ -34,14 +34,14 @@ const TESTIMONIALS: Testimonial[] = [
     role: "when asked to write a testimonial",
   },
   {
-    quote: "Sorry baby I don't know how to download from github!",
+    quote: "sorry baby I dont know how to download from github!",
     name: "My girlfriend",
-    role: "she never got to try the app",
+    role: "who never got to try the app",
   },
   {
-    quote: "I use a razer",
-    name: "A friend",
-    role: "uses a different mouse",
+    quote: "i use a razer...",
+    name: "A fellow engineer",
+    role: "who uses a different mouse",
   },
 ];
 </script>

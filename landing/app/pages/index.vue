@@ -3,6 +3,8 @@
     <main>
       <HeroSection />
       <TestimonialsSection />
+      <FaqSection />
+      <FeaturesSection />
     </main>
     <SiteFooter />
   </div>

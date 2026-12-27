@@ -26,13 +26,14 @@
             >“</span
           >
           <span class="attribution text-2xl font-medium">
-            -<NuxtLink
+            -
+            <NuxtLink
               to="https://github.com/aj-abad"
               rel="noopener noreferrer"
               target="_blank"
               class="font-semibold underline"
-              >AJ</NuxtLink
-            >, developer of “it”</span
+              >Me</NuxtLink
+            >, who developed “it”</span
           >
         </figcaption>
       </figure>
@@ -41,12 +42,13 @@
         <span aria-hidden="true" class="quote-type invisible h-0 leading-none select-none">“</span>
         <div>
           <p class="text-xl leading-snug">
-            Do everything you could with Logi Options+ and then some, without the account and
-            telemetry BS.
+            Do everything you could with Logi Options+
+            <a :href="`#${featuresSection}`">and then some</a>, without the account and telemetry
+            BS.
           </p>
           <a
             :href="DOWNLOAD_URL"
-            class="mt-6 inline-flex h-13 items-center rounded-xl bg-on-ink px-6 text-lg font-medium text-white transition-[scale,background-color] duration-150 ease-out hover:bg-black active:scale-[0.97]">
+            class="mt-6 inline-flex h-13 items-center rounded-xl bg-on-ink px-6 text-lg font-medium text-white ease-out hover:bg-black">
             Download for Windows
           </a>
         </div>
@@ -57,6 +59,7 @@
 
 <script setup lang="ts">
 import { DOWNLOAD_URL, REPO_URL } from "~/utils/links";
+import { featuresSection } from "./FeaturesSection.vue";
 </script>
 
 <style lang="postcss" scoped>
