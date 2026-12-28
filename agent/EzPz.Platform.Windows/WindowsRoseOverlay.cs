@@ -5,23 +5,27 @@ using EzPz.Svg;
 namespace EzPz.Platform.Windows;
 
 /// <summary>
-/// The rose as a layered, click-through, topmost window on a thread of its own, drawn with GDI+ into a
-/// premultiplied bitmap. The thread starts with the first rose. Calls only store the latest view and wake the
+/// The rose as an acrylic dial around the pointer, icons in its ring and the highlighted option's name in its middle:
+/// a layered, click-through, topmost window on a thread of its own, drawn with GDI+ into a premultiplied bitmap. The thread starts with the first rose. Calls only store the latest view and wake the
 /// thread, so a burst of movement draws once.
 /// </summary>
 [SupportedOSPlatform("windows")]
 internal sealed unsafe partial class WindowsRoseOverlay : IRoseOverlay
 {
-    private const float SizeDip = 440;
-    private const float RadiusDip = 186;
-    private const float GhostReachDip = RadiusDip - 6;
+    private const float SizeDip = 320;
+    private const float RadiusDip = 124, HubDip = 54;
+    private const float IconRingDip = 88, IconDip = 20;
+    private const float LineDip = 16;
+
+    // Pointer travel to the rim. It's more than the dial's radius, so a small dial doesn't make for a twitchy one.
+    private const float RimDip = 180;
 
     // WinUI's "faster" and "fast" durations.
     private const int FadeInMs = 83;
     private const int GrowMs = 167;
     private const float GrowFrom = 0.92f;
 
-    private const string CancelGlyph = "\uE711", BackGlyph = "\uE72B";
+    private const string CancelGlyph = "\uE711", BackGlyph = "\uE72B", FolderGlyph = "\uE8B7";
 
     private const uint WmApp = 0x8000 + 1;
     private const uint WmTimer = 0x0113;
@@ -38,14 +42,17 @@ internal sealed unsafe partial class WindowsRoseOverlay : IRoseOverlay
 
     // The thread's own.
     private bool _visible;
-    private long _shownAt;
+    private long _shownAt, _levelAt, _frameAt;
     private int _x, _y, _size;
     private float _scale = 1;
     private nint _memoryDc, _dib, _bits;
     private nint _bitmap, _graphics;
-    private nint _font, _glyphFont, _format;
+    private nint _font, _glyphFont, _iconFont, _format;
     private bool _animate;
     private FluentTheme? _theme;
+    private RoseView? _level;
+    // How far each option's highlight has faded in, 0 to 1, and the hub's after them.
+    private float[] _lit = [];
     // The acrylic disc and its shadow, painted once as the rose opens and drawn under every frame.
     private uint* _platePixels;
     private nint _plate;
@@ -70,7 +77,7 @@ internal sealed unsafe partial class WindowsRoseOverlay : IRoseOverlay
                 int speed;
                 if (!Native.SystemParametersInfoW(Native.GetMouseSpeed, 0, &speed, 0))
                     speed = 10;
-                return GhostReachDip * scale / PixelsPerCount(speed);
+                return RimDip * scale / PixelsPerCount(speed);
             }
             finally
             {
@@ -191,9 +198,13 @@ internal sealed unsafe partial class WindowsRoseOverlay : IRoseOverlay
         }
         if (!_visible)
             Place();
+        if (!_visible || _level is not { } level || level.Folder != view.Folder || !level.Slots.SequenceEqual(view.Slots))
+            Arrange(view);
 
-        long elapsed = _animate ? Environment.TickCount64 - _shownAt : GrowMs;
-        byte alpha = (byte)Math.Clamp(elapsed * 255 / FadeInMs, 0, 255);
+        long now = Environment.TickCount64;
+        byte alpha = _animate ? (byte)Math.Clamp((now - _shownAt) * 255 / FadeInMs, 0, 255) : (byte)255;
+        long elapsed = _animate ? now - _levelAt : GrowMs;
+        bool settled = FadeHighlights(view, now);
         // Fluent's curve for things entering, cubic-bezier(0, 0, 0, 1), solved for its parameter.
         float u = MathF.Cbrt(Math.Clamp(elapsed / (float)GrowMs, 0, 1));
         float grown = GrowFrom + (1 - GrowFrom) * u * u * (3 - 2 * u);
@@ -208,7 +219,7 @@ internal sealed unsafe partial class WindowsRoseOverlay : IRoseOverlay
         }
         Draw(view);
 
-        if (elapsed < GrowMs)
+        if (elapsed < GrowMs || !settled)
             Native.SetTimer(_hwnd, FadeTimer, 10, 0);
         else
             Native.KillTimer(_hwnd, FadeTimer);
@@ -251,6 +262,30 @@ internal sealed unsafe partial class WindowsRoseOverlay : IRoseOverlay
         int animate;
         _animate = !Native.SystemParametersInfoW(Native.GetClientAreaAnimation, 0, &animate, 0) || animate != 0;
         _shownAt = Environment.TickCount64;
+    }
+
+    /// <summary>Starts on a ring of options, the rose's own or a folder's, with nothing highlighted yet.</summary>
+    private void Arrange(RoseView view)
+    {
+        _lit = new float[view.Slots.Count + 1];
+        _level = view;
+        _levelAt = _frameAt = Environment.TickCount64;
+    }
+
+    /// <summary>Moves every highlight towards where it belongs; returns whether they're all there.</summary>
+    private bool FadeHighlights(RoseView view, long now)
+    {
+        float step = _animate ? (now - _frameAt) / (float)FadeInMs : 1;
+        _frameAt = now;
+        int target = view.Selected ?? _lit.Length - 1;
+        bool settled = true;
+        for (int i = 0; i < _lit.Length; i++)
+        {
+            float to = i == target ? 1 : 0;
+            _lit[i] = Math.Clamp(to, _lit[i] - step, _lit[i] + step);
+            settled &= _lit[i] == to;
+        }
+        return settled;
     }
 
     /// <summary>
@@ -335,9 +370,12 @@ internal sealed unsafe partial class WindowsRoseOverlay : IRoseOverlay
             Gdip.GdipDeleteFont(_font);
         if (_glyphFont != 0)
             Gdip.GdipDeleteFont(_glyphFont);
+        if (_iconFont != 0)
+            Gdip.GdipDeleteFont(_iconFont);
         // The second of each pair is Windows 10's; the icon fonts share their code points.
         _font = CreateFont("Segoe UI Variable Text", "Segoe UI", 12 * _scale);
-        _glyphFont = CreateFont("Segoe Fluent Icons", "Segoe MDL2 Assets", 14 * _scale);
+        _glyphFont = CreateFont("Segoe Fluent Icons", "Segoe MDL2 Assets", 12 * _scale);
+        _iconFont = CreateFont("Segoe Fluent Icons", "Segoe MDL2 Assets", IconDip * _scale);
     }
 
     private static nint CreateFont(string name, string fallback, float size)
@@ -351,103 +389,87 @@ internal sealed unsafe partial class WindowsRoseOverlay : IRoseOverlay
 
     private void Draw(RoseView view)
     {
-        var theme = _theme!;
-        float s = _scale, c = _size / 2f, outer = RadiusDip * s;
-        float inner = MathF.Max(outer * (float)view.CenterRatio, 44 * s);
-        int count = view.Slots.Count;
-        float width = 360f / count;
-
         Gdip.GdipDrawImageRect(_graphics, _plate, 0, 0, _size, _size);
+        float width = 360f / view.Slots.Count;
+        for (int i = 0; i < view.Slots.Count; i++)
+            DrawOption(view.Slots[i], i * width - 90, width, _lit[i], view.Selected == i ? (float)view.Reach : 0);
+        DrawHub(view);
+    }
 
-        int? lit = view.Selected is { } selected && selected < count ? selected : null;
-        if (lit is { } at)
+    /// <param name="middle">Where the option is, in degrees clockwise from the right.</param>
+    private void DrawOption(RoseSlot slot, float middle, float width, float lit, float reach)
+    {
+        var theme = _theme!;
+        float s = _scale, c = _size / 2f, inner = HubDip * s, outer = RadiusDip * s;
+        if (lit > 0)
         {
-            float middle = -90 + at * width;
-            bool empty = view.Slots[at].Empty;
-            Fill(empty ? theme.HoverFillEmpty : theme.HoverFill,
+            Fill(Fade(slot.Empty ? theme.HoverFillEmpty : theme.HoverFill, lit),
                 path => Sector(path, c, inner + 4 * s, outer - 4 * s, middle - width / 2, width, 4 * s, 6 * s));
-            if (!empty)
+            if (!slot.Empty)
             {
-                float rim = outer - 8.5f * s, sweep = 28 * s / rim * 180 / MathF.PI;
-                Stroke(theme.Accent, 3 * s,
+                // A folder's mark grows across its slice as the hand pushes on, and the folder opens when it's full.
+                float rim = outer - 8.5f * s, rest = 28 * s / rim * 180 / MathF.PI, full = width - 20 * s / rim * 180 / MathF.PI;
+                float sweep = slot.Folder ? rest + (full - rest) * reach : rest;
+                Stroke(Fade(theme.Accent, lit), 3 * s,
                     path => Gdip.GdipAddPathArc(path, c - rim, c - rim, 2 * rim, 2 * rim, middle - sweep / 2, sweep), round: true);
             }
         }
 
-        for (int i = 0; i < count; i++)
+        var (uy, ux) = MathF.SinCos(middle * MathF.PI / 180);
+        float ring = IconRingDip * s, x = c + ux * ring, y = c + uy * ring, size = IconDip * s;
+        uint color = slot.Empty ? theme.TextDisabled : theme.TextPrimary;
+        if (slot.IconPath is { } data && Icon(data) is { } icon)
+            Fill(color, path => AddIcon(path, icon, x - size / 2, y - size / 2, size), winding: true);
+        else if (slot.Folder)
+            Text(FolderGlyph, _iconFont, color, x - size, y - size, 2 * size, 2 * size);
+        else
         {
-            // The highlight's own edges stand in for the dividers beside it.
-            if (lit is { } l && (i == l || i == (l + 1) % count))
-                continue;
-            double angle = (-90 - width / 2 + i * width) * Math.PI / 180;
-            float cos = (float)Math.Cos(angle), sin = (float)Math.Sin(angle);
-            float from = inner + 12 * s, to = outer - 12 * s;
-            Line(theme.Divider, 1 * s, c + cos * from, c + sin * from, c + cos * to, c + sin * to);
+            string label = slot.Empty && slot.Label.Length == 0 ? "—" : slot.Label;
+            float chord = MathF.Min(66 * s, 2 * ring * MathF.Sin(width * MathF.PI / 360) - 4 * s), height = (2 * LineDip + 2) * s;
+            Text(label, _font, color, x - chord / 2, y - height / 2, chord, height);
         }
 
-        // The middle: letting go here runs nothing, so it lights up while the ghost is in it. In a folder it leads
-        // back, so it shows a back arrow and the folder's name instead of the cross.
-        bool home = view.Selected is null;
-        Fill(home ? theme.HoverFill : theme.ControlFill, path => Gdip.GdipAddPathEllipse(path, c - inner, c - inner, 2 * inner, 2 * inner));
-        Stroke(theme.Divider, 1 * s, path => Gdip.GdipAddPathEllipse(path, c - inner, c - inner, 2 * inner, 2 * inner));
-        float glyph = 24 * s;
-        if (view.Folder is { } folder)
+        if (slot.Folder)
         {
-            Text(BackGlyph, _glyphFont, theme.TextPrimary, c - glyph / 2, c - glyph + 2 * s, glyph, glyph);
-            Text(folder, _font, theme.TextPrimary, c - inner + 8 * s, c + 4 * s, 2 * inner - 16 * s, 18 * s);
+            // By the rim, pointing out, since pushing on to the rim is what opens it.
+            float tip = outer - 13 * s, back = tip - 3.5f * s, arm = 3.5f * s;
+            float tipX = c + ux * tip, tipY = c + uy * tip, baseX = c + ux * back, baseY = c + uy * back;
+            Line(color, 1.25f * s, baseX - uy * arm, baseY + ux * arm, tipX, tipY);
+            Line(color, 1.25f * s, baseX + uy * arm, baseY - ux * arm, tipX, tipY);
+        }
+    }
+
+    /// <summary>
+    /// The middle: the highlighted option's name, or a cross where letting go runs nothing. In a folder, resting here
+    /// leads back, so it shows a back arrow and the folder's name. Everything sits above the centre, clear of the real
+    /// pointer, which rests there.
+    /// </summary>
+    private void DrawHub(RoseView view)
+    {
+        var theme = _theme!;
+        float s = _scale, c = _size / 2f, hub = HubDip * s;
+        void Disc(nint path) => Gdip.GdipAddPathEllipse(path, c - hub, c - hub, 2 * hub, 2 * hub);
+        Fill(theme.ControlFill, Disc);
+        if (_lit[^1] > 0)
+            Fill(Fade(theme.HoverFill, _lit[^1]), Disc);
+        Stroke(theme.Divider, 1 * s, Disc);
+
+        float glyph = 24 * s, width = 84 * s, bottom = c - 5 * s;
+        var slot = view.Selected is { } selected ? view.Slots[selected] : null;
+        if (slot is { Empty: false })
+        {
+            float height = (2 * LineDip + 2) * s;
+            Text(slot.Label, _font, theme.TextPrimary, c - width / 2, bottom - height, width, height, align: 2);
+        }
+        else if (slot is null && view.Folder is { } folder)
+        {
+            float height = (LineDip + 2) * s;
+            Text(BackGlyph, _glyphFont, theme.TextPrimary, c - glyph / 2, bottom - height - 20 * s, glyph, glyph);
+            Text(folder, _font, theme.TextPrimary, c - width / 2, bottom - height, width, height, align: 2);
         }
         else
-            Text(CancelGlyph, _glyphFont, theme.TextPrimary, c - glyph / 2, c - glyph / 2, glyph, glyph);
-
-        float ring = inner + (outer - inner) * 0.52f;
-        float chord = MathF.Min(118 * s, 2 * ring * MathF.Sin(MathF.PI / count) - 10 * s);
-        for (int i = 0; i < count; i++)
-        {
-            var slot = view.Slots[i];
-            double angle = (-90 + i * width) * Math.PI / 180;
-            float x = c + (float)Math.Cos(angle) * ring, y = c + (float)Math.Sin(angle) * ring;
-            uint color = slot.Empty ? theme.TextDisabled : theme.TextPrimary;
-            var icon = slot.IconPath is { } data ? Icon(data) : null;
-            string label = slot.Empty && slot.Label.Length == 0 ? "—" : slot.Label;
-            float iconSize = 24 * s, labelHeight = 34 * s;
-            if (icon is not null)
-            {
-                Fill(color, path => AddIcon(path, icon, x - iconSize / 2, y - 22 * s, iconSize), winding: true);
-                Text(label, _font, color, x - chord / 2, y + 5 * s, chord, labelHeight, top: true);
-            }
-            else
-                Text(label, _font, color, x - chord / 2, y - labelHeight / 2, chord, labelHeight);
-            if (slot.Folder)
-            {
-                // A chevron by the rim, pointing out, since pushing on to the rim is what opens it.
-                float ux = (float)Math.Cos(angle), uy = (float)Math.Sin(angle), tip = outer - 13 * s, back = tip - 4 * s, arm = 4 * s;
-                float tipX = c + ux * tip, tipY = c + uy * tip, baseX = c + ux * back, baseY = c + uy * back;
-                Line(color, 1.5f * s, baseX - uy * arm, baseY + ux * arm, tipX, tipY);
-                Line(color, 1.5f * s, baseX + uy * arm, baseY - ux * arm, tipX, tipY);
-            }
-        }
-
-        float reach = GhostReachDip * s;
-        DrawGhost(c + (float)view.GhostX * reach, c + (float)view.GhostY * reach, s);
+            Text(CancelGlyph, _glyphFont, slot is null ? theme.TextPrimary : theme.TextDisabled, c - glyph / 2, c - 32 * s, glyph, glyph);
     }
-
-    /// <summary>A translucent arrow where the pointer would be, since the real one stays still while the rose is open.</summary>
-    private void DrawGhost(float x, float y, float s)
-    {
-        float[] arrow = Arrow;
-        float k = 1.05f * s;
-        void Shape(nint path)
-        {
-            Gdip.GdipStartPathFigure(path);
-            for (int i = 2; i < arrow.Length; i += 2)
-                Gdip.GdipAddPathLine(path, x + arrow[i - 2] * k, y + arrow[i - 1] * k, x + arrow[i] * k, y + arrow[i + 1] * k);
-            Gdip.GdipClosePathFigure(path);
-        }
-        Fill(Argb(215, 255, 255, 255), Shape);
-        Stroke(Argb(150, 0, 0, 0), 1.1f * s, Shape);
-    }
-
-    private static readonly float[] Arrow = [0, 0, 0, 17, 4.2f, 13, 7.2f, 19.5f, 10, 18.3f, 7.1f, 12, 12.5f, 12];
 
     private IReadOnlyList<PathFigure>? Icon(string data)
     {
@@ -533,18 +555,18 @@ internal sealed unsafe partial class WindowsRoseOverlay : IRoseOverlay
         Gdip.GdipDeletePen(pen);
     }
 
-    private void Text(string text, nint font, uint color, float x, float y, float width, float height, bool top = false)
+    private void Text(string text, nint font, uint color, float x, float y, float width, float height, int align = 1)
     {
         if (text.Length == 0)
             return;
-        Gdip.GdipSetStringFormatLineAlign(_format, top ? 0 : 1);
+        Gdip.GdipSetStringFormatLineAlign(_format, align);
         Gdip.GdipCreateSolidFill(color, out var brush);
         var rect = new Gdip.RectF(x, y, width, height);
         Gdip.GdipDrawString(_graphics, text, text.Length, font, &rect, _format, brush);
         Gdip.GdipDeleteBrush(brush);
     }
 
-    private static uint Argb(int a, int r, int g, int b) => (uint)(a << 24 | r << 16 | g << 8 | b);
+    private static uint Fade(uint color, float opacity) => (uint)((color >> 24) * opacity + 0.5f) << 24 | color & 0xFFFFFF;
 
     private static partial class Native
     {
@@ -695,7 +717,6 @@ internal sealed unsafe partial class WindowsRoseOverlay : IRoseOverlay
         [LibraryImport(Library)] public static partial int GdipDeletePath(nint path);
         [LibraryImport(Library)] public static partial int GdipStartPathFigure(nint path);
         [LibraryImport(Library)] public static partial int GdipClosePathFigure(nint path);
-        [LibraryImport(Library)] public static partial int GdipAddPathLine(nint path, float x1, float y1, float x2, float y2);
         [LibraryImport(Library)] public static partial int GdipAddPathArc(nint path, float x, float y, float width, float height, float start, float sweep);
         [LibraryImport(Library)] public static partial int GdipAddPathEllipse(nint path, float x, float y, float width, float height);
         [LibraryImport(Library)]

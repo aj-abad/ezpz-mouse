@@ -90,8 +90,8 @@
           <h3 class="text-xs font-medium text-ink-2">How it works</h3>
           <ul class="flex list-disc flex-col gap-1.5 pl-4 text-xs leading-relaxed text-ink-3">
             <li>
-              Hold the button: the menu opens around the pointer, which stays still while a ghost
-              cursor moves.
+              Hold the button: the menu opens around the pointer, which stays still while you
+              choose.
             </li>
             <li>
               Move toward an option and let go to run it. Letting go in the middle runs nothing.

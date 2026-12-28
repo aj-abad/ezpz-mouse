@@ -14,7 +14,7 @@ internal static unsafe class AcrylicDisc
     /// The width and height of the picture of the screen, whatever the monitor's scale. The blur hides the lost
     /// detail, and the small size keeps the work short enough to do as the rose opens.
     /// </summary>
-    public const int BackdropSize = 110;
+    public const int BackdropSize = 80;
 
     // Three box blurs of this radius come near a Gaussian of 30 DIPs, acrylic's own, at four DIPs to a pixel.
     private const int BlurRadius = 7;

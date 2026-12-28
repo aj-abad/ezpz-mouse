@@ -65,7 +65,7 @@ public class RoseTests
     }
 
     [Fact]
-    public void TheGhostStaysInsideTheRoseSoTurningBackAnswersAtOnce()
+    public void ThePositionStaysInsideTheRoseSoTurningBackAnswersAtOnce()
     {
         var tracker = Tracker(4);
         tracker.Add(Mm(40), 0);
@@ -74,6 +74,20 @@ public class RoseTests
         // Far past the edge, coming back the radius plus a little crosses straight to the other side.
         tracker.Add(-Mm(RoseTracker.RadiusMm + 5), 0);
         Assert.Equal(3, tracker.Selected);
+    }
+
+    [Fact]
+    public void ReachRunsFromTheMiddlesEdgeToWhereAFolderOpens()
+    {
+        var tracker = Tracker(4);
+        tracker.Add(0, -Mm(RoseTracker.CenterMm - 0.5));
+        Assert.Equal(0, tracker.Reach);
+        tracker.Add(0, -Mm((RoseTracker.FolderMm - RoseTracker.CenterMm) / 2 + 0.5));
+        Assert.Equal(0.5, tracker.Reach, 2);
+        Assert.False(tracker.AtRim);
+        tracker.Add(0, -Mm(20));
+        Assert.Equal(1, tracker.Reach);
+        Assert.True(tracker.AtRim);
     }
 
     [Fact]

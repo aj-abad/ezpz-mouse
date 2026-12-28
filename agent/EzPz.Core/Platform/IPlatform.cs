@@ -139,18 +139,17 @@ public interface IPrograms
 /// <summary>One option of a rose as the overlay draws it.</summary>
 /// <param name="IconPath">SVG path data on a 256-unit square, or null for a label alone.</param>
 /// <param name="Empty">Nothing runs here; it's drawn dimmed.</param>
-/// <param name="Folder">It opens a ring of its own when the ghost is pushed on to the rim.</param>
+/// <param name="Folder">It opens a ring of its own when pushed on to the rim.</param>
 public sealed record RoseSlot(string Label, string? IconPath, bool Empty, bool Folder = false);
 
-/// <summary>What the rose overlay shows: its options clockwise from the top, and where the ghost cursor is.</summary>
-/// <param name="Selected">The highlighted option, or null with the ghost in the middle.</param>
-/// <param name="GhostX">The ghost cursor's position, -1 to 1 across the rose, y growing downwards.</param>
-/// <param name="CenterRatio">The middle's share of the radius, where letting go runs nothing.</param>
+/// <summary>What the rose overlay shows: its options clockwise from the top, and the one highlighted.</summary>
+/// <param name="Selected">The highlighted option, or null in the middle, where letting go runs nothing.</param>
+/// <param name="Reach">How far the hand has pushed from the middle's edge to where a folder opens, 0 to 1.</param>
 /// <param name="Folder">
 /// The name of the folder whose options these are, or null for the rose's own. In a folder, resting in the middle goes back.
 /// </param>
 public sealed record RoseView(
-    IReadOnlyList<RoseSlot> Slots, int? Selected, double GhostX, double GhostY, double CenterRatio, string? Folder = null);
+    IReadOnlyList<RoseSlot> Slots, int? Selected, double Reach, string? Folder = null);
 
 /// <summary>
 /// Draws a rose around the pointer, above every window, without taking focus or clicks. Calls come from the
@@ -160,7 +159,7 @@ public interface IRoseOverlay
 {
     /// <summary>
     /// How many sensor counts would take the real pointer from the rose's middle to its rim on the monitor it's on,
-    /// so the ghost can move at the pointer's speed, or null where that isn't known.
+    /// so the rose answers at the pointer's speed, or null where that isn't known.
     /// </summary>
     double? CountsToRim => null;
 

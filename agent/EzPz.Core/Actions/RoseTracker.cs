@@ -1,8 +1,8 @@
 namespace EzPz.Actions;
 
 /// <summary>
-/// Turns pointer movement while a rose is open into a ghost cursor and the option it points at. Movement is in
-/// sensor counts at the mouse's DPI, y growing downwards. The ghost stays inside the rose: pushing past the edge
+/// Turns pointer movement while a rose is open into a position in it and the option there. Movement is in
+/// sensor counts at the mouse's DPI, y growing downwards. The position stays inside the rose: pushing past the edge
 /// drags its reach along, so turning back towards the middle answers at once rather than after the overshoot.
 /// </summary>
 /// <remarks>
@@ -19,7 +19,7 @@ public sealed class RoseTracker
     /// <summary>Desk travel from the middle before an option is highlighted.</summary>
     public const double CenterMm = 3.6;
 
-    /// <summary>Desk travel from the middle at which a highlighted folder opens: just short of the rim, where the ghost stops.</summary>
+    /// <summary>Desk travel from the middle at which a highlighted folder opens: just short of the rim, where the position stops.</summary>
     public const double FolderMm = RadiusMm - 0.75;
 
     /// <summary>
@@ -38,7 +38,7 @@ public sealed class RoseTracker
     public int Dpi { get; set; } = 1000;
 
     /// <summary>
-    /// Sensor counts from the middle to the rim, so the ghost speeds up with the DPI as the pointer does, or null
+    /// Sensor counts from the middle to the rim, so the rose speeds up with the DPI as the pointer does, or null
     /// for <see cref="RadiusMm"/> of desk travel at any DPI.
     /// </summary>
     public double? CountsToRim { get; set; }
@@ -46,19 +46,19 @@ public sealed class RoseTracker
     /// <summary>The highlighted option's index, or null in the middle.</summary>
     public int? Selected { get; private set; }
 
-    /// <summary>Whether the ghost has left the middle at any point in this press.</summary>
+    /// <summary>Whether the position has left the middle at any point in this press.</summary>
     public bool LeftCenter { get; private set; }
 
-    /// <summary>The ghost's position, -1 to 1 across the rose, y growing downwards.</summary>
+    /// <summary>The position, -1 to 1 across the rose, y growing downwards.</summary>
     public double X => _xMm / RadiusMm;
 
     public double Y => _yMm / RadiusMm;
 
-    /// <summary>Whether the ghost has been pushed out to the rim, where a highlighted folder opens.</summary>
+    /// <summary>Whether the position has been pushed out to the rim, where a highlighted folder opens.</summary>
     public bool AtRim => Math.Sqrt(_xMm * _xMm + _yMm * _yMm) >= FolderMm;
 
-    /// <summary>The middle's share of the rose's radius, where nothing is highlighted.</summary>
-    public static double CenterRatio => CenterMm / RadiusMm;
+    /// <summary>How far the position is from the middle's edge to where a folder opens, 0 to 1.</summary>
+    public double Reach => Math.Clamp((Math.Sqrt(_xMm * _xMm + _yMm * _yMm) - CenterMm) / (FolderMm - CenterMm), 0, 1);
 
     /// <summary>How many options the ring showing has.</summary>
     public int Count { get; private set; } = RoseMenu.MinItems;
@@ -85,7 +85,7 @@ public sealed class RoseTracker
         LeftCenter = leftCenter;
     }
 
-    /// <summary>Moves the ghost; returns whether <see cref="Selected"/> changed.</summary>
+    /// <summary>Moves the position; returns whether <see cref="Selected"/> changed.</summary>
     public bool Add(int dx, int dy)
     {
         if (_stale)

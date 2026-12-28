@@ -51,9 +51,9 @@ public sealed class ButtonEngine : IAsyncDisposable
         public List<int> Path { get; } = [];
         public IReadOnlyList<RoseItem> Level { get; set; } = menu.Items;
         public bool Visible { get; set; }
-        /// <summary>Whether the ghost has highlighted an option in this ring, so resting in its middle goes back.</summary>
+        /// <summary>Whether an option has been highlighted in this ring, so resting in its middle goes back.</summary>
         public bool LeftLevelCenter { get; set; }
-        /// <summary>When the ghost, resting in a folder's middle, goes back to the ring before.</summary>
+        /// <summary>When resting in a folder's middle goes back to the ring before.</summary>
         public long? BackAt { get; set; }
     }
 
@@ -95,7 +95,7 @@ public sealed class ButtonEngine : IAsyncDisposable
     /// <summary>A rose press shorter than this that never left the middle is a click.</summary>
     public const int RoseClickMs = 250;
 
-    /// <summary>How long the ghost rests in a folder's middle, after leaving it, before the ring before comes back.</summary>
+    /// <summary>How long a rest in a folder's middle, after leaving it, lasts before the ring before comes back.</summary>
     public const int RoseBackMs = 350;
 
     private ButtonEngine(MxDevice device, IPlatform platform)
@@ -517,7 +517,7 @@ public sealed class ButtonEngine : IAsyncDisposable
             ShowRose(rose);
     }
 
-    /// <summary>The ghost pushed on to the rim of a folder: its options take the ring's place, the ghost back in the middle.</summary>
+    /// <summary>The hand pushed on to the rim of a folder: its options take the ring's place, starting from the middle.</summary>
     private void OpenFolder(OpenRose rose, int index)
     {
         rose.Path.Add(index);
@@ -531,7 +531,7 @@ public sealed class ButtonEngine : IAsyncDisposable
         ShowRose(rose);
     }
 
-    /// <summary>The ghost rested in a folder's middle: the ring the folder is in comes back, the ghost in its middle.</summary>
+    /// <summary>The hand rested in a folder's middle: the ring the folder is in comes back, starting from its middle.</summary>
     private void LeaveFolder(OpenRose rose)
     {
         rose.Path.RemoveAt(rose.Path.Count - 1);
@@ -555,7 +555,7 @@ public sealed class ButtonEngine : IAsyncDisposable
         string? folder = rose.Path.Count > 0
             ? Label(RoseMenu.At(rose.Menu.Items, rose.Path.Take(rose.Path.Count - 1))![rose.Path[^1]])
             : null;
-        overlay.Show(new RoseView(slots, _roseTracker.Selected, _roseTracker.X, _roseTracker.Y, RoseTracker.CenterRatio, folder));
+        overlay.Show(new RoseView(slots, _roseTracker.Selected, _roseTracker.Reach, folder));
     }
 
     /// <summary>
