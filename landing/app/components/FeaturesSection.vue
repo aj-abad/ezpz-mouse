@@ -8,11 +8,14 @@
       <article class="mt-12 grid items-center gap-12 sm:mt-16 lg:grid-cols-2 lg:gap-16">
         <div class="max-w-prose">
           <h3 class="text-3xl leading-tight font-semibold tracking-tight sm:text-4xl">
-            A radial menu in one motion
+            Radial menus
           </h3>
+          <p class="text-lg text-ink-2 font-medium mb-3">
+            An improvement of a feature that no one asked for, that no one asked for.
+          </p>
           <p class="mt-4 text-lg leading-relaxed text-ink-2">
-            Hold a button, push towards what you want, and let go. Your pointer stays where you left
-            it, and coming back to the middle cancels.
+            L*gi cooked with the gestures feature, but let's be honest: no one asked for the awful
+            actions ring that
           </p>
           <p class="mt-4 text-lg leading-relaxed text-ink-2">
             Each ring holds up to eight options, and folders can go inside folders. On an MX Master
@@ -25,68 +28,19 @@
       <div class="mt-20 grid gap-16 border-t border-line pt-16 sm:mt-28 lg:grid-cols-2">
         <article class="flex flex-col">
           <h3 class="text-3xl leading-tight font-semibold tracking-tight">
-            Gestures that keep going
+            A dedicated gaming profile
           </h3>
-          <p class="mt-4 max-w-prose text-lg leading-relaxed text-ink-2">
-            Swipe several times in one hold, or keep moving to keep turning the volume up. Drift
-            sideways on the way and it won’t skip your song.
+          <p class="text-lg text-ink-2 font-medium mb-3">
+            For the sweats who game on a 100hz mouse for some reason.
           </p>
           <p class="mt-4 max-w-prose text-lg leading-relaxed text-ink-2">
-            Swipes are measured in millimetres on your desk, so they feel the same at any DPI.
-            Double and triple clicks get actions of their own.
-          </p>
-          <figure class="mt-10 flex items-center gap-8 lg:mt-auto lg:pt-10">
-            <svg viewBox="0 0 120 200" aria-hidden="true" class="h-50 shrink-0 fill-none">
-              <path
-                d="M52 190 C46 166 70 154 62 130 S38 98 56 76 S84 44 70 12"
-                class="stroke-lilac"
-                stroke-width="4"
-                stroke-linecap="round" />
-              <path
-                d="M58 24 L70 10 L80 26"
-                class="stroke-lilac"
-                stroke-width="4"
-                stroke-linecap="round"
-                stroke-linejoin="round" />
-              <path
-                v-for="y in [160, 130, 100, 70, 40]"
-                :key="y"
-                :d="`M4 ${y} H116`"
-                class="stroke-white/25"
-                stroke-dasharray="3 5" />
-            </svg>
-            <figcaption class="text-ink-3">
-              <span class="block text-xl font-medium text-ink">Volume up, five times</span>
-              One wobbly swipe, zero skipped tracks
-            </figcaption>
-          </figure>
-        </article>
-
-        <article class="flex flex-col">
-          <h3 class="text-3xl leading-tight font-semibold tracking-tight">
-            A profile just for games
-          </h3>
-          <p class="mt-4 max-w-prose text-lg leading-relaxed text-ink-2">
-            Turn it on once, and it takes over whenever something goes fullscreen. Your apps’ own
-            profiles still win, and you can list exceptions.
+            Enable it once and it takes over any full screen app by default. Your app-specific
+            profiles still take precedence, and you can list exceptions.
           </p>
           <p class="mt-4 max-w-prose text-lg leading-relaxed text-ink-2">
             The buttons a game wouldn’t recognize act as numpad keys, held for as long as you hold
             them. Bind them in the game like any other key.
           </p>
-          <dl class="mt-10 divide-y divide-line border-y border-line lg:mt-auto">
-            <div
-              v-for="{ button, key } in GAME_KEYS"
-              :key="button"
-              class="flex items-center justify-between py-3.5 text-lg">
-              <dt>{{ button }}</dt>
-              <dd>
-                <kbd class="rounded-lg bg-panel px-3 py-1.5 font-sans text-base ring-1 ring-line">
-                  {{ key }}
-                </kbd>
-              </dd>
-            </div>
-          </dl>
         </article>
       </div>
 

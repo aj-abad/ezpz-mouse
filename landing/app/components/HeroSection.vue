@@ -12,7 +12,7 @@
             <span class="select-none pointer-events-none text-black/60" aria-hidden="true">“</span>
             <div>
               <span>It’s like </span> <br />
-              <span>Logi Options+,</span> <br />
+              <span aria-label="that one other mouse app">L*gi Opt**ns+,</span> <br />
               but better.<span
                 class="select-none pointer-events-none text-black/60"
                 aria-hidden="true"
@@ -31,20 +31,20 @@
               to="https://github.com/aj-abad"
               rel="noopener noreferrer"
               target="_blank"
-              class="font-semibold underline"
-              >Me</NuxtLink
-            >, who developed “it”</span
+              class="font-semibold underline">
+              Me</NuxtLink
+            >, who developed it</span
           >
         </figcaption>
       </figure>
 
-      <div class="mt-8 max-w-sm pb-8 flex">
+      <div class="mt-12 max-w-[55ch] text-pretty pb-8 flex">
         <span aria-hidden="true" class="quote-type invisible h-0 leading-none select-none">“</span>
         <div>
-          <p class="text-xl leading-snug">
-            Do everything you could with Logi Options+
-            <a :href="`#${featuresSection}`">and then some</a>, without the account and telemetry
-            BS.
+          <p class="text-xl leading-snug font-medium">
+            Do everything you can with the purple mouse app
+            <a :href="`#${featuresSection}`" class="underline">and then some</a>, without the
+            account and telemetry BS.
           </p>
           <a
             :href="DOWNLOAD_URL"
