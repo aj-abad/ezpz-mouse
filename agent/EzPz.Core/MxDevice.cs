@@ -9,17 +9,14 @@ public sealed record FeatureEntry(byte Index, ushort Id, byte Version, bool Hidd
     public string Name => FeatureIds.NameOf(Id);
 }
 
-/// <summary>An MX mouse connected directly over Bluetooth, with its feature table resolved.</summary>
+/// <summary>An MX mouse connected over Bluetooth or through a Bolt receiver, with its feature table resolved.</summary>
 public sealed class MxDevice : IAsyncDisposable
 {
     public const ushort LogitechVendorId = 0x046D;
-    // Bluetooth Logitech devices expose HID++ long reports on this vendor collection.
-    private const ushort BluetoothHidppUsagePage = 0xFF43;
-    private const ushort BluetoothHidppLongUsage = 0x0202;
 
     private readonly Dictionary<ushort, byte> _indexes = [];
 
-    public HidDeviceInfo Interface { get; }
+    public MouseLink Link { get; }
     public HidppChannel Channel { get; }
     public IReadOnlyList<FeatureEntry> Features { get; private set; } = [];
     public ReprogControls Controls { get; }
@@ -29,31 +26,42 @@ public sealed class MxDevice : IAsyncDisposable
     public HostSettings Hosts { get; }
     public DeviceInfo Info { get; }
 
-    private MxDevice(HidDeviceInfo device, Stream stream)
+    private MxDevice(MouseLink link, Stream stream)
     {
-        Interface = device;
-        Channel = new HidppChannel(stream);
+        Link = link;
+        Channel = new HidppChannel(stream, link.DeviceIndex);
         Controls = new ReprogControls(this);
         Pointer = new PointerSettings(this);
         Wheels = new WheelSettings(this);
         Haptics = new HapticSettings(this);
         Hosts = new HostSettings(this);
         Info = new DeviceInfo(this);
+
+        if (link.Receiver is not { } receiver)
+            return;
+        receiver.MouseLost += OnMouseLost;
+        // It may have gone before the line above.
+        if (!receiver.InReach(link.DeviceIndex))
+            OnMouseLost(link.DeviceIndex);
     }
 
-    public static IEnumerable<HidDeviceInfo> FindBluetooth(IHidBackend hid) =>
-        hid.Enumerate(LogitechVendorId)
-            .Where(d => d.UsagePage == BluetoothHidppUsagePage && d.Usage == BluetoothHidppLongUsage);
+    private void OnMouseLost(byte slot)
+    {
+        if (slot == Link.DeviceIndex)
+            Channel.Fail(new IOException("The mouse went out of the Bolt receiver's reach."));
+    }
+
+    /// <summary>Opens a mouse connected directly, over Bluetooth.</summary>
+    public static Task<MxDevice> OpenAsync(IHidBackend hid, HidDeviceInfo device, CancellationToken cancel = default, Func<MxDevice, Task>? first = null) =>
+        OpenAsync(hid, new MouseLink(device, HidppChannel.DirectDevice, device.ProductId), cancel, first);
 
     /// <param name="first">
     /// Runs before the feature table is read, which takes dozens of calls, for what can't wait for them. It finds the
     /// features it needs with <see cref="FindFeatureAsync"/>.
     /// </param>
-    public static async Task<MxDevice> OpenAsync(IHidBackend hid, HidDeviceInfo? device = null, CancellationToken cancel = default, Func<MxDevice, Task>? first = null)
+    public static async Task<MxDevice> OpenAsync(IHidBackend hid, MouseLink link, CancellationToken cancel = default, Func<MxDevice, Task>? first = null)
     {
-        device ??= FindBluetooth(hid).FirstOrDefault()
-            ?? throw new InvalidOperationException("No Logitech mouse is connected over Bluetooth.");
-        var mx = new MxDevice(device, hid.Open(device));
+        var mx = new MxDevice(link, hid.Open(link.Interface));
         try
         {
             if (first is not null)
@@ -67,6 +75,9 @@ public sealed class MxDevice : IAsyncDisposable
             throw;
         }
     }
+
+    // Behind a receiver, the interface's name is the receiver's.
+    private string Label => Link.Receiver is null ? Link.Interface.Product : "The mouse";
 
     public bool Has(ushort featureId) => _indexes.ContainsKey(featureId);
 
@@ -92,7 +103,7 @@ public sealed class MxDevice : IAsyncDisposable
     public async Task<byte[]> CallAsync(ushort featureId, byte function, params byte[] args)
     {
         if (!_indexes.TryGetValue(featureId, out var index))
-            throw new NotSupportedException($"{Interface.Product} has no {FeatureIds.NameOf(featureId)} feature");
+            throw new NotSupportedException($"{Label} has no {FeatureIds.NameOf(featureId)} feature");
         try
         {
             return await Channel.CallAsync(index, function, args);
@@ -114,7 +125,7 @@ public sealed class MxDevice : IAsyncDisposable
     public Task SendAsync(ushort featureId, byte function, params byte[] args) =>
         _indexes.TryGetValue(featureId, out var index)
             ? Channel.SendAsync(index, function, args)
-            : throw new NotSupportedException($"{Interface.Product} has no {FeatureIds.NameOf(featureId)} feature");
+            : throw new NotSupportedException($"{Label} has no {FeatureIds.NameOf(featureId)} feature");
 
     public bool TryGetIndex(ushort featureId, out byte index) => _indexes.TryGetValue(featureId, out index);
 
@@ -137,5 +148,10 @@ public sealed class MxDevice : IAsyncDisposable
         Features = features;
     }
 
-    public ValueTask DisposeAsync() => Channel.DisposeAsync();
+    public ValueTask DisposeAsync()
+    {
+        if (Link.Receiver is { } receiver)
+            receiver.MouseLost -= OnMouseLost;
+        return Channel.DisposeAsync();
+    }
 }

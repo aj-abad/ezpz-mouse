@@ -31,6 +31,7 @@ public sealed class AgentService(IPlatform platform, SettingsStore store) : IAsy
     private readonly System.Collections.Concurrent.ConcurrentDictionary<string, DateTime> _iconMisses = new();
     private readonly string[] _systemActions = [.. SystemActions.All.Where(platform.SupportsSystem)];
     private AgentSettings _settings = store.Load();
+    private readonly MouseFinder _mice = new(platform.Hid);
     private MxDevice? _device;
     private ButtonEngine? _engine;
     private ThumbWheelEngine? _thumb;
@@ -137,6 +138,8 @@ public sealed class AgentService(IPlatform platform, SettingsStore store) : IAsy
         {
             Log.Write($"Watching which program is in front failed; profiles won't follow programs: {error.Message}");
         }
+        _mice.Found += PollNow;
+        _mice.Failed += problem => Log.Write($"Using the Bolt receiver failed: {problem}");
         try
         {
             _arrivals = platform.Hid.WatchArrivals(MxDevice.LogitechVendorId, PollNow);
@@ -256,13 +259,22 @@ public sealed class AgentService(IPlatform platform, SettingsStore store) : IAsy
 
     private async Task<bool> TryConnectAsync()
     {
-        var found = MxDevice.FindBluetooth(platform.Hid).FirstOrDefault();
-        if (found is null)
-            return false;
+        var links = await _mice.FindAsync();
+        // Another Logitech device, or a Bluetooth mouse the system still lists, mustn't hide the one that works.
+        foreach (var link in links)
+        {
+            if (await TryConnectAsync(link))
+                break;
+        }
+        return links.Count > 0;
+    }
+
+    private async Task<bool> TryConnectAsync(MouseLink link)
+    {
         try
         {
             var since = Stopwatch.StartNew();
-            _device = await MxDevice.OpenAsync(platform.Hid, found, first: mx => ApplyScrollDirectionAsync(mx, "on connecting", since));
+            _device = await MxDevice.OpenAsync(platform.Hid, link, first: mx => ApplyScrollDirectionAsync(mx, "on connecting", since));
             _lost = false;
             _device.Channel.Disconnected += _ =>
             {
@@ -276,14 +288,15 @@ public sealed class AgentService(IPlatform platform, SettingsStore store) : IAsy
             await StartPointScrollAsync(_deviceState);
             _batteryReadAt = DateTime.UtcNow;
             _error = null;
-            Log.Write($"Connected to {_deviceState.Name}");
+            Log.Write($"Connected to {_deviceState.Name} over {link.Connection}");
+            return true;
         }
         catch (Exception error)
         {
             Log.Write($"Connecting failed: {error.Message}");
             await DropDeviceAsync($"Couldn't talk to the mouse: {error.Message}");
+            return false;
         }
-        return true;
     }
 
     private async Task<bool> DropDeviceAsync(string? reason)
@@ -624,7 +637,7 @@ public sealed class AgentService(IPlatform platform, SettingsStore store) : IAsy
         var wheel = mx.Has(FeatureIds.HiResWheel) ? await mx.Wheels.GetHiResWheelAsync() : (Features.HiResWheelState?)null;
 
         return new DeviceState(
-            name, $"{mx.Interface.ProductId:X4}", main?.ToString() ?? "",
+            name, mx.Link.Connection is MouseConnection.Bolt ? "bolt" : "bluetooth", $"{mx.Link.ProductId:X4}", main?.ToString() ?? "",
             new BatteryState(battery.Percent, battery.Charging),
             new DpiState(dpi, defaultDpi, range.Min, range.Max, range.Step),
             new SmartShiftSettings(shift.Ratchet, shift.AutoDisengage, shift.Torque, shiftCaps.TunableTorque,
@@ -1249,6 +1262,8 @@ public sealed class AgentService(IPlatform platform, SettingsStore store) : IAsy
             throw new ArgumentException("That profile was deleted.");
         if (id == Profile.GameId)
             throw new ArgumentException("The game profile runs in every fullscreen program, so it can't be given its own.");
+        if (id == Profile.DefaultId)
+            throw new ArgumentException("The default profile can't be assigned to programs.");
         foreach (var program in programs)
         {
             if (settings.ProfileFor(program) is { } other && other.Id != id)
@@ -1340,6 +1355,10 @@ public sealed class AgentService(IPlatform platform, SettingsStore store) : IAsy
         _arrivals?.Dispose();
         _recorder?.Dispose();
         platform.KeyWatch?.Stop();
-        await _queue.RunAsync(() => DropDeviceAsync(null));
+        await _queue.RunAsync(async () =>
+        {
+            await DropDeviceAsync(null);
+            await _mice.DisposeAsync();
+        });
     }
 }

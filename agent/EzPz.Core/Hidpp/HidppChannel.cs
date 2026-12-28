@@ -30,6 +30,7 @@ public sealed class HidppChannel : IAsyncDisposable
     private TaskCompletionSource<byte[]>? _pending;
     private byte _pendingFeature;
     private byte _pendingFunction;
+    private Exception? _failure;
 
     public event Action<HidppEvent>? EventReceived;
     public event Action<Exception>? Disconnected;
@@ -56,6 +57,7 @@ public sealed class HidppChannel : IAsyncDisposable
             _pendingFeature = featureIndex;
             _pendingFunction = (byte)((function << 4) | _softwareId);
             _pending = reply;
+            ThrowIfFailed();
             await _stream.WriteAsync(Report(featureIndex, _pendingFunction, args), cancel);
             return await reply.Task.WaitAsync(ReplyTimeout, cancel);
         }
@@ -74,6 +76,7 @@ public sealed class HidppChannel : IAsyncDisposable
         await _gate.WaitAsync(cancel);
         try
         {
+            ThrowIfFailed();
             await _stream.WriteAsync(Report(featureIndex, (byte)((function << 4) | _softwareId), args), cancel);
         }
         finally
@@ -111,9 +114,26 @@ public sealed class HidppChannel : IAsyncDisposable
         }
         catch (Exception error)
         {
-            _pending?.TrySetException(error);
-            Disconnected?.Invoke(error);
+            Fail(error);
         }
+    }
+
+    /// <summary>
+    /// Ends the channel: the call waiting and any after it fail at once. For a mouse behind a receiver, whose
+    /// collection stays open when the mouse goes.
+    /// </summary>
+    public void Fail(Exception error)
+    {
+        if (Interlocked.CompareExchange(ref _failure, error, null) is not null)
+            return;
+        _pending?.TrySetException(error);
+        Disconnected?.Invoke(error);
+    }
+
+    private void ThrowIfFailed()
+    {
+        if (Volatile.Read(ref _failure) is { } error)
+            throw new IOException(error.Message, error);
     }
 
     private void Dispatch(ReadOnlySpan<byte> report)

@@ -100,7 +100,7 @@ public sealed unsafe partial class MacHid : IHidBackend
         {
             nint pair = Cf.CFArrayGetValueAtIndex(pairs, i);
             if (Cf.ToLong(Cf.CFDictionaryGetValue(pair, pageKey)) is { } page && Cf.ToLong(Cf.CFDictionaryGetValue(pair, usageKey)) is { } usage)
-                found.Add(new HidDeviceInfo($"{id}:{page:X4}:{usage:X4}", vendorId, product, (ushort)page, (ushort)usage, name));
+                found.Add(new HidDeviceInfo($"{id}:{page:X4}:{usage:X4}", vendorId, product, (ushort)page, (ushort)usage, name, $"{id}"));
         }
         Cf.CFRelease(pageKey);
         Cf.CFRelease(usageKey);

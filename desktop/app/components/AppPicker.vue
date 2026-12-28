@@ -2,12 +2,12 @@
   <PopoverRoot v-model:open="open">
     <PopoverTrigger
       :aria-label="`${label}: ${name || 'choose an app'}`"
-      class="flex h-10 w-full items-center gap-2 rounded-lg bg-field px-3 text-left text-sm ring-1 ring-line ring-inset hover:ring-fill-strong data-[state=open]:ring-ink">
+      class="group flex h-10 w-full items-center gap-2 rounded-lg bg-field px-3 text-left text-sm ring-1 ring-line ring-inset hover:ring-fill-strong data-[state=open]:ring-ink">
       <IconAppWindow class="size-4 shrink-0 text-ink-3" />
       <span class="min-w-0 flex-1 truncate" :class="!name && 'text-ink-3'">{{
         name || "Choose an app"
       }}</span>
-      <IconCaretDown class="size-4 shrink-0 text-ink-3" />
+      <UIDropdownCaret />
     </PopoverTrigger>
     <PopoverPortal>
       <PopoverContent
@@ -70,7 +70,7 @@ import {
 
 import type { AppInfo } from "~/composables/useAgent";
 import { useAgent } from "~/composables/useAgent";
-import { IconAppWindow, IconCaretDown, IconCheck } from "~/utils/icons";
+import { IconAppWindow, IconCheck } from "~/utils/icons";
 
 /** Picks one of the apps the agent lists; `id` is the app's ID, without the `app:` an action stores. */
 const {

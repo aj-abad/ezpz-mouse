@@ -64,6 +64,18 @@ public sealed class WindowsHid : IHidBackend
         var product = HidNative.HidD_GetProductString(handle, name, (uint)(name.Length * sizeof(char)))
             ? new string(name).TrimEnd('\0')
             : "";
-        return new HidDeviceInfo(path, attributes.VendorId, attributes.ProductId, caps.UsagePage, caps.Usage, product);
+        return new HidDeviceInfo(path, attributes.VendorId, attributes.ProductId, caps.UsagePage, caps.Usage, product, GroupOf(path));
+    }
+
+    // Collections of one interface differ in the "&colNN" of the hardware ID and the last number of the instance ID:
+    // \\?\hid#vid_046d&pid_c548&mi_02&col01#8&1a2b3c4d&0&0000#{guid}
+    private static string GroupOf(string path)
+    {
+        var parts = path.ToLowerInvariant().Split('#');
+        if (parts.Length < 3)
+            return path;
+        int collection = parts[1].IndexOf("&col", StringComparison.Ordinal);
+        int number = parts[2].LastIndexOf('&');
+        return collection < 0 || number < 0 ? path : $"{parts[1][..collection]}#{parts[2][..number]}";
     }
 }

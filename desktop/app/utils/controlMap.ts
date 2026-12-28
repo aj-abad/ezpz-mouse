@@ -6,6 +6,8 @@ export type ControlId =
 /** What the column beside the drawing can open: a control, or the pointer and wheel settings. */
 export type PanelId = ControlId | "pointscroll";
 
+export const POINT_SCROLL_LABEL = "Point and scroll";
+
 export interface Point {
   x: number;
   y: number;

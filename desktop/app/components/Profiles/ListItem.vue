@@ -72,7 +72,7 @@
         v-else-if="profile.programs.length"
         class="pointer-events-none relative ml-auto size-4 shrink-0 text-ink-3" />
 
-      <PopoverRoot v-model:open="assigning">
+      <PopoverRoot v-if="!isDefaultProfile(profile)" v-model:open="assigning">
         <PopoverAnchor as="template" :reference="row ?? undefined" />
         <UIPopoverContent :open="assigning" class="w-76 p-4">
           <ProfilesGameExceptions v-if="isGame" />
@@ -100,7 +100,7 @@ import {
   IconTrash,
 } from "~/utils/icons";
 import type { MenuEntry } from "~/utils/menu";
-import { isBuiltInProfile, isGameProfile } from "~/utils/profiles";
+import { isBuiltInProfile, isDefaultProfile, isGameProfile } from "~/utils/profiles";
 
 const { profile } = defineProps<{ profile: ProfileSummary }>();
 
@@ -157,7 +157,7 @@ const menu = computed<MenuEntry[]>(() => [
         { label: "Rename", icon: IconPencilSimple, select: startRenaming },
         { label: "Change icon…", icon: IconImage, select: () => (pickingIcon.value = true) },
       ]),
-  ...(state.value?.followsPrograms
+  ...(state.value?.followsPrograms && !isDefaultProfile(profile)
     ? [
         {
           label: isGame.value ? "Exceptions…" : "Assign to programs…",

@@ -1,31 +1,31 @@
 <template>
-  <div class="isolate">
-    <UIScrollArea
-      overlay
-      class="h-full [&>.ui-scrollbar]:mt-20 [&>.ui-scrollbar]:mb-4"
-      content-class="px-6 pt-20 pb-4"
-      :viewport-attrs="{ class: 'blur-ends scroll-pt-20 scroll-pb-16' }">
-      <div role="toolbar" aria-label="Profiles" class="flex flex-col">
-        <div class="mb-3 flex flex-col">
-          <ProfilesListItem v-for="profile in builtIn" :key="profile.id" :profile="profile" />
-        </div>
-        <ProfilesListItem v-for="profile in custom" :key="profile.id" :profile="profile" />
-
-        <UIContextMenu :items="addMenu">
-          <button
-            type="button"
-            class="blur-ends-pinned sticky bottom-4 flex shrink-0 items-center gap-1.5 rounded-lg p-1 text-ink-2 hover:bg-fill mt-2 bg-ink/5"
-            @click="create()">
-            <span class="grid size-8 shrink-0 place-items-center">
-              <IconPlus class="size-6" />
-            </span>
-            <span class="truncate px-1 text-sm font-medium grow">New profile</span>
-            <div class="size-8"></div>
-          </button>
-        </UIContextMenu>
+  <!-- Isolated, so its rows stay under the nav they scroll behind. -->
+  <UIScrollArea
+    overlay
+    class="isolate [&>.ui-scrollbar]:mt-20 [&>.ui-scrollbar]:mb-4"
+    content-class="px-5 pt-20 pb-4"
+    :viewport-attrs="{ class: 'blur-ends scroll-pt-20 scroll-pb-16' }">
+    <div role="toolbar" aria-label="Profiles" class="flex flex-col">
+      <div class="mb-3 flex flex-col">
+        <ProfilesListItem v-for="profile in builtIn" :key="profile.id" :profile="profile" />
       </div>
-    </UIScrollArea>
-  </div>
+      <ProfilesListItem v-for="profile in custom" :key="profile.id" :profile="profile" />
+
+      <UIContextMenu :items="addMenu">
+        <button
+          type="button"
+          class="blur-ends-pinned sticky bottom-4 mt-2 flex shrink-0 items-center gap-1.5 rounded-lg bg-ink/5 p-1 text-ink-2 hover:bg-fill"
+          @click="create()">
+          <span class="grid size-8 shrink-0 place-items-center">
+            <IconPlus class="size-6" />
+          </span>
+          <span class="grow truncate px-1 text-sm font-medium">New profile</span>
+          <!-- As wide as the icon, which centres the label. -->
+          <span class="size-8 shrink-0" />
+        </button>
+      </UIContextMenu>
+    </div>
+  </UIScrollArea>
 </template>
 
 <script setup lang="ts">
@@ -46,11 +46,7 @@ const profiles = computed(() =>
   (state.value?.profiles ?? []).filter((p) => state.value?.followsPrograms || !isGameProfile(p)),
 );
 /** The default profile, then the game profile, which the agent lists last. */
-const builtIn = computed(() =>
-  profiles.value
-    .filter(isBuiltInProfile)
-    .sort((a, b) => Number(isGameProfile(a)) - Number(isGameProfile(b))),
-);
+const builtIn = computed(() => profiles.value.filter(isBuiltInProfile));
 const custom = computed(() => profiles.value.filter((p) => !isBuiltInProfile(p)));
 /** The profile the page shows and edits. */
 const shown = computed(() => view.profile.value);

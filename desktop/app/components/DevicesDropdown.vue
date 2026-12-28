@@ -12,8 +12,7 @@
         <span class="ml-auto text-sm font-normal text-ink inline-block whitespace-nowrap">
           Connected devices
         </span>
-        <IconCaretDown
-          class="size-4.5 m-1 shrink-0 text-ink-2 transition-transform duration-100 group-data-[state=open]:rotate-180" />
+        <UIDropdownCaret class="m-1" />
       </PopoverTrigger>
     </UIContextMenu>
 
@@ -106,13 +105,7 @@ import { PopoverAnchor, PopoverRoot, PopoverTrigger } from "reka-ui";
 
 import type { HostsInfo } from "~/composables/useAgent";
 import { useAgent } from "~/composables/useAgent";
-import {
-  IconArrowsLeftRight,
-  IconCaretDown,
-  IconPencilSimple,
-  IconPlus,
-  IconX,
-} from "~/utils/icons";
+import { IconArrowsLeftRight, IconPencilSimple, IconPlus, IconX } from "~/utils/icons";
 import type { MenuEntry } from "~/utils/menu";
 
 type Channel = HostsInfo["channels"][number];

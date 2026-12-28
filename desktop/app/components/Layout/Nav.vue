@@ -1,10 +1,8 @@
 <template>
-  <!-- Links replace, as goTo does, so Back and Alt+Left have no history to walk. -->
-  <nav aria-label="Workspace" class="relative z-10 shrink-0">
-    <!-- The viewport adds 2 below for its scrollbar, which makes the bottom padding match the top. -->
+  <nav aria-label="Workspace" class="fixed bg-red-500/50 w-full z-10 shrink-0">
     <UIScrollArea
       orientation="horizontal"
-      content-class="flex w-max gap-1 px-6 pt-6 pb-4"
+      content-class="flex w-max gap-1 px-5 items-center"
       :viewport-attrs="{ tabindex: -1 }">
       <DevicesDropdown v-if="ready && device?.hosts" :hosts="device.hosts" />
       <NuxtLink

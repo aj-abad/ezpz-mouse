@@ -70,8 +70,9 @@ public sealed record ProfileSummary(
     string Id, string Name, string? Icon, IReadOnlyList<string> Programs, IReadOnlyList<ButtonBinding> Bindings,
     ThumbWheelSettings ThumbWheel, PointScroll PointScroll);
 
+/// <param name="Connection">"bluetooth" or "bolt".</param>
 public sealed record DeviceState(
-    string Name, string ProductId, string Firmware, BatteryState Battery, DpiState Dpi, SmartShiftSettings SmartShift,
+    string Name, string Connection, string ProductId, string Firmware, BatteryState Battery, DpiState Dpi, SmartShiftSettings SmartShift,
     HapticsState Haptics, ForceState? ForceButton, IReadOnlyList<ButtonState> Buttons, ThumbWheelDevice? ThumbWheel, HostsInfo? Hosts,
     bool? ScrollInverted);
 

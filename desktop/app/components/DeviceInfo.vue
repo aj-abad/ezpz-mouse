@@ -7,8 +7,7 @@
         ref="trigger"
         class="group flex shrink-0 items-center gap-1.5 rounded-lg p-1 hover:bg-fill bg-ink/5 data-[state=open]:bg-fill">
         {{ device.name }}
-        <IconCaretDown
-          class="size-4.5 shrink-0 text-ink-2 transition-transform duration-100 group-data-[state=open]:rotate-180" />
+        <UIDropdownCaret />
       </PopoverTrigger>
     </UIContextMenu>
     <UIPopoverContent
@@ -19,10 +18,8 @@
         <dt class="text-ink-3">Name</dt>
         <dd class="font-medium">{{ device.name }}</dd>
         <dt class="text-ink-3">Connection</dt>
-        <dd class="font-medium">Bluetooth</dd>
-        <dt class="text-ink-3">Battery</dt>
         <dd class="font-medium">
-          {{ device.battery.percent }}%{{ device.battery.charging ? ", charging" : "" }}
+          {{ device.connection === "bolt" ? "Logi Bolt" : "Bluetooth" }}
         </dd>
         <dt class="text-ink-3">Firmware</dt>
         <dd class="font-mono text-xs leading-5">{{ device.firmware }}</dd>
@@ -57,7 +54,7 @@ import { PopoverAnchor, PopoverRoot, PopoverTrigger } from "reka-ui";
 
 import type { DeviceState } from "~/composables/useAgent";
 import { useAgent } from "~/composables/useAgent";
-import { IconCaretDown, IconCopy, IconInfo, IconPower } from "~/utils/icons";
+import { IconCopy, IconInfo, IconPower } from "~/utils/icons";
 import type { MenuEntry } from "~/utils/menu";
 import { copyText } from "~/utils/menu";
 

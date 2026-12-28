@@ -2,10 +2,10 @@
   <PopoverRoot v-model:open="open">
     <PopoverTrigger
       :aria-label="`${label}: ${current.label}`"
-      class="flex h-10 w-full items-center gap-2 rounded-lg bg-field px-3 text-left text-sm ring-1 ring-line ring-inset hover:ring-fill-strong data-[state=open]:ring-ink">
+      class="group flex h-10 w-full items-center gap-2 rounded-lg bg-field px-3 text-left text-sm ring-1 ring-line ring-inset hover:ring-fill-strong data-[state=open]:ring-ink">
       <span class="min-w-0 flex-1 truncate">{{ current.label }}</span>
       <span v-if="current.hint" class="shrink-0 text-xs text-ink-3">{{ current.hint }}</span>
-      <IconCaretDown class="size-4 shrink-0 text-ink-3" />
+      <UIDropdownCaret />
     </PopoverTrigger>
     <PopoverPortal>
       <PopoverContent
@@ -77,7 +77,7 @@ import {
 
 import type { ActionChoiceProps } from "~/composables/useActionChoices";
 import { needsKeys, useActionChoices } from "~/composables/useActionChoices";
-import { IconCaretDown, IconCheck } from "~/utils/icons";
+import { IconCheck } from "~/utils/icons";
 
 /** Picks an action from a menu, where it's one setting among several. ActionList shows the same choices in place. */
 const {

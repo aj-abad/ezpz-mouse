@@ -8,6 +8,9 @@ export const GAME_PROFILE_ID = "game";
 export const isGameProfile = (profile: Pick<ProfileSummary, "id">) =>
   profile.id === GAME_PROFILE_ID;
 
+export const isDefaultProfile = (profile: Pick<ProfileSummary, "id">) =>
+  profile.id === DEFAULT_PROFILE_ID;
+
 /** The default and game profiles come with the app, so they keep their names and can't be deleted. */
 export const isBuiltInProfile = (profile: Pick<ProfileSummary, "id">) =>
-  profile.id === DEFAULT_PROFILE_ID || isGameProfile(profile);
+  isDefaultProfile(profile) || isGameProfile(profile);

@@ -118,6 +118,7 @@ export interface ShortcutInfo {
 
 export interface DeviceState {
   name: string;
+  connection: "bluetooth" | "bolt";
   productId: string;
   firmware: string;
   battery: { percent: number; charging: boolean };

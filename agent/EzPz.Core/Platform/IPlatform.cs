@@ -1,7 +1,9 @@
 namespace EzPz.Platform;
 
 /// <summary>One HID top-level collection.</summary>
-public sealed record HidDeviceInfo(string Path, ushort VendorId, ushort ProductId, ushort UsagePage, ushort Usage, string Product);
+/// <param name="Group">The same for every collection of one HID interface, to tell two identical receivers' apart.</param>
+public sealed record HidDeviceInfo(
+    string Path, ushort VendorId, ushort ProductId, ushort UsagePage, ushort Usage, string Product, string Group = "");
 
 public interface IHidBackend
 {

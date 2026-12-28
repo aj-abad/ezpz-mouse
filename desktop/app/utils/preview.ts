@@ -330,6 +330,7 @@ export function previewState(): AgentState {
     },
     device: {
       name: "MX Master 4 for Mac",
+      connection: "bluetooth",
       productId: "B042",
       firmware: "RBM 27.03 build 0019",
       battery: { percent: 65, charging: false },

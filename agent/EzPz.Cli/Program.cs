@@ -13,6 +13,8 @@ const string Usage = """
                                                direction repeats, --trace saves them as JSON lines
       mx haptic <waveform>                     Play a haptic waveform, such as Completed or Knock
       mx hold <button>=<key> ... [--seconds N] Hold keyboard keys while mouse buttons are held
+      mx pair                                  Pair a mouse to a Logi Bolt receiver, replacing the pairing on its
+                                               current Easy-Switch channel
       mx rose [count]                          Show the radial menu overlay with a ghost circling it, without the mouse
       mx icon <program> <file.png>             Save a program's icon, as profiles show it, such as chrome.exe
 
@@ -39,7 +41,13 @@ if (args is ["icon", var program, var iconFile])
 try
 {
     var platform = Platforms.Current();
-    await using var mx = await MxDevice.OpenAsync(platform.Hid);
+    await using var mice = new MouseFinder(platform.Hid);
+    mice.Failed += problem => Console.Error.WriteLine($"Using the Bolt receiver failed: {problem}");
+    if (args[0] == "pair")
+        return await Pair(platform, mice);
+    var link = (await mice.FindAsync()).FirstOrDefault()
+        ?? throw new InvalidOperationException("No Logitech mouse is connected over Bluetooth or a Bolt receiver.");
+    await using var mx = await MxDevice.OpenAsync(platform.Hid, link);
     if (Environment.GetEnvironmentVariable("EZPZ_TRACE") is "1")
         mx.Channel.EventReceived += e => Console.WriteLine($"  trace: feature {e.FeatureIndex} event {e.Function} {Convert.ToHexString(e.Payload)}");
     return args[0] switch
@@ -55,6 +63,53 @@ try
 catch (Exception error) when (error is InvalidOperationException or NotSupportedException or HidppException or IOException or TimeoutException)
 {
     return Fail(error.Message);
+}
+
+static async Task<int> Pair(EzPz.Platform.IPlatform platform, MouseFinder mice)
+{
+    await using var pairing = await mice.OpenPairingAsync();
+    if (pairing is null)
+        return Fail("No Logi Bolt receiver is plugged in.");
+    if (Environment.GetEnvironmentVariable("EZPZ_TRACE") is "1")
+        pairing.Traced += report => Console.WriteLine($"  trace: {report}");
+    if (platform.IsOptionsPlusRunning())
+        Console.WriteLine("Note: Logi Options+ is running and may interfere; quit it if pairing fails.");
+
+    using var stop = new CancellationTokenSource();
+    ConsoleCancelEventHandler cancel = (_, e) => { e.Cancel = true; stop.Cancel(); };
+    Console.CancelKeyPress += cancel;
+    try
+    {
+        Console.WriteLine($"""
+            Switch the mouse to the Easy-Switch channel to use. Pairing replaces what's on it.
+            Then hold the Easy-Switch button until its light blinks fast. Looking for {BoltPairing.DiscoveryTime.TotalSeconds:F0}s; Ctrl+C cancels.
+            """);
+        var mouse = await pairing.DiscoverAsync(found =>
+        {
+            Console.WriteLine($"Found {found.Name}{(found.IsMouse ? "" : ", which isn't a mouse; still looking")}");
+            return found.IsMouse;
+        }, stop.Token);
+        if (mouse is null)
+            return Fail("No mouse in pairing mode was found.");
+
+        byte slot = await pairing.PairAsync(mouse, clicks =>
+        {
+            Console.WriteLine("\nClick these on the mouse, in order:\n");
+            foreach (var (i, right) in clicks.Index())
+                Console.WriteLine($"  {i + 1,2}. {(right ? "         RIGHT" : "LEFT")}");
+            Console.WriteLine("\nThen press left and right together.");
+        }, stop.Token);
+        Console.WriteLine($"\nPaired {mouse.Name} in slot {slot}.");
+        return 0;
+    }
+    catch (OperationCanceledException)
+    {
+        return Fail("Cancelled.");
+    }
+    finally
+    {
+        Console.CancelKeyPress -= cancel;
+    }
 }
 
 // Draws the overlay as a held rose would, so its look can be checked without a mouse.
@@ -98,7 +153,7 @@ static int Fail(string message)
 
 static async Task<int> Info(MxDevice mx)
 {
-    Console.WriteLine($"{await mx.Info.GetNameAsync()}  (PID {mx.Interface.ProductId:X4}, Bluetooth)");
+    Console.WriteLine($"{await mx.Info.GetNameAsync()}  (PID {mx.Link.ProductId:X4}, {mx.Link.Connection})");
     foreach (var fw in await mx.Info.GetFirmwareAsync())
         Console.WriteLine($"  {fw.TypeName,-12} {fw}");
     var battery = await mx.Info.GetBatteryAsync();

@@ -2,9 +2,9 @@
   <SelectRoot v-model="value">
     <SelectTrigger
       :aria-label="label"
-      class="flex h-10 w-full items-center justify-between gap-2 rounded-lg bg-field px-3 text-sm ring-1 ring-line ring-inset hover:ring-fill-strong data-[state=open]:ring-ink">
+      class="group flex h-10 w-full items-center justify-between gap-2 rounded-lg bg-field px-3 text-sm ring-1 ring-line ring-inset hover:ring-fill-strong data-[state=open]:ring-ink">
       <SelectValue :placeholder="placeholder" />
-      <IconCaretDown class="size-4 text-ink-3" />
+      <UIDropdownCaret />
     </SelectTrigger>
     <SelectPortal>
       <SelectContent
@@ -44,7 +44,7 @@ import {
   SelectValue,
 } from "reka-ui";
 
-import { IconCaretDown, IconCheck } from "~/utils/icons";
+import { IconCheck } from "~/utils/icons";
 
 /** The accessible name; the trigger shows the chosen option instead. */
 defineProps<{ options: { value: string; label: string }[]; label: string; placeholder?: string }>();

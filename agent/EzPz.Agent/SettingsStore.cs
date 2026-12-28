@@ -14,7 +14,7 @@ namespace EzPz.Agent;
 /// <param name="Icon">A stored icon name the app draws for the profile, or null for its initial.</param>
 /// <param name="Programs">
 /// Program IDs, such as "chrome.exe", that run this profile while they're in front, whichever profile is active.
-/// It can be the active one too, and then also runs everywhere else.
+/// It can be the active one too, and then also runs everywhere else. The built-in profiles have none.
 /// </param>
 /// <param name="PointScroll">Pointer and scroll wheel settings, or null until a mouse has been there to take them from.</param>
 public sealed record Profile(
@@ -260,6 +260,10 @@ public sealed record AgentSettings(
             ? seeded.WithProfile(Profile.GameId, p => p with { Bindings = Profile.Game.Bindings })
             : seeded;
     }
+
+    /// <summary>Unbinds the default profile from programs, which it could once be assigned to.</summary>
+    public AgentSettings WithoutDefaultPrograms() =>
+        BaseProfile.Programs is null ? this : WithProfile(Profile.DefaultId, p => p with { Programs = null });
 }
 
 public sealed record LegacyMapping(string Button, string Key);
@@ -301,7 +305,7 @@ public sealed class SettingsStore
             var json = JsonNode.Parse(System.IO.File.ReadAllText(SettingsPath), documentOptions: Protocol.Document);
             bool hadRetired = DropRetiredActions(json);
             var settings = json.Deserialize(AgentJson.Default.AgentSettings) ?? AgentSettings.Empty;
-            var migrated = settings.Migrated().WithGameSeeded();
+            var migrated = settings.Migrated().WithGameSeeded().WithoutDefaultPrograms();
             if (hadRetired || !ReferenceEquals(migrated, settings))
                 Save(migrated);
             return migrated;
