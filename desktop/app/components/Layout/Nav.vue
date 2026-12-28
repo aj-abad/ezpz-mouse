@@ -27,8 +27,9 @@
 </template>
 
 <script setup lang="ts">
+import { IconGestures, IconRadials } from "#components";
 import { useAgent } from "~/composables/useAgent";
-import { IconAsterisk, IconPath, IconStack, IconVibrate } from "~/utils/icons";
+import { IconStack, IconVibrate } from "~/utils/icons";
 const { state, device, pipeConnected } = useAgent();
 const ready = computed(() => pipeConnected.value && !!device.value);
 
@@ -43,13 +44,13 @@ const links = computed(() => [
   {
     href: "/gestures",
     label: "Gestures",
-    icon: IconPath,
+    icon: IconGestures,
     count: state.value?.gesturePresets.length ?? 0,
   },
   {
     href: "/radial-menus",
     label: "Radial menus",
-    icon: IconAsterisk,
+    icon: IconRadials,
     count: state.value?.roseMenus.length ?? 0,
   },
   {

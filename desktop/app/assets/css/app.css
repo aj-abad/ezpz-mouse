@@ -141,17 +141,20 @@ body {
    the window is see-through, and a backdrop filter would lay a second coat of its scrim over the first. */
 .blur-ends {
   --blur-top: 5rem;
+  /* Where a row's top edge is when it's level with the button pinned over the bottom, and when it's just clear of it. */
+  --blur-bottom-full: 3.5rem;
   --blur-bottom: 6.5rem;
 }
 
 .blur-ends-row {
   animation-name: blur-in, blur-out;
   animation-duration: auto;
+  animation-fill-mode: backwards, none;
   animation-timing-function: linear;
   /* Without an inset of its own, each would start from the scroll padding rather than the edge. */
   animation-timeline: view(0px), view(0px);
   animation-range:
-    cover 0% cover var(--blur-bottom),
+    cover var(--blur-bottom-full) cover var(--blur-bottom),
     cover calc(100% - var(--blur-top)) cover 100%;
 }
 
@@ -168,14 +171,13 @@ body {
   }
 }
 
-/* An older WebKit on a Mac fades them instead. */
+/* An older WebKit on a Mac fades them at the top instead, and blurs them only right behind the pinned button, which a
+   fade at the bottom would take with it. */
 @supports not (animation-timeline: view()) {
   .blur-ends {
-    mask-image: linear-gradient(
-      to bottom,
-      rgb(0 0 0 / 0.1),
-      black var(--blur-top) calc(100% - var(--blur-bottom)),
-      rgb(0 0 0 / 0.1)
-    );
+    mask-image: linear-gradient(to bottom, rgb(0 0 0 / 0.1), black var(--blur-top));
+  }
+  .blur-ends-pinned {
+    backdrop-filter: blur(10px);
   }
 }

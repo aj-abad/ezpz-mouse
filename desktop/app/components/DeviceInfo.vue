@@ -5,10 +5,10 @@
     <UIContextMenu :items="menu">
       <PopoverTrigger
         ref="trigger"
-        class="group flex h-8 items-center gap-1.5 rounded-lg px-2 transition-colors hover:bg-fill data-[state=open]:bg-fill">
+        class="group flex shrink-0 items-center gap-1.5 rounded-lg p-1 hover:bg-fill bg-ink/5 data-[state=open]:bg-fill">
         {{ device.name }}
         <IconCaretDown
-          class="size-4 text-ink-3 transition-transform group-data-[state=open]:rotate-180" />
+          class="size-4.5 shrink-0 text-ink-2 transition-transform duration-100 group-data-[state=open]:rotate-180" />
       </PopoverTrigger>
     </UIContextMenu>
     <UIPopoverContent

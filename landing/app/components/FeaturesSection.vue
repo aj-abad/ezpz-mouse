@@ -34,12 +34,8 @@
             For the sweats who game on a 100hz mouse for some reason.
           </p>
           <p class="mt-4 max-w-prose text-lg leading-relaxed text-ink-2">
-            Enable it once and it takes over any full screen app by default. Your app-specific
-            profiles still take precedence, and you can list exceptions.
-          </p>
-          <p class="mt-4 max-w-prose text-lg leading-relaxed text-ink-2">
-            The buttons a game wouldn’t recognize act as numpad keys, held for as long as you hold
-            them. Bind them in the game like any other key.
+            Enable it once and it activates in any full screen app with app-specific profiles still
+            taking precedence. Assigns numpad keys to the mouse buttons by default.
           </p>
         </article>
       </div>

@@ -13,7 +13,7 @@
           Connected devices
         </span>
         <IconCaretDown
-          class="size-4.5 m-1 shrink-0 text-ink-3 transition-transform duration-100 group-data-[state=open]:rotate-180" />
+          class="size-4.5 m-1 shrink-0 text-ink-2 transition-transform duration-100 group-data-[state=open]:rotate-180" />
       </PopoverTrigger>
     </UIContextMenu>
 

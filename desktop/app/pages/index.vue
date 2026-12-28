@@ -1,8 +1,7 @@
 <template>
-  <!-- Placed against the layout's workspace rather than its scroller, so it reaches under the links and scrolls alone. -->
   <ProfilesList class="absolute inset-y-0 left-0 w-62" />
 
-  <div class="flex h-full pl-50">
+  <div class="flex h-full pl-54">
     <div class="grow relative min-w-0 px-6 flex flex-col">
       <ProfilesBreadcrumb class="shrink-0" />
       <div class="flex min-h-0 grow items-center justify-center">

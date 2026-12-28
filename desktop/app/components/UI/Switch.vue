@@ -3,13 +3,14 @@
     v-model="checked"
     :id="id"
     :aria-label="ariaLabel"
-    class="relative inline-flex h-6 w-10 shrink-0 items-center rounded-full bg-fill-strong transition-colors data-[state=checked]:bg-ink">
+    class="relative inline-flex shrink-0 items-center rounded-full bg-fill-strong transition-colors data-[state=checked]:bg-ink"
+    :class="size === 'sm' ? 'h-5 w-8' : 'h-6 w-10'">
     <SwitchThumb as-child>
       <motion.span
-        class="block size-5 rounded-full shadow-sm"
-        :class="checked ? 'bg-on-ink' : 'bg-white'"
+        class="block rounded-full shadow-sm"
+        :class="[size === 'sm' ? 'size-4' : 'size-5', checked ? 'bg-on-ink' : 'bg-white']"
         :initial="false"
-        :animate="{ x: checked ? 18 : 2 }"
+        :animate="{ x: checked ? (size === 'sm' ? 14 : 18) : 2 }"
         :transition="FAST" />
     </SwitchThumb>
   </SwitchRoot>
@@ -21,6 +22,6 @@ import { SwitchRoot, SwitchThumb } from "reka-ui";
 
 import { FAST } from "~/utils/motion";
 
-defineProps<{ id?: string; ariaLabel?: string }>();
+const { size = "md" } = defineProps<{ id?: string; ariaLabel?: string; size?: "sm" | "md" }>();
 const checked = defineModel<boolean>({ required: true });
 </script>

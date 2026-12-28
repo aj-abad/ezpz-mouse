@@ -1,9 +1,8 @@
 <template>
   <div v-if="isMac" class="h-7 shrink-0" />
   <header class="flex h-10 shrink-0 items-center border-b border-line pl-5">
-    <div class="flex shrink-0 items-center gap-1 mr-8">
-      <BrandIcon class="size-6" />
-      <span class="text-sm font-medium text-ink">ezPz</span>
+    <div class="flex shrink-0 items-center gap-1 mr-8" aria-hidden="true">
+      <BrandIcon class="w-15" />
     </div>
     <div v-if="device" class="flex min-w-0 items-center gap-3">
       <DeviceInfo :device />

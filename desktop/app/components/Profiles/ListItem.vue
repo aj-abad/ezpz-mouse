@@ -3,12 +3,7 @@
     <div
       ref="row"
       class="blur-ends-row relative flex shrink-0 items-center gap-1.5 rounded-lg p-1"
-      :class="
-        shown
-          ? 'bg-accent/12 text-ink ring-1 ring-accent/25 ring-inset'
-          : 'text-ink-2 hover:bg-fill hover:text-ink'
-      ">
-      <!-- Fills the row behind the icon and name, which have clicks of their own. -->
+      :class="shown ? 'bg-accent/25 text-ink' : 'text-ink-2 hover:bg-fill hover:text-ink'">
       <UITooltip :text="tooltip">
         <button
           type="button"
@@ -70,6 +65,7 @@
       <UISwitch
         v-if="isGame"
         v-model="gameEnabled"
+        size="sm"
         :aria-label="`Run ${profile.name} in fullscreen programs`"
         class="ml-auto" />
       <IconAppWindow

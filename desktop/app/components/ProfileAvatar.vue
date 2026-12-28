@@ -1,5 +1,7 @@
 <template>
-  <div class="rounded-sm bg-canvas flex items-center justify-center overflow-hidden">
+  <div
+    class="rounded-sm flex items-center justify-center overflow-hidden"
+    :class="icon && 'bg-canvas/50'">
     <component :is="icon" v-if="icon" aria-hidden="true" filled />
     <img
       v-else-if="programImage"
