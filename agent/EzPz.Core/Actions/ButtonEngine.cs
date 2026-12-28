@@ -95,15 +95,12 @@ public sealed class ButtonEngine : IAsyncDisposable
     /// <summary>How long the ghost rests in a folder's middle, after leaving it, before the ring before comes back.</summary>
     public const int RoseBackMs = 350;
 
-    private ButtonEngine(MxDevice device, IPlatform platform, MacroLibrary? macros)
+    private ButtonEngine(MxDevice device, IPlatform platform)
     {
         _device = device;
         _platform = platform;
-        _runner = new ActionRunner(platform, _gate, macros, error => Failed?.Invoke(error));
-        _macros = macros;
+        _runner = new ActionRunner(platform, _gate, error => Failed?.Invoke(error));
     }
-
-    private readonly MacroLibrary? _macros;
 
     private static long Now => Stopwatch.GetTimestamp() * 1000 / Stopwatch.Frequency;
 
@@ -131,11 +128,10 @@ public sealed class ButtonEngine : IAsyncDisposable
         }
     }
 
-    /// <param name="macros">The macros <c>macro</c> actions run, which can change while the engine runs.</param>
     public static async Task<ButtonEngine> StartAsync(
-        MxDevice device, IPlatform platform, IEnumerable<ButtonBinding> bindings, MacroLibrary? macros = null)
+        MxDevice device, IPlatform platform, IEnumerable<ButtonBinding> bindings)
     {
-        var engine = new ButtonEngine(device, platform, macros);
+        var engine = new ButtonEngine(device, platform);
         device.Channel.EventReceived += engine.OnEvent;
         try
         {
@@ -596,7 +592,6 @@ public sealed class ButtonEngine : IAsyncDisposable
         {
             ActionTypes.None => "",
             ActionTypes.Press or ActionTypes.Hold => string.Join("+", action.Keys?.Select(KeyLabel) ?? []),
-            ActionTypes.Macro => _macros?.Find(action.Macro ?? "")?.Name ?? "Macro",
             ActionTypes.System => action.System switch
             {
                 SystemActions.TaskView => OperatingSystem.IsMacOS() ? "Mission Control" : "Task View",

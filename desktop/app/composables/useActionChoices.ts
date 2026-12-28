@@ -5,10 +5,9 @@ import { keyLabel } from "~/utils/keys";
 import { isGameProfile } from "~/utils/profiles";
 
 /**
- * What an action can be picked from, in the column's list or a menu. An action is a preset such as "Copy", a saved
- * macro as "macro:<id>", a profile as "profile:<id>", a macOS Shortcut as "appleShortcut:<id>", something to open as
- * "open:app", "open:url" or "open:path", or one of the custom choices: "shortcut" (an inline combination), "hold" (a
- * keyboard key), and "none".
+ * What an action can be picked from, in the column's list or a menu. An action is a preset such as "Copy", a profile
+ * as "profile:<id>", a macOS Shortcut as "appleShortcut:<id>", something to open as "open:app", "open:url" or
+ * "open:path", or one of the custom choices: "shortcut" (an inline combination), "hold" (a keyboard key), and "none".
  */
 export interface ActionChoiceProps {
   /** The ID of the choice shown. */
@@ -158,14 +157,6 @@ export function useActionChoices(options: () => ActionChoiceProps) {
           keywords: "shortcuts",
         });
     }
-    for (const macro of state.value?.macros ?? [])
-      all.push({
-        id: `macro:${macro.id}`,
-        group: "Shared macros",
-        label: macro.name,
-        hint: "Shared",
-        keywords: "macro saved sequence",
-      });
     const group = "Profiles";
     if (profiles) {
       for (const profile of state.value?.profiles ?? []) {

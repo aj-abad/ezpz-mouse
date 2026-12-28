@@ -41,9 +41,6 @@ export interface AgentState {
   builtInPresets: GesturePreset[];
   /** Which buttons follow which preset, in every profile. */
   presetUses: { preset: string; profile: string; button: string }[];
-  macros: Macro[];
-  /** Where each macro runs: a button or the thumb wheel in a profile, a gesture preset, or a radial menu. */
-  macroUses: MacroUse[];
   /** The library's radial menus, which buttons show by ID. */
   roseMenus: RoseMenu[];
   /** Which buttons show which radial menu, in every profile. */
@@ -117,34 +114,6 @@ export interface ShortcutInfo {
   /** Its identifier, which stays when it's renamed. */
   id: string;
   name: string;
-}
-
-/** A named sequence of input that `macro` actions run by ID, so editing it changes everything that runs it. */
-export interface Macro {
-  id: string;
-  name: string;
-  steps: MacroStep[];
-}
-
-/**
- * `keys` taps its keys together, `text` types its text as written, `wait` pauses `ms`, and `click` clicks the
- * mouse button `mouse`. A macro waits at most a second in all.
- */
-export interface MacroStep {
-  type: "keys" | "text" | "wait" | "click";
-  keys?: string[] | null;
-  text?: string | null;
-  ms?: number;
-  mouse?: string | null;
-}
-
-export interface MacroUse {
-  macro: string;
-  profile?: string | null;
-  button?: string | null;
-  preset?: string | null;
-  /** A radial menu with an option that runs it. */
-  rose?: string | null;
 }
 
 export interface DeviceState {
@@ -230,16 +199,13 @@ export interface ButtonState {
 
 /** Mirrors `agent/EzPz.Core/Actions/ButtonAction.cs`. */
 export interface ButtonAction {
-  type:
-    "none" | "hold" | "press" | "system" | "click" | "macro" | "profile" | "open" | "appleShortcut";
+  type: "none" | "hold" | "press" | "system" | "click" | "profile" | "open" | "appleShortcut";
   /** `KeyboardEvent.code` names in press order, modifiers first. */
   keys?: string[] | null;
   system?: string | null;
   repeat?: boolean;
   /** For `click`: "back", "forward" or "middle", held as long as the button is. */
   mouse?: string | null;
-  /** For `macro`: the macro's ID. */
-  macro?: string | null;
   /** For `profile`: the ID of the profile to make active. */
   profile?: string | null;
   /** For `open`: a web address, a file or folder path, or `app:` and an app's ID. */
@@ -398,20 +364,17 @@ const OPTIMISTIC = new Set([
   "setNavigationKeys",
   "setGesturePreset",
   "setRoseMenu",
-  "setMacro",
   "setProfilePrograms",
   "setGameEnabled",
   "setGameExceptions",
 ]);
 
 /**
- * Each preset, radial menu, macro and profile is its own setting, so changes to two in a row don't stand in for each
- * other.
+ * Each preset, radial menu and profile is its own setting, so changes to two in a row don't stand in for each other.
  */
 function settingKey(method: string, params: Record<string, unknown>) {
   if (method === "setGesturePreset") return `${method}:${(params.preset as { id: string }).id}`;
   if (method === "setRoseMenu") return `${method}:${(params.menu as { id: string }).id}`;
-  if (method === "setMacro") return `${method}:${(params.macro as { id: string }).id}`;
   if (
     ["setBindings", "setThumbWheel", "setDpi", "setSmartShift", "setScrollInverted"].includes(
       method,

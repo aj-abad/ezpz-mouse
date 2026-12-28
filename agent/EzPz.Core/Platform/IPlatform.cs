@@ -37,9 +37,6 @@ public interface IInputInjector
     /// <summary>How long a held key waits before it repeats and the time between repeats, as the user has set them.</summary>
     (TimeSpan Delay, TimeSpan Interval) KeyRepeat => (TimeSpan.FromMilliseconds(500), TimeSpan.FromMilliseconds(33));
 
-    /// <summary>Types text as written, whatever the keyboard layout, without pressing any key the text doesn't need.</summary>
-    void Type(string text);
-
     /// <summary>Turns the vertical wheel by whole notches; positive scrolls up.</summary>
     void Scroll(int notches);
 

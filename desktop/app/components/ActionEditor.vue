@@ -49,13 +49,6 @@
           :model-value="modelValue.keys"
           :label="label"
           @update:model-value="(keys) => update({ keys })" />
-        <button
-          v-if="modelValue?.type === 'macro' && modelValue.macro"
-          type="button"
-          class="mr-auto text-xs text-ink-3 hover:text-ink"
-          @click="goTo('macros', modelValue.macro)">
-          Edit shared macro ›
-        </button>
         <template v-if="navButton && navKeys">
           <span class="shrink-0 text-xs text-ink-3">Sends</span>
           <ShortcutCapture
@@ -73,13 +66,6 @@
             <IconArrowCounterClockwise class="size-4" />
           </button>
         </template>
-        <button
-          v-if="macroKeys"
-          type="button"
-          class="text-xs font-medium text-accent hover:underline"
-          @click="useAsShortcut">
-          Use as shortcut
-        </button>
       </div>
       <div
         v-if="!tight || canRepeat || actionHint"
@@ -101,7 +87,6 @@
 import { ActionList, ActionPicker } from "#components";
 import type { ButtonAction } from "~/composables/useAgent";
 import { DEFAULT_NAVIGATION_KEYS, useAgent } from "~/composables/useAgent";
-import { usePage } from "~/composables/usePage";
 import {
   APP_PREFIX,
   chordLabel,
@@ -171,7 +156,6 @@ const custom = ref(false);
 const choice = computed(() => {
   if (inherits) return "inherit";
   if (!modelValue) return "default";
-  if (modelValue.type === "macro") return `macro:${modelValue.macro}`;
   if (modelValue.type === "open") return `open:${openKind(modelValue.open)}`;
   if (modelValue.type === "appleShortcut") return `appleShortcut:${modelValue.shortcut}`;
   if (modelValue.type === "profile") return `profile:${modelValue.profile}`;
@@ -214,14 +198,6 @@ function choose(id: string, name?: string) {
       shortcut: id.slice(14),
       name: name ?? null,
     });
-  if (id.startsWith("macro:"))
-    return emit(
-      "update:modelValue",
-      keepRepeat({
-        type: "macro",
-        macro: id.slice(6),
-      }),
-    );
   if (id.startsWith("profile:"))
     return emit("update:modelValue", { type: "profile", profile: id.slice(8) });
   const keys =
@@ -235,7 +211,7 @@ function choose(id: string, name?: string) {
   else emit("update:modelValue", keepRepeat(presetById(id)?.action ?? NOTHING));
 }
 
-const repeatable = (action: ButtonAction) => ["press", "system", "macro"].includes(action.type);
+const repeatable = (action: ButtonAction) => ["press", "system"].includes(action.type);
 const canRepeat = computed(
   () => !inherits && !!modelValue && allowRepeat && repeatable(modelValue),
 );
@@ -246,7 +222,6 @@ const actionHint = computed(() => {
   if (modelValue?.type === "hold")
     return "Works like the key on your keyboard: down, and repeating, until you let go.";
   if (modelValue?.type === "press") return "One key combination, saved only on this action.";
-  if (modelValue?.type === "macro") return "Shared macro. Editing it updates every assignment.";
   if (modelValue?.type === "profile")
     return "Programs with a profile of their own keep it; every other program gets this one.";
   if (modelValue?.type === "open")
@@ -277,7 +252,6 @@ function setTarget(value: string) {
   update({ open: next });
 }
 
-const { goTo } = usePage();
 const { state, attempt } = useAgent();
 
 /**
@@ -305,18 +279,4 @@ async function setNavigationKeys(keys: string[] | null) {
 
 const sameKeys = (a: string[], b: string[]) =>
   a.length === b.length && a.every((key, i) => key === b[i]);
-const macroKeys = computed(() => {
-  if (modelValue?.type !== "macro") return null;
-  const steps = state.value?.macros.find((macro) => macro.id === modelValue.macro)?.steps;
-  return steps?.length === 1 && steps[0]?.type === "keys" && steps[0].keys?.length
-    ? steps[0].keys
-    : null;
-});
-
-/** Copies a one-combination macro into this action without changing the shared macro. */
-function useAsShortcut() {
-  if (!macroKeys.value) return;
-  custom.value = true;
-  emit("update:modelValue", keepRepeat({ type: "press", keys: [...macroKeys.value] }));
-}
 </script>

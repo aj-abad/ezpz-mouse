@@ -26,7 +26,6 @@ internal sealed class FakePlatform : IPlatform, IInputInjector
     public bool Supports(string code) => code is "ShiftLeft" or "ControlLeft" or "KeyC" or "KeyV" or "Delete" or "MediaPlayPause";
     public void Down(string code) => Record($"down {code}");
     public void Up(string code) => Record($"up {code}");
-    public void Type(string text) => Record($"type {text}");
     public void Scroll(int notches) => Record($"scroll {notches}");
     public void ScrollHorizontal(int units) => Record($"hscroll {units}");
     public bool SupportsMouse(string button) => button is MouseButtons.Back or MouseButtons.Forward;

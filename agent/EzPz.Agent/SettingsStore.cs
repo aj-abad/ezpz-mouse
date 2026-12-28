@@ -111,7 +111,6 @@ public sealed record HostShortcut(int Host, IReadOnlyList<string> Keys);
 /// <param name="GesturePresets">
 /// The user's own presets, and built-in ones they've edited, under the built-in's ID. They belong to no profile.
 /// </param>
-/// <param name="Macros">The saved macros, which <c>macro</c> actions run by ID. They belong to no profile.</param>
 /// <param name="ScrollInverted">The wheel's direction from before profiles had their own, which profiles start with.</param>
 /// <param name="HostShortcuts">Keys for the Easy-Switch channels. They belong to no profile.</param>
 /// <param name="RoseMenus">The radial menus buttons show by ID. They belong to no profile.</param>
@@ -128,7 +127,7 @@ public sealed record HostShortcut(int Host, IReadOnlyList<string> Keys);
 public sealed record AgentSettings(
     IReadOnlyList<ButtonBinding>? Bindings = null, bool StartAtLogin = true, IReadOnlyList<LegacyMapping>? Mappings = null,
     IReadOnlyList<Profile>? Profiles = null, string? ActiveProfile = null, int MultiClickMs = ClickCounter.DefaultWindowMs,
-    IReadOnlyList<GesturePreset>? GesturePresets = null, IReadOnlyList<Macro>? Macros = null, bool? ScrollInverted = null,
+    IReadOnlyList<GesturePreset>? GesturePresets = null, bool? ScrollInverted = null,
     IReadOnlyList<HostShortcut>? HostShortcuts = null, IReadOnlyList<RoseMenu>? RoseMenus = null,
     NavigationKeys? NavigationKeys = null, GameSettings? Game = null, bool GameSeeded = false,
     IReadOnlyList<HapticEvent>? HapticEvents = null, IReadOnlyList<HapticFolder>? HapticFolders = null, bool CommandOnPath = false)
@@ -300,10 +299,10 @@ public sealed class SettingsStore
             if (!System.IO.File.Exists(SettingsPath))
                 return AgentSettings.Empty;
             var json = JsonNode.Parse(System.IO.File.ReadAllText(SettingsPath), documentOptions: Protocol.Document);
-            bool hadLayers = DropLayerActions(json);
+            bool hadRetired = DropRetiredActions(json);
             var settings = json.Deserialize(AgentJson.Default.AgentSettings) ?? AgentSettings.Empty;
             var migrated = settings.Migrated().WithGameSeeded();
-            if (hadLayers || !ReferenceEquals(migrated, settings))
+            if (hadRetired || !ReferenceEquals(migrated, settings))
                 Save(migrated);
             return migrated;
         }
@@ -316,27 +315,28 @@ public sealed class SettingsStore
     }
 
     /// <summary>
-    /// Profiles once had a second layer. An action that switched to it now does nothing: left as it was, it would be
-    /// an unknown action, which stops the whole gesture or radial menu it's in. Returns whether there were any.
+    /// Profiles once had a second layer, and actions could run saved macros. An action that did either now does nothing:
+    /// left as it was, it would be an unknown action, which stops the whole gesture or radial menu it's in. Returns
+    /// whether there were any.
     /// </summary>
-    private static bool DropLayerActions(JsonNode? node)
+    private static bool DropRetiredActions(JsonNode? node)
     {
         bool dropped = false;
         if (node is JsonObject item)
         {
-            if (item["type"] is JsonValue type && type.TryGetValue(out string? name) && name == "layer")
+            if (item["type"] is JsonValue type && type.TryGetValue(out string? name) && name is "layer" or "macro")
             {
                 item["type"] = ActionTypes.None;
-                item.Remove("layer");
+                item.Remove(name);
                 dropped = true;
             }
             foreach (var (_, child) in item)
-                dropped |= DropLayerActions(child);
+                dropped |= DropRetiredActions(child);
         }
         else if (node is JsonArray list)
         {
             foreach (var child in list)
-                dropped |= DropLayerActions(child);
+                dropped |= DropRetiredActions(child);
         }
         return dropped;
     }

@@ -50,8 +50,6 @@ public sealed class AgentService(IPlatform platform, SettingsStore store) : IAsy
     private readonly ShortcutMatcher _shortcuts = new();
     // Watching keys failed, most likely for want of the permission, so each poll tries again.
     private volatile bool _watchFailed;
-    // What `macro` actions run; both engines read it, and it changes with the settings.
-    private readonly MacroLibrary _macros = new();
     // What's in front, written by the platform's watcher thread.
     private volatile ForegroundProgram _foreground = ForegroundProgram.None;
     private IDisposable? _foregroundWatch;
@@ -91,7 +89,7 @@ public sealed class AgentService(IPlatform platform, SettingsStore store) : IAsy
             return new(_device is not null && _deviceState is not null, _deviceState, running.AllBindings, running.Wheel,
                 settings.AllProfiles.Select(Summary).ToArray(), running.Id,
                 settings.StartAtLogin, _optionsPlus, _error, Interlocked.Read(ref _revision), settings.MultiClickMs,
-                settings.AllPresets, PresetLibrary.BuiltIn, PresetUses(settings), settings.Macros ?? [], MacroUses(settings),
+                settings.AllPresets, PresetLibrary.BuiltIn, PresetUses(settings),
                 settings.Active.Id, platform.Programs is not null, AgentBuild.Hash,
                 settings.HostShortcuts ?? [], _systemActions, platform.Apps is not null, platform.Shortcuts is not null,
                 settings.RoseMenus ?? [], RoseUses(settings), settings.BaseProfile.Id, platform.Input.NavigationKeys,
@@ -400,8 +398,7 @@ public sealed class AgentService(IPlatform platform, SettingsStore store) : IAsy
     private async Task StartEnginesAsync(MxDevice mx)
     {
         var profile = Running(_settings);
-        _macros.Set(_settings.Macros ?? []);
-        var engine = await ButtonEngine.StartAsync(mx, platform, UsableBindings(_settings, profile), _macros);
+        var engine = await ButtonEngine.StartAsync(mx, platform, UsableBindings(_settings, profile));
         _engine = engine;
         _appliedProfile = profile.Id;
         engine.Failed += error => Log.Write($"Running an action failed: {error.Message}");
@@ -413,7 +410,7 @@ public sealed class AgentService(IPlatform platform, SettingsStore store) : IAsy
 
         if (!mx.Has(FeatureIds.ThumbWheel))
             return;
-        _thumb = new ThumbWheelEngine(mx, platform, _macros);
+        _thumb = new ThumbWheelEngine(mx, platform);
         _thumb.Failed += error => Log.Write($"Running a thumb wheel action failed: {error.Message}");
         // The buttons are what matter most; a wheel that won't take its settings keeps scrolling as it did.
         try
@@ -880,7 +877,6 @@ public sealed class AgentService(IPlatform platform, SettingsStore store) : IAsy
                 var preset = args.GetProperty("preset").Deserialize(AgentJson.Default.GesturePreset)
                     ?? throw new ArgumentException("Missing the gesture preset.");
                 PresetArg(preset);
-                CheckMacros(preset.AllActions);
                 CheckProfileActions(preset.AllActions);
                 await _queue.RunAsync(() => ChangeSettingsAsync(s => s with
                 {
@@ -902,7 +898,6 @@ public sealed class AgentService(IPlatform platform, SettingsStore store) : IAsy
                 var menu = args.GetProperty("menu").Deserialize(AgentJson.Default.RoseMenu)
                     ?? throw new ArgumentException("Missing the radial menu.");
                 MenuArg(menu);
-                CheckMacros(menu.AllActions);
                 CheckProfileActions(menu.AllActions);
                 await _queue.RunAsync(() => ChangeSettingsAsync(s => s with
                 {
@@ -919,27 +914,6 @@ public sealed class AgentService(IPlatform platform, SettingsStore store) : IAsy
                 {
                     RoseMenus = (s.RoseMenus ?? []).Where(m => m.Id != dropped).ToArray(),
                 }));
-                break;
-            case "setMacro":
-                var macro = args.GetProperty("macro").Deserialize(AgentJson.Default.Macro)
-                    ?? throw new ArgumentException("Missing the macro.");
-                if (!IsId(macro.Id))
-                    throw new ArgumentException($"'{macro.Id}' isn't a macro ID.");
-                if (macro.Problem(platform) is { } macroProblem)
-                    throw new ArgumentException(macroProblem);
-                await _queue.RunAsync(() => ChangeSettingsAsync(s => s with
-                {
-                    Macros = s.Macros?.Any(m => m.Id == macro.Id) == true
-                        ? s.Macros.Select(m => m.Id == macro.Id ? macro : m).ToArray()
-                        : [.. s.Macros ?? [], macro],
-                }, apply: false));
-                break;
-            case "deleteMacro":
-                // Actions keep naming a deleted macro and do nothing, so putting it back with the same ID, as undo
-                // does, brings them back too.
-                var unwanted = args.GetProperty("id").GetString() ?? "";
-                await _queue.RunAsync(() => ChangeSettingsAsync(
-                    s => s with { Macros = (s.Macros ?? []).Where(m => m.Id != unwanted).ToArray() }, apply: false));
                 break;
             default:
                 // A setting: its arguments are checked now, and its work waits its turn, giving way to a newer change
@@ -1065,7 +1039,6 @@ public sealed class AgentService(IPlatform platform, SettingsStore store) : IAsy
                         throw new ArgumentException($"{binding.Button}: that radial menu was deleted.");
                     if (binding.Inherits && _settings.BaseProfile.Id == bindingsFor)
                         throw new ArgumentException($"{binding.Button}: {_settings.BaseProfile.Name} is the profile others follow, so it can't follow one itself.");
-                    CheckMacros(binding.AllActions);
                     CheckProfileActions(binding.AllActions);
                 }
                 var distinct = bindings.DistinctBy(b => b.Button.ToLowerInvariant()).ToArray();
@@ -1075,7 +1048,6 @@ public sealed class AgentService(IPlatform platform, SettingsStore store) : IAsy
                     ?? throw new ArgumentException("Missing thumb wheel settings.");
                 if (wheel.Problem(platform) is { } wheelProblem)
                     throw new ArgumentException(wheelProblem);
-                CheckMacros([wheel.Left, wheel.Right]);
                 var wheelFor = EditedProfile(args);
                 return () => ChangeSettingsAsync(s => EditProfile(s, wheelFor, p => p with { ThumbWheel = wheel.IsDefault ? null : wheel }));
             case "switchProfile":
@@ -1230,16 +1202,6 @@ public sealed class AgentService(IPlatform platform, SettingsStore store) : IAsy
 
     private static bool IsId(string id) => id.Length is > 0 and <= 40 && id.All(c => c is '-' or '_' || char.IsAsciiLetterOrDigit(c));
 
-    /// <summary>Refuses actions running a macro that isn't there, which would otherwise do nothing without saying so.</summary>
-    private void CheckMacros(IEnumerable<ButtonAction?> actions)
-    {
-        foreach (var action in actions)
-        {
-            if (action is { Type: ActionTypes.Macro, Macro: { } id } && _settings.Macros?.Any(m => m.Id == id) != true)
-                throw new ArgumentException("That macro was deleted.");
-        }
-    }
-
     /// <summary>Refuses switching to a profile by something that isn't a profile ID.</summary>
     private static void CheckProfileActions(IEnumerable<ButtonAction?> actions)
     {
@@ -1293,25 +1255,6 @@ public sealed class AgentService(IPlatform platform, SettingsStore store) : IAsy
                 throw new ArgumentException($"{program} already runs {other.Name}.");
         }
         return settings.WithProfile(id, p => p with { Programs = programs.Count > 0 ? [.. programs] : null });
-    }
-
-    private static IReadOnlyList<MacroUse> MacroUses(AgentSettings settings)
-    {
-        static IEnumerable<string> Run(IEnumerable<ButtonAction?> actions) =>
-            actions.OfType<ButtonAction>().Where(a => a.Type == ActionTypes.Macro && a.Macro is not null).Select(a => a.Macro!);
-        var uses = new List<MacroUse>();
-        foreach (var profile in settings.AllProfiles)
-        {
-            foreach (var b in profile.AllBindings)
-                uses.AddRange(Run(b.AllActions).Select(id => new MacroUse(id, profile.Id, b.Button)));
-            if (profile.ThumbWheel is { } wheel)
-                uses.AddRange(Run([wheel.Left, wheel.Right]).Select(id => new MacroUse(id, profile.Id, "thumbwheel")));
-        }
-        foreach (var preset in settings.AllPresets)
-            uses.AddRange(Run(preset.AllActions).Select(id => new MacroUse(id, Preset: preset.Id)));
-        foreach (var menu in settings.RoseMenus ?? [])
-            uses.AddRange(Run(menu.AllActions).Select(id => new MacroUse(id, Rose: menu.Id)));
-        return uses.Distinct().ToArray();
     }
 
     private void PresetArg(GesturePreset preset)
@@ -1388,7 +1331,6 @@ public sealed class AgentService(IPlatform platform, SettingsStore store) : IAsy
             }
         }
         _settings = next;
-        _macros.Set(next.Macros ?? []);
         store.Save(next);
     }
 

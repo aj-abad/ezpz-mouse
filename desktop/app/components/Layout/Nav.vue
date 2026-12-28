@@ -27,7 +27,7 @@
 
 <script setup lang="ts">
 import { useAgent } from "~/composables/useAgent";
-import { IconAsterisk, IconKeyboard, IconPath, IconStack, IconVibrate } from "~/utils/icons";
+import { IconAsterisk, IconPath, IconStack, IconVibrate } from "~/utils/icons";
 const { state, device, pipeConnected } = useAgent();
 const ready = computed(() => pipeConnected.value && !!device.value);
 
@@ -50,12 +50,6 @@ const links = computed(() => [
     label: "Radial menus",
     icon: IconAsterisk,
     count: state.value?.roseMenus.length ?? 0,
-  },
-  {
-    href: "/macros",
-    label: "Macros",
-    icon: IconKeyboard,
-    count: state.value?.macros.length ?? 0,
   },
   {
     href: "/haptic-events",

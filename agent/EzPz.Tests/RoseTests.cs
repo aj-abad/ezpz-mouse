@@ -113,10 +113,10 @@ public class RoseTests
     public void RoseActionsCountAsTheBindingsActions()
     {
         var binding = new ButtonBinding("gesture", ButtonBinding.RoseMode, Rose: new([
-            new RoseItem(new ButtonAction(ActionTypes.Macro, Macro: "m1")),
-            new RoseItem(new ButtonAction(ActionTypes.Macro, Macro: "m2")),
+            new RoseItem(new ButtonAction(ActionTypes.Profile, Profile: "p1")),
+            new RoseItem(new ButtonAction(ActionTypes.Profile, Profile: "p2")),
         ]));
-        Assert.Equal(["m1", "m2"], binding.AllActions.Select(a => a.Macro).OfType<string>());
+        Assert.Equal(["p1", "p2"], binding.AllActions.Select(a => a.Profile).OfType<string>());
         Assert.True(binding.NeedsRawXY);
         Assert.False(binding.Clicks.Single.IsSet);
     }

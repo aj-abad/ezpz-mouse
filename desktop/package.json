@@ -6,7 +6,6 @@
     "node": "^24.15.0 || >=26.0.0"
   },
   "scripts": {
-    "test": "node --test tests/macroEditing.test.ts",
     "dev": "nuxt dev --host 127.0.0.1 --port 3000",
     "generate": "nuxt generate",
     "mac-icon": "node scripts/build-mac-icon.mjs",

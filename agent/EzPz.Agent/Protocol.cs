@@ -25,7 +25,6 @@ public static partial class Protocol
 /// <param name="GesturePresets">Every preset: the built-in ones, as edited if they have been, then the user's own.</param>
 /// <param name="BuiltInPresets">The built-in presets as they come, so a client can tell an edited one and reset it.</param>
 /// <param name="PresetUses">Which buttons follow which preset, in every profile.</param>
-/// <param name="MacroUses">Which buttons, thumb wheels, gesture presets and radial menus run which macro.</param>
 /// <param name="RoseMenus">The library's radial menus, which buttons show by ID.</param>
 /// <param name="RoseUses">Which buttons show which radial menu, in every profile.</param>
 /// <param name="BaseProfile">The profile whose buttons others can follow with an <c>inherit</c> binding.</param>
@@ -47,7 +46,7 @@ public sealed record AgentState(
     bool Connected, DeviceState? Device, IReadOnlyList<ButtonBinding> Bindings, ThumbWheelSettings ThumbWheel,
     IReadOnlyList<ProfileSummary> Profiles, string ActiveProfile, bool StartAtLogin, bool OptionsPlusRunning, string? Error,
     long Revision, int MultiClickMs, IReadOnlyList<GesturePreset> GesturePresets, IReadOnlyList<GesturePreset> BuiltInPresets,
-    IReadOnlyList<PresetUse> PresetUses, IReadOnlyList<Macro> Macros, IReadOnlyList<MacroUse> MacroUses,
+    IReadOnlyList<PresetUse> PresetUses,
     string SelectedProfile, bool FollowsPrograms, string? AgentHash,
     IReadOnlyList<HostShortcut> HostShortcuts, IReadOnlyList<string> SystemActions, bool OpensApps, bool RunsShortcuts,
     IReadOnlyList<RoseMenu> RoseMenus, IReadOnlyList<RoseUse> RoseUses, string BaseProfile, NavigationKeys? NavigationKeys,
@@ -64,13 +63,6 @@ public sealed record GameSummary(bool Enabled, IReadOnlyList<string> Exceptions)
 public sealed record PresetUse(string Preset, string Profile, string Button);
 
 public sealed record RoseUse(string Menu, string Profile, string Button);
-
-/// <summary>
-/// Where a macro runs: a button or the thumb wheel in a profile, a direction of a gesture preset, or an option of a
-/// radial menu.
-/// </summary>
-public sealed record MacroUse(
-    string Macro, string? Profile = null, string? Button = null, string? Preset = null, string? Rose = null);
 
 /// <summary>Everything a profile holds, so a client can show and edit one that isn't running.</summary>
 /// <param name="Programs">The programs that run it while they're in front; empty for one that follows none.</param>
@@ -134,7 +126,6 @@ public sealed record UiEvalRequest(int Id, string Script);
 [JsonSerializable(typeof(ButtonBinding[]))]
 [JsonSerializable(typeof(GesturePreset))]
 [JsonSerializable(typeof(RoseMenu))]
-[JsonSerializable(typeof(Macro))]
 [JsonSerializable(typeof(HapticEvent))]
 [JsonSerializable(typeof(HapticFolder))]
 [JsonSerializable(typeof(ThumbWheelSettings))]

@@ -264,10 +264,35 @@ public class BindingTests
         Assert.Null(first.Action);
         Assert.Equal(["KeyC"], preset.Click!.Keys);
         Assert.Equal(["Delete"], preset.DoubleClick!.Keys);
-        Assert.Empty(settings.Macros ?? []);
         var other = settings.FindPreset(settings.FindProfile(Profile.GameId)!.AllBindings[0].Preset!)!;
         Assert.Equal(["KeyV"], other.Click!.Keys);
         Assert.True(PresetLibrary.SameMoves(preset, other));
+        Assert.Same(settings, settings.Migrated());
+    }
+
+    [Fact]
+    public void InlineShortcutsSurviveSettingsRoundTrip()
+    {
+        var custom = new ButtonAction(ActionTypes.Press, ["ShiftLeft", "Delete"], Repeat: true);
+        var copy = new ButtonAction(ActionTypes.Press, [OperatingSystem.IsMacOS() ? "MetaLeft" : "ControlLeft", "KeyC"]);
+        var work = new Profile("work", "Work", [new ButtonBinding("middle", ButtonBinding.ActionMode, custom, DoubleClick: copy)],
+            new ThumbWheelSettings(ThumbWheelSettings.ActionsMode, Left: custom with { Repeat = false }));
+        var preset = new GesturePreset("p", "P", custom with { Repeat = false }, ButtonAction.Nothing, ButtonAction.Nothing, ButtonAction.Nothing);
+        var before = new AgentSettings(Profiles: [work], ActiveProfile: "work", GesturePresets: [preset]);
+        var json = JsonSerializer.Serialize(before, Protocol.Json);
+        var settings = JsonSerializer.Deserialize<AgentSettings>(json, Protocol.Json)!.Migrated();
+
+        var binding = settings.AllBindings[0];
+        var followed = settings.FindPreset(binding.Preset!)!;
+        Assert.Equal(ActionTypes.Press, followed.Click!.Type);
+        Assert.Equal(custom.Keys, followed.Click.Keys);
+        Assert.True(followed.Click.Repeat);
+        Assert.Equal(copy.Keys, followed.DoubleClick!.Keys);
+        Assert.Equal(ActionTypes.Press, settings.Active.ThumbWheel!.Left!.Type);
+        Assert.Equal(custom.Keys, settings.Active.ThumbWheel.Left.Keys);
+        Assert.False(settings.Active.ThumbWheel.Left.Repeat);
+        Assert.Equal(ActionTypes.Press, settings.GesturePresets![0].Up.Type);
+        Assert.Equal(custom.Keys, settings.GesturePresets[0].Up.Keys);
         Assert.Same(settings, settings.Migrated());
     }
 

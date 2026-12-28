@@ -30,10 +30,10 @@ public class RoseLibraryTests
     [Fact]
     public void AFolderIsSetAndItsActionsCount()
     {
-        var folder = Folder("More", new RoseItem(new ButtonAction(ActionTypes.Macro, Macro: "m1")), Option("A"));
+        var folder = Folder("More", new RoseItem(new ButtonAction(ActionTypes.Profile, Profile: "p1")), Option("A"));
         Assert.True(folder.IsSet);
         var menu = new RoseMenu([folder, RoseItem.Empty]);
-        Assert.Contains("m1", menu.AllActions.Select(a => a.Macro));
+        Assert.Contains("p1", menu.AllActions.Select(a => a.Profile));
     }
 
     [Fact]

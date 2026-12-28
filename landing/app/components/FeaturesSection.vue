@@ -90,7 +90,7 @@
         </article>
       </div>
 
-      <dl class="mt-20 grid gap-8 border-t border-line pt-10 sm:mt-28 md:grid-cols-3 md:gap-12">
+      <dl class="mt-20 grid gap-8 border-t border-line pt-10 sm:mt-28 md:grid-cols-2 md:gap-12">
         <div v-for="{ title, text } in EXTRAS" :key="title">
           <dt class="text-lg font-semibold">{{ title }}</dt>
           <dd class="mt-1.5 leading-relaxed text-ink-3">{{ text }}</dd>
@@ -113,12 +113,8 @@ const GAME_KEYS = [
 
 const EXTRAS = [
   {
-    title: "Macros without an account",
-    text: "Chain keys, clicks and text, and put them on any button. Nobody asks for your email.",
-  },
-  {
     title: "Change it once",
-    text: "Edit a gesture, menu or macro, and every button that uses it follows.",
+    text: "Edit a gesture or menu, and every button that uses it follows.",
   },
   {
     title: "The basics, too",

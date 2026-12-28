@@ -6,8 +6,6 @@ import type {
   GesturePreset,
   HapticEvent,
   HapticFolder,
-  Macro,
-  MacroUse,
   NavigationKeys,
   PointScroll,
   ProfileSummary,
@@ -20,7 +18,6 @@ import type {
 } from "~/composables/useAgent";
 import { DEFAULT_NAVIGATION_KEYS } from "~/composables/useAgent";
 import { presetById } from "~/utils/actions";
-import { CLICKS, DIRECTIONS } from "~/utils/gestures";
 import { eventIdProblem, sameEventId } from "~/utils/haptics";
 import { GAME_PROFILE_ID, isBuiltInProfile, isGameProfile } from "~/utils/profiles";
 import { roseIconPath } from "~/utils/roseIcons";
@@ -31,7 +28,7 @@ const step = (id: string, more: Partial<ButtonAction> = {}): ButtonAction => ({
 });
 const IS_MAC = navigator.userAgent.includes("Mac");
 
-/** Build lazily: actions describe macros through useAgent, which also imports this preview. */
+/** Build lazily: actions describe profiles through useAgent, which also imports this preview. */
 const builtInPresets = (): GesturePreset[] => [
   {
     id: "desktops",
@@ -72,10 +69,6 @@ const roseUsesOf = (profiles: ProfileSummary[]) =>
       .filter((b) => b.mode === "rose" && b.menu)
       .map((b) => ({ menu: b.menu!, profile: p.id, button: b.button })),
   );
-
-/** Every action a rose's options and folders run. */
-export const roseActions = (items: RoseItem[]): ButtonAction[] =>
-  items.flatMap((item) => (item.items ? roseActions(item.items) : [item.action]));
 
 const SCROLL: ThumbWheelSettings = { mode: "scroll", speed: 100, inverted: false, haptics: false };
 
@@ -167,58 +160,12 @@ const editPointScroll = (
     pointScroll: { ...p.pointScroll, ...change },
   }));
 
-const MACROS: Macro[] = [
-  { id: "snapleft", name: "Snap left", steps: [{ type: "keys", keys: ["MetaLeft", "ArrowLeft"] }] },
-  {
-    id: "shot",
-    name: "Screenshot",
-    steps: [{ type: "keys", keys: ["MetaLeft", "ShiftLeft", "KeyS"] }],
-  },
-  {
-    id: "signoff",
-    name: "Sign off",
-    steps: [
-      { type: "keys", keys: ["ControlLeft", "End"] },
-      { type: "wait", ms: 50 },
-      { type: "text", text: "Best,\nAJ" },
-    ],
-  },
-];
-
-/** Where macros run, worked out again as the agent does, keeping the sample's other profiles as they were. */
-function withMacroUses(state: AgentState): AgentState {
-  const ran = (actions: (ButtonAction | null | undefined)[]) =>
-    actions.filter((a): a is ButtonAction => a?.type === "macro" && !!a.macro).map((a) => a.macro!);
-  const steps = (p: GesturePreset) => [...CLICKS, ...DIRECTIONS].map((t) => p[t]);
-  const uses: MacroUse[] = [
-    ...state.profiles.flatMap((p) => [
-      ...p.bindings.flatMap((b) =>
-        ran([b.action]).map((macro) => ({ macro, profile: p.id, button: b.button })),
-      ),
-      ...ran([p.thumbWheel.left, p.thumbWheel.right]).map((macro) => ({
-        macro,
-        profile: p.id,
-        button: "thumbwheel",
-      })),
-    ]),
-    ...state.gesturePresets.flatMap((p) => ran(steps(p)).map((macro) => ({ macro, preset: p.id }))),
-    ...state.roseMenus.flatMap((m) =>
-      ran(roseActions(m.items)).map((macro) => ({ macro, rose: m.id })),
-    ),
-  ];
-  const seen = new Set<string>();
-  return {
-    ...state,
-    macroUses: uses.filter((u) => !seen.has(JSON.stringify(u)) && !!seen.add(JSON.stringify(u))),
-  };
-}
-
 /** Sample state for previewing the app in a browser, outside the app's window. It never talks to a mouse. */
 export function previewState(): AgentState {
   const builtIn = builtInPresets();
   const bindings: ButtonBinding[] = [
     { button: "middle", mode: "action", action: { type: "hold", keys: ["ShiftLeft"] } },
-    { button: "back", mode: "action", action: { type: "macro", macro: "snapleft" } },
+    { button: "back", mode: "action", action: { type: "press", keys: ["MetaLeft", "ArrowLeft"] } },
     {
       button: "gesture",
       mode: "gesture",
@@ -256,7 +203,7 @@ export function previewState(): AgentState {
         },
         option("screenshot"),
         option("undo"),
-        { action: { type: "macro", macro: "signoff" } },
+        option("lockScreen"),
       ],
     },
   ];
@@ -264,7 +211,7 @@ export function previewState(): AgentState {
     profile("default", "Default", null, { bindings }),
     profile("work", "Work", "briefcase", {
       bindings: [
-        { button: "smartshift", mode: "action", action: { type: "macro", macro: "shot" } },
+        { button: "smartshift", mode: "action", action: step("screenshot") },
         { button: "back", mode: "inherit" },
       ],
     }),
@@ -289,7 +236,7 @@ export function previewState(): AgentState {
       ],
     }),
   ];
-  return withMacroUses({
+  return {
     connected: true,
     optionsPlusRunning: true,
     error: null,
@@ -314,8 +261,6 @@ export function previewState(): AgentState {
     roseMenus,
     roseUses: roseUsesOf(profiles),
     baseProfile: "default",
-    macros: MACROS,
-    macroUses: [],
     bindings,
     thumbWheel: SCROLL,
     profiles,
@@ -431,8 +376,13 @@ export function previewState(): AgentState {
         ],
       },
     },
-  });
+  };
 }
+
+/** Program IDs as the agent stores them: trimmed, lower case and each once. */
+const programIds = (programs: unknown) => [
+  ...new Set((programs as string[]).map((p) => p.trim().toLowerCase()).filter(Boolean)),
+];
 
 /**
  * Applies a request to a state the way the agent would. It's the whole agent in the preview, and in the app it
@@ -443,29 +393,6 @@ export function previewCall(
   method: string,
   params: Record<string, unknown>,
 ): AgentState {
-  const next = apply(state, method, params);
-  return MACRO_USERS.has(method) ? withMacroUses(next) : next;
-}
-
-const MACRO_USERS = new Set([
-  "setBindings",
-  "setThumbWheel",
-  "setGesturePreset",
-  "deleteGesturePreset",
-  "setRoseMenu",
-  "deleteRoseMenu",
-  "setMacro",
-  "deleteMacro",
-  "createProfile",
-  "deleteProfile",
-]);
-
-/** Program IDs as the agent stores them: trimmed, lower case and each once. */
-const programIds = (programs: unknown) => [
-  ...new Set((programs as string[]).map((p) => p.trim().toLowerCase()).filter(Boolean)),
-];
-
-function apply(state: AgentState, method: string, params: Record<string, unknown>): AgentState {
   const device = state.device!;
   switch (method) {
     case "setBindings": {
@@ -518,18 +445,6 @@ function apply(state: AgentState, method: string, params: Record<string, unknown
     }
     case "deleteRoseMenu":
       return { ...state, roseMenus: state.roseMenus.filter((m) => m.id !== params.id) };
-    case "setMacro": {
-      const macro = params.macro as Macro;
-      const known = state.macros.some((m) => m.id === macro.id);
-      return {
-        ...state,
-        macros: known
-          ? state.macros.map((m) => (m.id === macro.id ? macro : m))
-          : [...state.macros, macro],
-      };
-    }
-    case "deleteMacro":
-      return { ...state, macros: state.macros.filter((m) => m.id !== params.id) };
     case "deleteGesturePreset": {
       const builtIn = state.builtInPresets.find((p) => p.id === params.id);
       const gesturePresets = builtIn

@@ -72,7 +72,7 @@ const viewportClass = computed(() => ({
   "pb-2": !overlay && orientation !== "vertical",
 }));
 
-// Expose the actual scroll element to timeline zooming, keyboard navigation and list drag auto-scrolling.
+// Expose the actual scroll element to keyboard navigation and list drag auto-scrolling.
 defineExpose({ viewport });
 watchPostEffect((cleanup) => {
   const element = viewport.value;

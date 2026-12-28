@@ -2,12 +2,10 @@ import { redoLast, undoLast } from "~/composables/useUndo";
 
 const isMac = navigator.userAgent.includes("Mac");
 
-/** Ctrl+Z puts back the last change, except in a field, where it undoes typing, and on pages with their own history. */
+/** Ctrl+Z puts back the last change, except in a field, where it undoes typing. */
 export function useUndoShortcuts() {
-  const route = useRoute();
-
   function onKey(event: KeyboardEvent) {
-    if (event.defaultPrevented || route.meta.ownUndo) return;
+    if (event.defaultPrevented) return;
     const command = isMac ? event.metaKey : event.ctrlKey;
     if (!command || event.altKey || !["KeyZ", "KeyY"].includes(event.code)) return;
     if ((event.target as HTMLElement | null)?.closest("input, textarea, [contenteditable]")) return;

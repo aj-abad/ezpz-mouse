@@ -7,18 +7,17 @@ namespace EzPz.Actions;
 /// What a button, or one direction of a gesture, does. <see cref="Type"/> is one of <see cref="ActionTypes"/>:
 /// <c>hold</c> makes the button act as <see cref="Keys"/>, down and repeating for as long as it's held, <c>press</c> taps them,
 /// <c>system</c> runs <see cref="System"/>, <c>click</c> holds the mouse button <see cref="Mouse"/>,
-/// <c>macro</c> runs the <see cref="Actions.Macro"/> called <see cref="Macro"/>, <c>profile</c> switches to the profile
+/// <c>profile</c> switches to the profile
 /// <see cref="Profile"/>, <c>open</c> opens <see cref="Open"/>, <c>appleShortcut</c> runs the macOS Shortcut <see cref="Shortcut"/>, and
 /// <c>none</c> does nothing.
 /// </summary>
 /// <param name="Keys"><c>KeyboardEvent.code</c> names in press order, modifiers first.</param>
 /// <param name="Repeat">
-/// For <c>press</c>, <c>system</c> and <c>macro</c>: repeat while held, after <see cref="ButtonEngine.RepeatDelay"/>.
+/// For <c>press</c> and <c>system</c>: repeat while held, after <see cref="ButtonEngine.RepeatDelay"/>.
 /// In a gesture direction, repeat instead for every <see cref="GestureTracker.DefaultRepeatStepMm"/> the movement
 /// keeps going.
 /// </param>
 /// <param name="Mouse">For <c>click</c>: one of <see cref="MouseButtons"/>.</param>
-/// <param name="Macro">For <c>macro</c>: the macro's ID.</param>
 /// <param name="Profile">For <c>profile</c>: the ID of the profile to make active.</param>
 /// <param name="Open">
 /// For <c>open</c>: a web address, a file or folder path, or <c>app:</c> and an app's ID from the list of apps.
@@ -27,7 +26,7 @@ namespace EzPz.Actions;
 /// <param name="Name">For an app or a Shortcut: its name when it was chosen, to show without looking it up.</param>
 public sealed record ButtonAction(
     string Type, IReadOnlyList<string>? Keys = null, string? System = null, bool Repeat = false, string? Mouse = null,
-    string? Macro = null, string? Profile = null, string? Open = null, string? Shortcut = null,
+    string? Profile = null, string? Open = null, string? Shortcut = null,
     string? Name = null)
 {
     public static readonly ButtonAction Nothing = new(ActionTypes.None);
@@ -38,7 +37,6 @@ public sealed record ButtonAction(
     public string? Problem(IPlatform platform) => Type switch
     {
         ActionTypes.None => null,
-        ActionTypes.Macro => string.IsNullOrEmpty(Macro) ? "A macro action needs a macro." : null,
         ActionTypes.Profile when Repeat => "Switching profiles can't repeat.",
         ActionTypes.Open or ActionTypes.AppleShortcut when Repeat => "Opening something or running a Shortcut can't repeat.",
         ActionTypes.Open when platform.Apps is null => "This platform can't open apps or files.",
@@ -63,7 +61,6 @@ public static class ActionTypes
     public const string Press = "press";
     public const string System = "system";
     public const string Click = "click";
-    public const string Macro = "macro";
     public const string Profile = "profile";
     public const string Open = "open";
     public const string AppleShortcut = "appleShortcut";

@@ -19,18 +19,6 @@ export function rememberUndo(undo: Undo, redo?: Undo, label = "change") {
   future.value = [];
 }
 
-export function forgetRedo() {
-  generation++;
-  future.value = [];
-}
-export function useUndoState() {
-  return {
-    undoLabel: computed(() => history.value.at(-1)?.label ?? ""),
-    redoLabel: computed(() => future.value.at(-1)?.label ?? ""),
-    busy: readonly(busy),
-  };
-}
-
 /** Drops every change remembered so far, once putting them back would land somewhere else. */
 export function forgetUndo() {
   generation++;

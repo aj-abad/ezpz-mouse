@@ -98,7 +98,6 @@ public sealed unsafe partial class MacInput : IInputInjector
     [LibraryImport(Graphics)] private static partial void CGEventSetFlags(nint e, ulong flags);
     [LibraryImport(Graphics)] private static partial void CGEventSetType(nint e, uint type);
     [LibraryImport(Graphics)] private static partial void CGEventSetIntegerValueField(nint e, int field, long value);
-    [LibraryImport(Graphics)] private static partial void CGEventKeyboardSetUnicodeString(nint e, nuint length, char* text);
     [LibraryImport(Graphics)] private static partial void CGEventPost(int tap, nint e);
 
     [LibraryImport(Services)] private static partial byte AXIsProcessTrusted();
@@ -162,28 +161,6 @@ public sealed unsafe partial class MacInput : IInputInjector
             CGEventSetFlags(e, HeldFlags() | KeyFlags(code));
             CGEventPost(HidEventTap, e);
             Cf.CFRelease(e);
-        }
-    }
-
-    // Each character goes as its own key press with no key behind it, so the layout and held modifiers don't matter.
-    public void Type(string text)
-    {
-        RequireTrust();
-        Span<char> units = stackalloc char[2];
-        foreach (var rune in text.EnumerateRunes())
-        {
-            int length = rune.EncodeToUtf16(units);
-            fixed (char* start = units)
-            {
-                foreach (bool down in new[] { true, false })
-                {
-                    nint e = CGEventCreateKeyboardEvent(_source, 0, down ? (byte)1 : (byte)0);
-                    CGEventSetFlags(e, 0);
-                    CGEventKeyboardSetUnicodeString(e, (nuint)length, start);
-                    CGEventPost(HidEventTap, e);
-                    Cf.CFRelease(e);
-                }
-            }
         }
     }
 
