@@ -25,10 +25,10 @@ onMounted(async () => {
     const loaded = await loadMouseModel();
     loaded.canvas.className = "pointer-events-none absolute";
     Object.assign(loaded.canvas.style, {
-      left: `${-BLEED * 100}%`,
-      top: `${-BLEED * 100}%`,
-      width: `${(1 + 2 * BLEED) * 100}%`,
-      height: `${(1 + 2 * BLEED) * 100}%`,
+      left: `${-BLEED.left * 100}%`,
+      top: `${-BLEED.top * 100}%`,
+      width: `${(1 + BLEED.left + BLEED.right) * 100}%`,
+      height: `${(1 + BLEED.top + BLEED.bottom) * 100}%`,
     });
     host.value?.append(loaded.canvas);
     model.value = loaded;

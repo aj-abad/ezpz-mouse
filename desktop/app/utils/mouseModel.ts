@@ -5,7 +5,6 @@ import {
   BufferAttribute,
   Color,
   DataTexture,
-  DirectionalLight,
   FramebufferTexture,
   Group,
   LinearFilter,
@@ -25,6 +24,7 @@ import {
   Scene,
   ShaderMaterial,
   SphereGeometry,
+  SpotLight,
   SRGBColorSpace,
   Vector2,
   Vector3,
@@ -45,25 +45,40 @@ const VIEW = {
 
 /**
  * How far the canvas reaches past each side of its host, as a part of the host's size. The mouse fills
- * the host from edge to edge, so its shadow falls outside.
+ * the host from edge to edge, so its shadow falls outside, and the beam comes in from the top left.
  */
-export const BLEED = 0.25;
+export const BLEED = { left: 0.5, top: 0.9, right: 0.42, bottom: 0.3 };
+const SPREAD = { x: 1 + BLEED.left + BLEED.right, y: 1 + BLEED.top + BLEED.bottom };
 
 /**
- * The studio light. The nose points to -z and the thumb rest to -x, so the camera sees +x and -z on
- * its left. One light casts a hard shadow, so `lamps` of them share a disc, as a softbox does.
+ * The studio light, at the top left of the picture. The nose points to -z and the thumb rest to -x, so
+ * the camera sees +x and -z on its left. One lamp casts a hard shadow, so `lamps` of them share a disc,
+ * as a softbox does. `angle` is half the cone, and `penumbra` the part of it that fades out.
  */
-const KEY_LIGHT = { position: [0.2, 0.3, 0.05], radius: 0.045, lamps: 8, intensity: 1.2 } as const;
+const KEY_LIGHT = {
+  position: [0.225, 0.34, -0.1],
+  target: [0.008, 0.015, -0.004],
+  color: "#fffaf4",
+  radius: 0.022,
+  lamps: 8,
+  intensity: 0.42,
+  angle: 0.19,
+  penumbra: 0.5,
+} as const;
 
-/** `y` is the underside of the feet. `glow` is the pool of light, without which a dark page hides the shadow. */
-const FLOOR = { y: -0.0006, size: 1, glow: 0.13, shade: 0.6 };
+/** `y` is the underside of the feet. `light` is how bright the lit floor is, `shade` how dark the shadow. */
+const FLOOR = { y: -0.0006, size: 1, light: 0.2, shade: 0.5 };
+
+/** The haze that the light shows up in, on its way to the mouse. */
+const BEAM = { strength: 0.21, steps: 24 };
 
 /** Softboxes around the mouse: where they are, their size, and how bright they are. They all face it. */
 const SOFTBOXES = [
-  { position: [2, 6, 1], size: [6, 4], intensity: 3.6 },
-  { position: [6, 2.5, -3], size: [2, 6], intensity: 4 },
-  { position: [-2, 5, 4], size: [2, 4], intensity: 11 },
-  { position: [-6, 1.5, -3], size: [6, 4], intensity: 1.7 },
+  // The reflection of the key light, so it has to stay in the same direction.
+  { position: [4, 6, -1.8], size: [4, 4], intensity: 7 },
+  { position: [6, 2.5, -3], size: [2, 6], intensity: 2.4 },
+  { position: [-2, 5, 4], size: [2, 4], intensity: 5 },
+  { position: [-6, 1.5, -3], size: [6, 4], intensity: 1.3 },
 ] as const;
 
 const FINISHES: Record<string, { color: string; roughness?: number; normalScale?: number }> = {
@@ -221,58 +236,107 @@ function finishPad(pad: Mesh) {
 }
 
 function createStudioLight() {
-  const { position, radius, lamps, intensity } = KEY_LIGHT;
+  const { color, radius, lamps, intensity, angle, penumbra } = KEY_LIGHT;
+  const position = new Vector3(...KEY_LIGHT.position);
+  const target = new Vector3(...KEY_LIGHT.target);
   const softbox = new Group();
-  softbox.position.set(position[0], position[1], position[2]);
-  softbox.lookAt(0, 0, 0);
+  softbox.position.copy(position);
+  softbox.lookAt(target);
   for (let i = 0; i < lamps; i++) {
-    const lamp = new DirectionalLight(0xffffff, intensity / lamps);
-    const angle = i * Math.PI * (3 - Math.sqrt(5));
+    const lamp = new SpotLight(color, intensity / lamps, 0, angle, penumbra);
+    const turn = i * Math.PI * (3 - Math.sqrt(5));
     const reach = radius * Math.sqrt((i + 0.5) / lamps);
-    lamp.position.set(Math.cos(angle) * reach, Math.sin(angle) * reach, 0);
+    lamp.position.set(Math.cos(turn) * reach, Math.sin(turn) * reach, 0);
     // The target has to move with the group, or each lamp aims at the group's own center.
-    lamp.target.position.set(0, 0, Math.hypot(...position));
+    lamp.target.position.set(0, 0, position.distanceTo(target));
     lamp.castShadow = true;
     lamp.shadow.mapSize.setScalar(1024);
-    lamp.shadow.radius = 3;
+    lamp.shadow.radius = 5;
     lamp.shadow.normalBias = 0.0004;
-    Object.assign(lamp.shadow.camera, {
-      left: -0.1,
-      right: 0.1,
-      top: 0.1,
-      bottom: -0.1,
-      near: 0.15,
-      far: 0.6,
-    });
+    lamp.shadow.camera.near = 0.2;
+    lamp.shadow.camera.far = 0.8;
     softbox.add(lamp, lamp.target);
   }
   return softbox;
 }
 
-/** A floor that shows only the light on it and the shadow, and fades out before the canvas ends. */
+/** The key light as the floor and the beam see it: one cone, without the mouse in its way. */
+const createConeUniforms = () => {
+  const { color, angle, penumbra } = KEY_LIGHT;
+  const position = new Vector3(...KEY_LIGHT.position);
+  const target = new Vector3(...KEY_LIGHT.target);
+  return {
+    lightPosition: { value: position },
+    lightAxis: { value: target.clone().sub(position).normalize() },
+    lightDistance: { value: position.distanceTo(target) },
+    lightCone: { value: new Vector2(Math.cos(angle), Math.cos(angle * (1 - penumbra))) },
+    lightColor: { value: new Color(color).convertLinearToSRGB() },
+  };
+};
+
+const CONE_SHADER = `
+  uniform vec3 lightPosition;
+  uniform vec3 lightAxis;
+  uniform float lightDistance;
+  uniform vec2 lightCone;
+  uniform vec3 lightColor;
+  // 1 at the target. "core" is the cosine of the angle within which the light is full.
+  float coneLight(vec3 point, float core) {
+    vec3 ray = point - lightPosition;
+    float reach = length(ray);
+    float spot = smoothstep(lightCone.x, core, dot(ray / reach, lightAxis));
+    return spot * lightDistance * lightDistance / (reach * reach);
+  }
+  // Fades out before the canvas ends.
+  float edgeFade(vec2 clip) {
+    vec2 inside = smoothstep(0.0, 0.35, 1.0 - abs(clip));
+    return inside.x * inside.y;
+  }
+  // Such dark gradients show bands in 8 bits without noise.
+  float dither(vec2 pixel) {
+    return (fract(52.9829189 * fract(dot(pixel, vec2(0.06711056, 0.00583715)))) - 0.5) / 255.0;
+  }`;
+
+/** A floor that shows only the light on it and the shadow, so the page stays its color elsewhere. */
 function createFloor() {
-  const { position, intensity } = KEY_LIGHT;
-  const fullLight = (intensity * position[1]) / Math.hypot(...position) / Math.PI;
   const material = new MeshLambertMaterial({ transparent: true, depthWrite: false });
   material.onBeforeCompile = (shader) => {
-    shader.uniforms.fullLight = { value: fullLight };
-    shader.uniforms.glow = { value: FLOOR.glow };
-    shader.uniforms.shade = { value: FLOOR.shade };
+    Object.assign(shader.uniforms, createConeUniforms(), {
+      fullLight: { value: KEY_LIGHT.intensity / Math.PI },
+      floorLight: { value: FLOOR.light },
+      floorShade: { value: FLOOR.shade },
+    });
     shader.vertexShader = shader.vertexShader
-      .replace("#include <common>", "#include <common>\nvarying vec4 vClip;")
-      .replace("#include <project_vertex>", "#include <project_vertex>\nvClip = gl_Position;");
+      .replace("#include <common>", "#include <common>\nvarying vec4 vClip;\nvarying vec3 vFloor;")
+      .replace(
+        "#include <project_vertex>",
+        `#include <project_vertex>
+        vClip = gl_Position;
+        vFloor = (modelMatrix * vec4(transformed, 1.0)).xyz;`,
+      );
     shader.fragmentShader = shader.fragmentShader
       .replace(
         "#include <common>",
-        "#include <common>\nvarying vec4 vClip;\nuniform float fullLight;\nuniform float glow;\nuniform float shade;",
+        `#include <common>
+        varying vec4 vClip;
+        varying vec3 vFloor;
+        uniform float fullLight;
+        uniform float floorLight;
+        uniform float floorShade;
+        ${CONE_SHADER}`,
       )
       .replace(
         "#include <colorspace_fragment>",
-        `float lit = min(reflectedLight.directDiffuse.r / fullLight, 1.0);
-        float fade = 1.0 - smoothstep(0.35, 1.0, length(vClip.xy / vClip.w));
-        float light = glow * lit * fade;
-        float alpha = light + shade * (1.0 - lit) * fade;
-        gl_FragColor = vec4(vec3(light / max(alpha, 0.0001)), alpha);`,
+        `float pool = coneLight(vFloor, lightCone.y);
+        float slant = normalize(lightPosition - vFloor).y;
+        float open = pool * slant * fullLight / (lightDistance * lightDistance);
+        // The red of the light is 1, so it stands for all of it.
+        float visible = clamp(reflectedLight.directDiffuse.r / max(open, 0.0001), 0.0, 1.0);
+        float fade = edgeFade(vClip.xy / vClip.w);
+        float light = max(floorLight * pool * visible * fade + dither(gl_FragCoord.xy), 0.0);
+        float shadow = floorShade * (1.0 - visible) * smoothstep(0.0, 0.5, pool) * fade;
+        float alpha = light + shadow;
+        gl_FragColor = vec4(lightColor * light / max(alpha, 0.0001), alpha);`,
       );
   };
   const floor = new Mesh(new PlaneGeometry(FLOOR.size, FLOOR.size), material);
@@ -280,6 +344,52 @@ function createFloor() {
   floor.position.y = FLOOR.y;
   floor.receiveShadow = true;
   return floor;
+}
+
+/** The beam of the key light, behind the mouse. */
+function createBeam() {
+  const material = new ShaderMaterial({
+    uniforms: { ...createConeUniforms(), strength: { value: BEAM.strength } },
+    defines: { STEPS: BEAM.steps, FLOOR_Y: FLOOR.y.toFixed(5) },
+    vertexShader: `
+      varying vec2 vClip;
+      varying vec3 vRay;
+      void main() {
+        vClip = position.xy;
+        vec4 far = inverse(projectionMatrix) * vec4(position.xy, 1.0, 1.0);
+        vRay = (inverse(viewMatrix) * vec4(far.xyz / far.w, 0.0)).xyz;
+        gl_Position = vec4(position.xy, 1.0, 1.0);
+      }`,
+    fragmentShader: `
+      varying vec2 vClip;
+      varying vec3 vRay;
+      uniform float strength;
+      ${CONE_SHADER}
+      void main() {
+        vec3 ray = normalize(vRay);
+        float end = 0.7;
+        if (ray.y < 0.0) end = min(end, (FLOOR_Y - cameraPosition.y) / ray.y);
+        float haze = 0.0;
+        for (int i = 0; i < STEPS; i++) {
+          // Brightest along its axis, or a beam this wide would look like fog.
+          float glare = coneLight(cameraPosition + ray * end * (float(i) + 0.5) / float(STEPS), 1.0);
+          haze += glare * glare;
+        }
+        // Relative to a path as long as the beam is wide.
+        haze *= end / float(STEPS) / 0.2;
+        // It comes in through the top, where a tall window shows the end of the canvas, so it fades slowly.
+        float fade = edgeFade(vec2(vClip.x, min(vClip.y, 0.0))) * smoothstep(0.0, 0.5, 1.0 - vClip.y);
+        float light = max(strength * haze * fade + dither(gl_FragCoord.xy), 0.0);
+        gl_FragColor = vec4(lightColor * light, light);
+      }`,
+    transparent: true,
+    premultipliedAlpha: true,
+    depthWrite: false,
+  });
+  const beam = new Mesh(new PlaneGeometry(2, 2), material);
+  beam.frustumCulled = false;
+  beam.renderOrder = -1;
+  return beam;
 }
 
 function finishMouse(mouse: Object3D) {
@@ -386,15 +496,14 @@ function createMotion(mouse: Object3D) {
 
 /** Bends the finished picture on the canvas; `play` starts a ripple, `paint` draws it over the last render. */
 function createRipple(renderer: WebGLRenderer) {
-  const spread = 1 + 2 * BLEED;
   const material = new ShaderMaterial({
     uniforms: {
       picture: { value: null as FramebufferTexture | null },
       progress: { value: 0 },
     },
     defines: {
-      SIZE: `vec2(${(DRAWING.width * spread).toFixed(2)}, ${(DRAWING.height * spread).toFixed(2)})`,
-      CENTER: `vec2(${(HAPTIC_SPOT.x + DRAWING.width * BLEED).toFixed(2)}, ${(DRAWING.height * (1 + BLEED) - HAPTIC_SPOT.y).toFixed(2)})`,
+      SIZE: `vec2(${(DRAWING.width * SPREAD.x).toFixed(2)}, ${(DRAWING.height * SPREAD.y).toFixed(2)})`,
+      CENTER: `vec2(${(HAPTIC_SPOT.x + DRAWING.width * BLEED.left).toFixed(2)}, ${(DRAWING.height * (1 + BLEED.bottom) - HAPTIC_SPOT.y).toFixed(2)})`,
       REACH: RIPPLE.reach.toFixed(2),
       WAVELENGTH: RIPPLE.wavelength.toFixed(2),
       SHIFT: RIPPLE.shift.toFixed(2),
@@ -472,8 +581,8 @@ async function createMouseModel(): Promise<MouseModel> {
   renderer.shadowMap.needsUpdate = true;
 
   const scene = new Scene();
-  scene.environmentIntensity = 0.84;
-  scene.add(mouse, createStudioLight(), createFloor());
+  scene.environmentIntensity = 0.6;
+  scene.add(mouse, createStudioLight(), createBeam(), createFloor());
 
   const camera = new PerspectiveCamera(VIEW.fov, DRAWING.width / DRAWING.height, 0.05, 1);
   camera.position.set(...VIEW.position);
@@ -523,16 +632,15 @@ async function createMouseModel(): Promise<MouseModel> {
     canvas: renderer.domElement,
     draw(width, height, pixelRatio) {
       renderer.setPixelRatio(pixelRatio);
-      const spread = 1 + 2 * BLEED;
       camera.setViewOffset(
         width,
         height,
-        -width * BLEED,
-        -height * BLEED,
-        width * spread,
-        height * spread,
+        -width * BLEED.left,
+        -height * BLEED.top,
+        width * SPREAD.x,
+        height * SPREAD.y,
       );
-      renderer.setSize(width * spread, height * spread, false);
+      renderer.setSize(width * SPREAD.x, height * SPREAD.y, false);
       paint();
     },
     press(parts) {

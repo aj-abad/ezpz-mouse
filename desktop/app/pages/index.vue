@@ -1,12 +1,13 @@
 <template>
   <div class="flex h-full">
-    <ProfilesList class="-mb-5 -ml-5 w-60 shrink-0" />
+    <ProfilesList class="relative z-1 -mb-5 -ml-5 w-60 shrink-0" />
 
+    <!-- The light on the mouse falls behind the lists and the title, so they are positioned above it. -->
     <!-- Starts below the nav, so the title and the first control are level with the first profile. -->
     <div class="flex min-w-0 grow gap-6 pt-20 pl-6">
       <div class="flex min-w-0 grow flex-col">
         <!-- Centres the title on a row of the lists beside it. -->
-        <div class="shrink-0 pt-1">
+        <div class="relative z-1 shrink-0 pt-1">
           <ProfilesBreadcrumb />
         </div>
         <ControlsMap v-model:hovered="hovered" :pulse="pulse" class="min-h-0 grow" />
@@ -14,7 +15,7 @@
       </div>
       <!-- Settings need more room than the list, which the mouse shrinks to give. -->
       <div
-        class="flat-fields flex min-h-0 shrink-0 flex-col"
+        class="flat-fields relative flex min-h-0 shrink-0 flex-col"
         :class="panelOpen ? 'w-80 lg:w-96' : 'w-72'">
         <ControlsPanel v-if="panelOpen" :key="openControl!" class="grow" />
         <ControlsList v-else v-model:hovered="hovered" :pulse="pulse" class="grow" />
