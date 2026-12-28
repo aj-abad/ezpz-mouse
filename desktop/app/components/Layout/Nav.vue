@@ -1,10 +1,9 @@
 <template>
-  <nav aria-label="Workspace" class="fixed bg-red-500/50 w-full z-10 shrink-0">
+  <nav aria-label="Workspace" class="fixed pt-2 w-full z-10 shrink-0">
     <UIScrollArea
       orientation="horizontal"
       content-class="flex w-max gap-1 px-5 items-center"
       :viewport-attrs="{ tabindex: -1 }">
-      <DevicesDropdown v-if="ready && device?.hosts" :hosts="device.hosts" />
       <NuxtLink
         draggable="false"
         v-for="item in links"
@@ -20,6 +19,7 @@
           {{ item.label }}
         </span>
       </NuxtLink>
+      <DevicesDropdown v-if="ready && device?.hosts" :hosts="device.hosts" />
     </UIScrollArea>
   </nav>
 </template>

@@ -29,7 +29,7 @@
             <ProfileAvatar :profile="profile" class="size-8" />
           </PopoverTrigger>
         </UITooltip>
-        <UIPopoverContent :open="pickingIcon" class="w-76 p-4">
+        <UIPopoverContent :open="pickingIcon" class="overflow-hidden">
           <ProfilesIconPicker :profile="profile" @picked="pickingIcon = false" />
         </UIPopoverContent>
       </PopoverRoot>

@@ -5,8 +5,9 @@
     <UIContextMenu :items="menu">
       <PopoverTrigger
         ref="trigger"
-        class="group flex shrink-0 items-center gap-1.5 rounded-lg p-1 hover:bg-fill bg-ink/5 data-[state=open]:bg-fill">
-        {{ device.name }}
+        class="device-trigger group flex shrink-0 items-center gap-1.5 rounded-lg p-1 hover:bg-fill bg-ink/5">
+        <span class="mr-2">{{ device.name }}</span>
+        <LayoutBatteryStatus />
         <UIDropdownCaret />
       </PopoverTrigger>
     </UIContextMenu>
@@ -89,7 +90,10 @@ const menu = computed<MenuEntry[]>(() => {
 });
 </script>
 
-<style lang="postcss" scoped>
+<style scoped>
+.device-trigger[data-state="open"] {
+  @apply bg-fill;
+}
 .device-facts {
   grid-template-columns: 6.5rem 1fr;
 }

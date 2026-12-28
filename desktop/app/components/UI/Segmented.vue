@@ -26,7 +26,7 @@
       v-for="option in options"
       :key="option.value"
       :value="option.value"
-      class="relative h-8 flex-1 rounded-full px-3 text-sm font-medium text-ink-2 transition-colors hover:text-ink data-[state=on]:text-ink">
+      class="ui-segment relative h-8 flex-1 rounded-full px-3 text-sm font-medium text-ink-2 transition-colors hover:text-ink">
       {{ option.label }}
     </ToggleGroupItem>
   </ToggleGroupRoot>
@@ -41,3 +41,9 @@ import { FAST } from "~/utils/motion";
 defineProps<{ options: { value: string; label: string }[]; label: string }>();
 const value = defineModel<string>({ required: true });
 </script>
+
+<style scoped>
+.ui-segment[data-state="on"] {
+  @apply text-ink;
+}
+</style>

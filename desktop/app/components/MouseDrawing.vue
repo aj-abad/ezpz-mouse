@@ -1,5 +1,5 @@
 <template>
-  <!-- The nose points down and left. Control spots share these viewBox coordinates. -->
+  <!-- The nose points down and left. The camera of MouseModel is fitted to this outline. -->
   <svg
     xmlns="http://www.w3.org/2000/svg"
     viewBox="0 0 390 270"

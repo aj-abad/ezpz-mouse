@@ -1,19 +1,23 @@
 <template>
-  <div class="flex flex-col gap-2">
+  <!-- As wide as six 40px icons with their gaps and padding; the popover would otherwise shrink to fit the message. -->
+  <UIScrollArea
+    overlay
+    class="icon-picker isolate h-50 w-69"
+    :viewport-attrs="{ class: 'scroll-pt-10' }">
     <input
       v-model="query"
       aria-label="Search icons"
       placeholder="Search icons"
       spellcheck="false"
-      class="h-8 rounded-lg bg-field px-3 text-xs ring-1 ring-line ring-inset outline-none! placeholder:text-ink-3 focus:ring-ink" />
-    <UIScrollArea class="h-40" content-class="grid grid-cols-7 gap-1 pr-2">
+      class="sticky top-0 z-10 block h-10 w-full bg-field border-b border-b-line px-3 text-sm outline-none! placeholder:text-ink-3 focus:ring-ink" />
+    <div class="grid grid-cols-6 gap-1 p-2">
       <button
         v-for="choice in shownChoices"
         :key="choice ?? ''"
         type="button"
         :aria-label="choice ? choice.replaceAll('-', ' ') : defaultLabel"
         :aria-pressed="profile.icon === choice"
-        class="grid size-9 place-items-center rounded-lg transition-colors duration-150"
+        class="grid size-10 place-items-center rounded-lg"
         :class="
           profile.icon === choice ? 'bg-ink text-on-ink' : 'text-ink-2 hover:bg-fill hover:text-ink'
         "
@@ -22,11 +26,11 @@
           :profile="{ name: profile.name, icon: choice, programs: profile.programs }"
           class="size-5 bg-transparent" />
       </button>
-      <p v-if="!shownChoices.length" class="col-span-7 py-4 text-center text-xs text-ink-3">
-        No icons match “{{ query }}”
+      <p v-if="!shownChoices.length" class="col-span-6 py-4 text-center text-xs text-ink-3">
+        No icons found.
       </p>
-    </UIScrollArea>
-  </div>
+    </div>
+  </UIScrollArea>
 </template>
 
 <script setup lang="ts">
@@ -60,3 +64,10 @@ function pick(icon: string | null) {
   emit("picked");
 }
 </script>
+
+<style scoped>
+/* Keeps the thumb below the search field, and clear of the popover's rounded corner at the bottom. */
+.icon-picker > :deep(.ui-scrollbar) {
+  @apply pt-10.5 pb-2.5;
+}
+</style>

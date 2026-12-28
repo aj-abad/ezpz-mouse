@@ -2,7 +2,7 @@
   <SelectRoot v-model="value">
     <SelectTrigger
       :aria-label="label"
-      class="group flex h-10 w-full items-center justify-between gap-2 rounded-lg bg-field px-3 text-sm ring-1 ring-line ring-inset hover:ring-fill-strong data-[state=open]:ring-ink">
+      class="ui-select-trigger group flex h-10 w-full items-center justify-between gap-2 rounded-lg bg-field px-3 text-sm ring-1 ring-line ring-inset hover:ring-fill-strong">
       <SelectValue />
       <UIDropdownCaret />
     </SelectTrigger>
@@ -10,7 +10,7 @@
       <SelectContent
         position="popper"
         :side-offset="4"
-        class="ui-select-menu z-50 overflow-hidden rounded-xl bg-field p-1 shadow-lg ring-1 ring-line data-[state=closed]:animate-menu-out data-[state=open]:animate-menu-in">
+        class="ui-select-menu z-50 overflow-hidden rounded-xl bg-field p-1 shadow-lg ring-1 ring-line">
         <UIScrollArea
           overlay
           select-viewport
@@ -51,11 +51,20 @@ defineProps<{ options: { value: string; label: string }[]; label: string }>();
 const value = defineModel<string>({ required: true });
 </script>
 
-<style lang="postcss" scoped>
+<style scoped>
+.ui-select-trigger[data-state="open"] {
+  @apply ring-ink;
+}
 /* Reka puts the class on an element inside its positioning wrapper, which never gets this component's scope. */
 :global(.ui-select-menu) {
   min-width: var(--reka-select-trigger-width);
   transform-origin: var(--reka-select-content-transform-origin);
+}
+:global(.ui-select-menu[data-state="open"]) {
+  @apply animate-menu-in;
+}
+:global(.ui-select-menu[data-state="closed"]) {
+  @apply animate-menu-out;
 }
 /* The menu's height less its padding. */
 .ui-select-list {

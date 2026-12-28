@@ -2,7 +2,7 @@
   <PopoverRoot v-model:open="open">
     <PopoverTrigger
       :aria-label="`${label}: ${name || 'choose an app'}`"
-      class="group flex h-10 w-full items-center gap-2 rounded-lg bg-field px-3 text-left text-sm ring-1 ring-line ring-inset hover:ring-fill-strong data-[state=open]:ring-ink">
+      class="app-picker-trigger group flex h-10 w-full items-center gap-2 rounded-lg bg-field px-3 text-left text-sm ring-1 ring-line ring-inset hover:ring-fill-strong">
       <IconAppWindow class="size-4 shrink-0 text-ink-3" />
       <span class="min-w-0 flex-1 truncate" :class="!name && 'text-ink-3'">{{
         name || "Choose an app"
@@ -15,7 +15,7 @@
         align="start"
         :side-offset="4"
         :collision-padding="12"
-        class="app-picker-menu z-50 flex min-w-64 flex-col overflow-hidden rounded-xl bg-field shadow-lg ring-1 ring-line data-[state=closed]:animate-menu-out data-[state=open]:animate-menu-in">
+        class="app-picker-menu z-50 flex min-w-64 flex-col overflow-hidden rounded-xl bg-field shadow-lg ring-1 ring-line">
         <ListboxRoot :model-value="id" highlight-on-hover class="flex min-h-0 flex-col">
           <ListboxFilter
             v-model="query"
@@ -125,12 +125,21 @@ function pick(app: AppInfo) {
 let cachedApps: AppInfo[] | null = null;
 </script>
 
-<style lang="postcss" scoped>
+<style scoped>
+.app-picker-trigger[data-state="open"] {
+  @apply ring-ink;
+}
 /* Reka puts the class on an element inside its positioning wrapper, which never gets this component's scope. */
 :global(.app-picker-menu) {
   width: var(--reka-popover-trigger-width);
   max-height: min(22rem, var(--reka-popover-content-available-height));
   transform-origin: var(--reka-popover-content-transform-origin);
+}
+:global(.app-picker-menu[data-state="open"]) {
+  @apply animate-menu-in;
+}
+:global(.app-picker-menu[data-state="closed"]) {
+  @apply animate-menu-out;
 }
 /* The menu's height less the search field's. */
 .app-picker-list {

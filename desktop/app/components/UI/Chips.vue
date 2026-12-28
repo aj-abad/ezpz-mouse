@@ -10,7 +10,7 @@
       v-for="option in options"
       :key="option.value"
       :value="option.value"
-      class="flex shrink-0 relative h-8 items-center rounded-full border border-line px-2.5 text-sm whitespace-nowrap hover:bg-ink/5 data-[state=on]:bg-accent/12">
+      class="ui-chip flex shrink-0 relative h-8 items-center rounded-full border border-line px-2.5 text-sm whitespace-nowrap hover:bg-ink/5">
       {{ option.label }}
       <template v-if="option.value === active && active !== value">
         <span class="absolute top-0 right-1 size-1.5 rounded-full bg-accent" />
@@ -31,3 +31,9 @@ defineProps<{
 }>();
 const value = defineModel<string>({ required: true });
 </script>
+
+<style scoped>
+.ui-chip[data-state="on"] {
+  @apply bg-accent/12;
+}
+</style>

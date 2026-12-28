@@ -277,8 +277,7 @@ async function deleteMenu() {
 
 <style scoped>
 .rose-workspace {
-  display: grid;
+  @apply grid grid-rows-1;
   grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr);
 }
 </style>

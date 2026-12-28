@@ -6,7 +6,6 @@
     </div>
     <div v-if="device" class="flex min-w-0 items-center gap-3">
       <DeviceInfo :device />
-      <BatteryStatus />
     </div>
     <span class="flex-1" />
     <WindowControls v-if="!isMac" />

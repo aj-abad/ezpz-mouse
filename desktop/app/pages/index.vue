@@ -1,20 +1,21 @@
 <template>
   <div class="flex h-full">
-    <!-- Reaches the window's edges through the page's margins, so rows scroll out of sight there. -->
     <ProfilesList class="-mb-5 -ml-5 w-60 shrink-0" />
 
-    <!-- Starts below the nav, level with the first profile. -->
-    <div class="flex min-w-0 grow pt-20">
-      <div class="flex min-w-0 grow flex-col px-6">
+    <div class="min-w-0 grow pt-20 px-6">
+      <div class="mb-12">
         <ProfilesBreadcrumb />
-        <ControlsMap v-model:hovered="hovered" :pulse="pulse" class="min-h-0 grow" />
-        <ControlsLastAction class="shrink-0" />
       </div>
 
-      <!-- Scrolls by itself, so the drawing stays in view beside whichever control is being set. -->
-      <div class="flat-fields flex w-72 shrink-0 flex-col">
-        <ControlsPanel v-if="panelOpen" :key="openControl!" class="grow" />
-        <ControlsList v-else v-model:hovered="hovered" :pulse="pulse" class="grow" />
+      <div class="flex grow">
+        <div class="flex min-w-0 grow flex-col px-6">
+          <ControlsMap v-model:hovered="hovered" :pulse="pulse" class="min-h-0 grow" />
+          <ControlsLastAction class="shrink-0" />
+        </div>
+        <div class="flat-fields flex w-72 shrink-0 flex-col">
+          <ControlsPanel v-if="panelOpen" :key="openControl!" class="grow" />
+          <ControlsList v-else v-model:hovered="hovered" :pulse="pulse" class="grow" />
+        </div>
       </div>
     </div>
   </div>

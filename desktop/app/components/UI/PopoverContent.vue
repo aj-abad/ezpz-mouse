@@ -13,7 +13,7 @@
         <!-- Grows out of its trigger, the way a macOS popover does. -->
         <motion.div
           v-bind="$attrs"
-          class="ui-popover z-40 rounded-2xl bg-field shadow-lg ring-1 ring-line"
+          class="ui-popover z-40 rounded-xl bg-field shadow-lg ring-1 ring-line"
           :initial="{ opacity: 0, scale: 0.97 }"
           :animate="{ opacity: 1, scale: 1, transition: BASE }"
           :exit="{ opacity: 0, transition: EXIT }">

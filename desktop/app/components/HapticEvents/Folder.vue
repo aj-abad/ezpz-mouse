@@ -28,7 +28,7 @@
           <UIMenuButton
             :items="menu"
             :label="`Actions for ${folder.name}`"
-            class="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100" />
+            class="folder-menu opacity-0 group-hover:opacity-100 focus-visible:opacity-100" />
         </template>
       </div>
     </UIContextMenu>
@@ -65,3 +65,10 @@ const menu: MenuEntry[] = [
   { label: "Delete folder", icon: IconTrash, danger: true, select: () => emit("remove") },
 ];
 </script>
+
+<style scoped>
+/* The menu button passes its class on to a trigger that isn't its root. */
+:deep(.folder-menu[data-state="open"]) {
+  @apply opacity-100;
+}
+</style>

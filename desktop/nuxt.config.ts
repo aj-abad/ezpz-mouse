@@ -11,10 +11,30 @@ export default defineNuxtConfig({
   css: ["~/assets/css/app.css"],
   devServer: { host: "127.0.0.1", port: 3000 },
   vite: {
-    plugins: [tailwindcss()],
+    plugins: [
+      // Tailwind compiles each style block on its own, so `@apply` needs a reference to the theme. Has to come before
+      // Tailwind's plugin, which skips blocks marked lang="postcss".
+      {
+        name: "tailwind-auto-reference",
+        enforce: "pre",
+        transform: {
+          filter: { id: /\?vue&type=style.*&lang\.css$/, code: "@apply" },
+          handler: (code) => ({ code: `@reference "~/assets/css/app.css"; ${code}`, map: null }),
+        },
+      },
+      tailwindcss(),
+    ],
     server: { strictPort: true },
     // Found late at runtime otherwise, which costs a page reload in development.
-    optimizeDeps: { include: ["reka-ui", "motion-v"] },
+    optimizeDeps: {
+      include: [
+        "reka-ui",
+        "motion-v",
+        "three",
+        "three/addons/environments/RoomEnvironment.js",
+        "three/addons/loaders/GLTFLoader.js",
+      ],
+    },
   },
   app: {
     head: {

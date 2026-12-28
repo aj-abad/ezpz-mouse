@@ -23,22 +23,22 @@ export const GROUPS: { id: GroupId; label: string }[] = [
 export interface Control {
   id: ControlId;
   group: GroupId;
-  /** Position in the viewBox of MouseDrawing. */
+  /** Where the control is in the picture of MouseModel, in units of `DRAWING`. */
   spot: Point;
 }
 
-/** The viewBox of MouseDrawing. */
+/** The viewBox of MouseDrawing, which MouseModel fills the same way. */
 export const DRAWING = { width: 390, height: 270 };
 
 /** In list order, top to bottom, grouped as `GROUPS`. */
 export const CONTROLS: Control[] = [
-  { id: "thumbwheel", group: "scrolling", spot: { x: 254, y: 79.5 } },
-  { id: "middle", group: "buttons", spot: { x: 102, y: 128 } },
-  { id: "smartshift", group: "buttons", spot: { x: 174, y: 53.5 } },
-  { id: "back", group: "buttons", spot: { x: 292, y: 83.5 } },
-  { id: "forward", group: "buttons", spot: { x: 261.5, y: 115.5 } },
-  { id: "gesture", group: "buttons", spot: { x: 229, y: 149.5 } },
-  { id: "haptic", group: "buttons", spot: { x: 312, y: 146 } },
+  { id: "thumbwheel", group: "scrolling", spot: { x: 259, y: 71 } },
+  { id: "middle", group: "buttons", spot: { x: 89.5, y: 133 } },
+  { id: "smartshift", group: "buttons", spot: { x: 160.5, y: 64.5 } },
+  { id: "back", group: "buttons", spot: { x: 280.5, y: 86 } },
+  { id: "forward", group: "buttons", spot: { x: 256, y: 114.5 } },
+  { id: "gesture", group: "buttons", spot: { x: 225.5, y: 150.5 } },
+  { id: "haptic", group: "buttons", spot: { x: 308.5, y: 141 } },
 ];
 
 export const isDefaultThumbWheel = (wheel: ThumbWheelSettings | undefined) =>

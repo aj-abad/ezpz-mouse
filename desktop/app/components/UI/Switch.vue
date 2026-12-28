@@ -3,7 +3,7 @@
     v-model="checked"
     :id="id"
     :aria-label="ariaLabel"
-    class="relative inline-flex shrink-0 items-center rounded-full bg-fill-strong transition-colors data-[state=checked]:bg-ink"
+    class="ui-switch relative inline-flex shrink-0 items-center rounded-full bg-fill-strong transition-colors"
     :class="size === 'sm' ? 'h-5 w-8' : 'h-6 w-10'">
     <SwitchThumb as-child>
       <motion.span
@@ -25,3 +25,9 @@ import { FAST } from "~/utils/motion";
 const { size = "md" } = defineProps<{ id?: string; ariaLabel?: string; size?: "sm" | "md" }>();
 const checked = defineModel<boolean>({ required: true });
 </script>
+
+<style scoped>
+.ui-switch[data-state="checked"] {
+  @apply bg-ink;
+}
+</style>

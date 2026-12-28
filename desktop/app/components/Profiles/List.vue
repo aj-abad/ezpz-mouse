@@ -88,10 +88,9 @@ const addMenu = computed<MenuEntry[]>(() => [
 provide(profileListKey, { renaming, create });
 </script>
 
-<style lang="postcss" scoped>
+<style scoped>
 /* Keeps the scrollbar clear of the nav the rows scroll behind. */
 .profile-list > :deep(.ui-scrollbar) {
-  margin-top: 5rem;
-  margin-bottom: 1rem;
+  @apply mt-20 mb-4;
 }
 </style>

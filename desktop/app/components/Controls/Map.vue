@@ -1,11 +1,8 @@
 <template>
-  <!-- As large as fits both ways, so a short window shrinks the drawing instead of scrolling the page. -->
   <div class="flex items-center justify-center @container-size">
     <div class="control-map relative aspect-390/270">
-      <MouseDrawing role="img" aria-label="Mouse" class="absolute inset-0 size-full text-ink-3" />
+      <LazyMouseModel role="img" aria-label="Mouse" class="absolute inset-0 text-ink-3" />
 
-      <!-- The dots share one SVG rather than being elements of their own: at fractional spots, elements each snap
-         to the pixel grid separately, so they shimmered against the drawing. -->
       <svg
         class="pointer-events-none absolute inset-0 size-full overflow-visible"
         :viewBox="`0 0 ${DRAWING.width} ${DRAWING.height}`"
@@ -35,7 +32,7 @@
             :cx="control.spot.x"
             :cy="control.spot.y"
             r="13.8"
-            class="fill-ink/10 transition duration-150 ease-out"
+            class="fill-black/15 transition duration-150 ease-out"
             :class="control.id === active ? 'scale-100 opacity-100' : 'scale-50 opacity-0'" />
           <circle
             :cx="control.spot.x"

@@ -7,8 +7,8 @@
         ref="trigger"
         :aria-label="`Easy-Switch: channel ${hosts.current + 1}, ${current?.name || 'this computer'}`"
         :title="current?.name || undefined"
-        class="group shrink-0 rounded-full flex items-center border-line border hover:bg-ink/5 aria-disabled:pointer-events-none aria-disabled:opacity-40 data-[state=open]:bg-fill data-[state=open]:text-ink">
-        <LayoutDeviceIcon :index="hosts.current" class="size-4.5 m-1.5 shrink-0 text-ink" />
+        class="devices-trigger group shrink-0 rounded-full flex items-center border-line border hover:bg-ink/5 aria-disabled:pointer-events-none aria-disabled:opacity-40">
+        <IconLaptop :index="hosts.current" class="size-4.5 m-1.5 shrink-0 text-ink" />
         <span class="ml-auto text-sm font-normal text-ink inline-block whitespace-nowrap">
           Connected devices
         </span>
@@ -20,51 +20,49 @@
       <h2 class="px-1 pt-1 text-xs font-medium text-ink-3">Connected devices</h2>
       <ul aria-label="Connected devices" class="grid grid-cols-3 gap-2">
         <li v-for="channel in hosts.channels" :key="channel.index">
-          <UIContextMenu :items="channelMenu(channel)">
-            <div
-              class="relative flex h-32 flex-col rounded-xl p-3"
-              :class="[
-                channel.index === hosts.current
-                  ? 'bg-panel ring-2 ring-ink'
-                  : channel.paired
-                    ? 'bg-panel hover:bg-fill'
-                    : 'ring-1 ring-line ring-dashed',
-              ]">
-              <div class="size-8">
-                <LayoutDeviceIcon
-                  :index="channel.index"
-                  class="size-full shrink-0 text-ink-2"
-                  :class="channel.index === hosts.current ? 'text-ink' : undefined"
-                  v-if="channel.paired" />
-                <IconPlus v-else class="size-full text-ink-3" />
-              </div>
-              <div class="mt-auto flex flex-col">
-                <InlineRename
-                  v-if="renaming && channel.index === hosts.current"
-                  class="-mx-1 flex-none mt-auto"
-                  :value="channel.name"
-                  label="This computer's name on the mouse"
-                  :maxlength="hosts.maxNameLength"
-                  @save="rename"
-                  @cancel="renaming = false" />
-                <template v-else>
-                  <span
-                    class="truncate text-sm"
-                    :class="channel.paired ? 'font-medium' : 'text-ink-3'">
-                    {{ channel.paired ? channel.name || "Unnamed computer" : "Empty" }}
-                  </span>
-                </template>
-              </div>
-              <!-- The whole card is the button; the rename field sits above it when it's open. -->
-              <button
-                v-if="!(renaming && channel.index === hosts.current)"
-                type="button"
-                class="absolute inset-0 rounded-xl disabled:cursor-default"
-                :disabled="!channel.paired"
-                :aria-label="action(channel)"
-                @click="activate(channel)" />
+          <div
+            class="relative flex h-32 flex-col rounded-xl p-3"
+            :class="[
+              channel.index === hosts.current
+                ? 'bg-panel ring-2 ring-ink'
+                : channel.paired
+                  ? 'bg-panel hover:bg-fill'
+                  : 'ring-1 ring-line ring-dashed',
+            ]">
+            <div class="size-8">
+              <LayoutDeviceIcon
+                :index="channel.index"
+                class="size-full shrink-0 text-ink-2"
+                :class="channel.index === hosts.current ? 'text-ink' : undefined"
+                v-if="channel.paired" />
+              <IconPlus v-else class="size-full text-ink-3" />
             </div>
-          </UIContextMenu>
+            <div class="mt-auto flex flex-col">
+              <InlineRename
+                v-if="renaming && channel.index === hosts.current"
+                class="-mx-1 flex-none mt-auto"
+                :value="channel.name"
+                label="This computer's name on the mouse"
+                :maxlength="hosts.maxNameLength"
+                @save="rename"
+                @cancel="renaming = false" />
+              <template v-else>
+                <span
+                  class="truncate text-sm"
+                  :class="channel.paired ? 'font-medium' : 'text-ink-3'">
+                  {{ channel.paired ? channel.name || "Unnamed computer" : "Empty" }}
+                </span>
+              </template>
+            </div>
+            <!-- The whole card is the button; the rename field sits above it when it's open. -->
+            <button
+              v-if="!(renaming && channel.index === hosts.current)"
+              type="button"
+              class="absolute inset-0 rounded-xl disabled:cursor-default"
+              :disabled="!channel.paired"
+              :aria-label="action(channel)"
+              @click="activate(channel)" />
+          </div>
         </li>
       </ul>
       <section
@@ -105,7 +103,7 @@ import { PopoverAnchor, PopoverRoot, PopoverTrigger } from "reka-ui";
 
 import type { HostsInfo } from "~/composables/useAgent";
 import { useAgent } from "~/composables/useAgent";
-import { IconArrowsLeftRight, IconPencilSimple, IconPlus, IconX } from "~/utils/icons";
+import { IconArrowsLeftRight, IconLaptop, IconPencilSimple, IconPlus, IconX } from "~/utils/icons";
 import type { MenuEntry } from "~/utils/menu";
 
 type Channel = HostsInfo["channels"][number];
@@ -190,3 +188,9 @@ const triggerMenu = computed<MenuEntry[]>(() => {
   ];
 });
 </script>
+
+<style scoped>
+.devices-trigger[data-state="open"] {
+  @apply bg-fill text-ink;
+}
+</style>

@@ -100,8 +100,6 @@ watchPostEffect((cleanup) => {
   border-radius: inherit;
 }
 :deep(.ui-scrollbar) {
-  display: flex;
-  touch-action: none;
-  user-select: none;
+  @apply flex touch-none select-none;
 }
 </style>

@@ -10,7 +10,7 @@
            item just opened. -->
       <ContextMenuContent
         :collision-padding="8"
-        class="ui-context-menu z-50 min-w-48 rounded-xl bg-field p-1 shadow-lg ring-1 ring-line data-[state=closed]:animate-menu-out data-[state=open]:animate-menu-in"
+        class="ui-context-menu z-50 min-w-48 rounded-xl bg-field p-1 shadow-lg ring-1 ring-line"
         @close-auto-focus.prevent>
         <UIScrollArea overlay class="ui-context-menu-list" :viewport-attrs="{ tabindex: -1 }">
           <template v-for="(entry, i) in items" :key="i">
@@ -64,10 +64,16 @@ function run(entry: MenuAction) {
 }
 </script>
 
-<style lang="postcss" scoped>
+<style scoped>
 /* Reka puts the class on an element inside its positioning wrapper, which never gets this component's scope. */
 :global(.ui-context-menu) {
   transform-origin: var(--reka-context-menu-content-transform-origin);
+}
+:global(.ui-context-menu[data-state="open"]) {
+  @apply animate-menu-in;
+}
+:global(.ui-context-menu[data-state="closed"]) {
+  @apply animate-menu-out;
 }
 /* The room available less the menu's padding. */
 .ui-context-menu-list {

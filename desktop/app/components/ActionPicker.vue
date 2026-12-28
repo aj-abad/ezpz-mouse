@@ -2,7 +2,7 @@
   <PopoverRoot v-model:open="open">
     <PopoverTrigger
       :aria-label="`${label}: ${current.label}`"
-      class="group flex h-10 w-full items-center gap-2 rounded-lg bg-field px-3 text-left text-sm ring-1 ring-line ring-inset hover:ring-fill-strong data-[state=open]:ring-ink">
+      class="action-picker-trigger group flex h-10 w-full items-center gap-2 rounded-lg bg-field px-3 text-left text-sm ring-1 ring-line ring-inset hover:ring-fill-strong">
       <span class="min-w-0 flex-1 truncate">{{ current.label }}</span>
       <span v-if="current.hint" class="shrink-0 text-xs text-ink-3">{{ current.hint }}</span>
       <UIDropdownCaret />
@@ -13,7 +13,7 @@
         align="start"
         :side-offset="4"
         :collision-padding="12"
-        class="action-picker-menu z-50 flex min-w-64 flex-col overflow-hidden rounded-xl bg-field shadow-lg ring-1 ring-line data-[state=closed]:animate-menu-out data-[state=open]:animate-menu-in"
+        class="action-picker-menu z-50 flex min-w-64 flex-col overflow-hidden rounded-xl bg-field shadow-lg ring-1 ring-line"
         @close-auto-focus="onCloseAutoFocus">
         <!-- Picking happens on each item's select, so choosing the current one again still closes the menu. -->
         <ListboxRoot :model-value="modelValue" highlight-on-hover class="flex min-h-0 flex-col">
@@ -128,12 +128,21 @@ function onCloseAutoFocus(event: Event) {
 }
 </script>
 
-<style lang="postcss" scoped>
+<style scoped>
+.action-picker-trigger[data-state="open"] {
+  @apply ring-ink;
+}
 /* Reka puts the class on an element inside its positioning wrapper, which never gets this component's scope. */
 :global(.action-picker-menu) {
   width: var(--reka-popover-trigger-width);
   max-height: min(22rem, var(--reka-popover-content-available-height));
   transform-origin: var(--reka-popover-content-transform-origin);
+}
+:global(.action-picker-menu[data-state="open"]) {
+  @apply animate-menu-in;
+}
+:global(.action-picker-menu[data-state="closed"]) {
+  @apply animate-menu-out;
 }
 /* The menu's height less the search field's. */
 .action-picker-list {

@@ -293,8 +293,7 @@ watch(lastClick, (click) => click && follow(click.button, CLICKS[click.count - 1
 
 <style scoped>
 .gesture-workspace {
-  display: grid;
+  @apply grid grid-rows-1;
   grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr);
 }
 </style>

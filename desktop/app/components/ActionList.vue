@@ -167,11 +167,11 @@ watch(
 watch(query, (now) => (now ? viewport()?.scrollTo({ top: 0 }) : reveal()), { flush: "post" });
 </script>
 
-<style lang="postcss" scoped>
+<style scoped>
 :deep(.action-list-viewport) {
   overflow-anchor: none;
 }
 .choice-settings:not(:has(> :not(:empty))) {
-  display: none;
+  @apply hidden;
 }
 </style>
