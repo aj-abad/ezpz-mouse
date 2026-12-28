@@ -95,9 +95,13 @@ public sealed class AgentService(IPlatform platform, SettingsStore store) : IAsy
                 settings.Active.Id, platform.Programs is not null, AgentBuild.Hash,
                 settings.HostShortcuts ?? [], _systemActions, platform.Apps is not null, platform.Shortcuts is not null,
                 settings.RoseMenus ?? [], RoseUses(settings), settings.BaseProfile.Id, platform.Input.NavigationKeys,
-                new GameSummary(settings.GameRules.Enabled, settings.GameRules.AllExceptions));
+                new GameSummary(settings.GameRules.Enabled, settings.GameRules.AllExceptions),
+                settings.HapticEvents ?? [], settings.HapticFolders ?? [],
+                new CommandState(Environment.ProcessPath, CanInstallCommand ? settings.CommandOnPath : null));
         }
     }
+
+    private bool CanInstallCommand => platform.Command is not null && CommandFile.Exists;
 
     private Profile Running(AgentSettings settings)
     {
@@ -122,6 +126,7 @@ public sealed class AgentService(IPlatform platform, SettingsStore store) : IAsy
     public async Task RunAsync(CancellationToken stop)
     {
         ApplyLoginItem();
+        UpdateCommand();
         if (_settings.NavigationKeys is { } navigation)
             platform.Input.NavigationKeys = navigation;
         _shortcuts.Fired += OnHostShortcut;
@@ -173,6 +178,21 @@ public sealed class AgentService(IPlatform platform, SettingsStore store) : IAsy
         catch (Exception error)
         {
             Log.Write($"Updating the login item failed: {error.Message}");
+        }
+    }
+
+    /// <summary>Brings the command on the PATH up to this build's.</summary>
+    private void UpdateCommand()
+    {
+        if (Development || !CanInstallCommand || !_settings.CommandOnPath)
+            return;
+        try
+        {
+            platform.Command!.Install(CommandFile.Read());
+        }
+        catch (Exception error)
+        {
+            Log.Write($"Updating the ezpz command failed: {error.Message}");
         }
     }
 
@@ -666,6 +686,23 @@ public sealed class AgentService(IPlatform platform, SettingsStore store) : IAsy
                 store.Save(_settings);
                 ApplyLoginItem();
                 break;
+            case "setCommandOnPath":
+                bool onPath = args.GetProperty("enabled").GetBoolean();
+                if (!CanInstallCommand)
+                    throw new InvalidOperationException("This build can't put ezpz on the PATH.");
+                await _queue.RunAsync(async () =>
+                {
+                    // Off the calling thread, as telling every window about the new PATH can take a while.
+                    await Task.Run(() =>
+                    {
+                        if (onPath)
+                            platform.Command!.Install(CommandFile.Read());
+                        else
+                            platform.Command!.Remove();
+                    });
+                    await ChangeSettingsAsync(s => s with { CommandOnPath = onPath }, apply: false);
+                });
+                break;
             case "setMultiClickMs":
                 int ms = args.GetProperty("ms").GetInt32();
                 if (ms is < AgentSettings.MinMultiClickMs or > AgentSettings.MaxMultiClickMs)
@@ -708,6 +745,43 @@ public sealed class AgentService(IPlatform platform, SettingsStore store) : IAsy
                 var waveform = Enum.Parse<HapticWaveform>(args.GetProperty("waveform").GetString()!);
                 await _queue.RunAsync(() => Device().Haptics.PlayAsync(waveform));
                 return null;
+            case "triggerHapticEvent":
+                return await TriggerHapticEventAsync(args.GetProperty("event").GetString());
+            case "setHapticEvent":
+                var hapticEvent = args.GetProperty("event").Deserialize(AgentJson.Default.HapticEvent)
+                    ?? throw new ArgumentException("Missing the haptic event.");
+                // The ID it had, for a change to one that exists; without it, the event is new.
+                var formerId = args.TryGetProperty("previous", out var previousArg) ? previousArg.GetString() : null;
+                await _queue.RunAsync(() => ChangeSettingsAsync(s => WithHapticEvent(s, hapticEvent, formerId), apply: false));
+                break;
+            case "deleteHapticEvent":
+                var unheard = args.GetProperty("id").GetString();
+                await _queue.RunAsync(() => ChangeSettingsAsync(
+                    s => s with { HapticEvents = (s.HapticEvents ?? []).Where(e => !e.Is(unheard)).ToArray() }, apply: false));
+                break;
+            case "setHapticFolder":
+                var folder = args.GetProperty("folder").Deserialize(AgentJson.Default.HapticFolder)
+                    ?? throw new ArgumentException("Missing the folder.");
+                if (folder.Id is null || !IsId(folder.Id))
+                    throw new ArgumentException($"'{folder.Id}' isn't a folder ID.");
+                if (string.IsNullOrWhiteSpace(folder.Name) || folder.Name.Length > 60)
+                    throw new ArgumentException("A folder needs a name of at most 60 characters.");
+                await _queue.RunAsync(() => ChangeSettingsAsync(s => s with
+                {
+                    HapticFolders = s.HapticFolders?.Any(f => f.Id == folder.Id) == true
+                        ? s.HapticFolders.Select(f => f.Id == folder.Id ? folder : f).ToArray()
+                        : [.. s.HapticFolders ?? [], folder],
+                }, apply: false));
+                break;
+            case "deleteHapticFolder":
+                // Its events stay, in no folder, so the apps sending them don't notice.
+                var emptied = args.GetProperty("id").GetString();
+                await _queue.RunAsync(() => ChangeSettingsAsync(s => s with
+                {
+                    HapticFolders = (s.HapticFolders ?? []).Where(f => f.Id != emptied).ToArray(),
+                    HapticEvents = (s.HapticEvents ?? []).Select(e => e.Folder == emptied ? e with { Folder = null } : e).ToArray(),
+                }, apply: false));
+                break;
             case "switchHost":
                 int host = args.GetProperty("host").GetInt32();
                 await _queue.RunAsync(() => SwitchHostAsync(host));
@@ -882,6 +956,52 @@ public sealed class AgentService(IPlatform platform, SettingsStore store) : IAsy
         }
         PublishState();
         return State;
+    }
+
+    /// <summary>
+    /// Plays an event for another app, and says what came of it: "played", "unknown", "disconnected" or "off". An
+    /// event that can't play now is dropped, so the mouse doesn't come back to a burst of old ones.
+    /// </summary>
+    private async Task<string> TriggerHapticEventAsync(string? id)
+    {
+        if (_settings.HapticEvents?.FirstOrDefault(e => e.Is(id)) is not { } found)
+        {
+            // Only an ID is logged as sent; anything else could be any length and hold line breaks.
+            Log.Write(HapticEvent.IsId(id)
+                ? $"An app sent the haptic event '{id}', which doesn't exist"
+                : "An app sent a haptic event with an invalid ID");
+            return "unknown";
+        }
+        if (_device is null || _lost || _deviceState is not { } state)
+            return "disconnected";
+        if (!state.Haptics.Enabled)
+            return "off";
+        var waveform = Enum.Parse<HapticWaveform>(found.Waveform);
+        // Events sent faster than the mouse plays them give way to the latest rather than hold up other requests.
+        await _queue.RunLatestAsync("triggerHapticEvent", () => Device().Haptics.PlayAsync(waveform));
+        return "played";
+    }
+
+    /// <summary>Adds an event, or changes the one called <paramref name="previous"/>, unless another has its ID.</summary>
+    private static AgentSettings WithHapticEvent(AgentSettings settings, HapticEvent changed, string? previous)
+    {
+        if (!HapticEvent.IsId(changed.Id))
+            throw new ArgumentException(
+                $"An event ID is 1 to {HapticEvent.MaxIdLength} letters, digits, dots, dashes, underscores or colons, starting with a letter or digit.");
+        if (HapticWaveforms.Find(changed.Waveform ?? "") is not { } waveform)
+            throw new ArgumentException($"There's no waveform '{changed.Waveform}'.");
+        if (changed.Folder is { } folder && settings.HapticFolders?.Any(f => f.Id == folder) != true)
+            throw new ArgumentException("That folder was deleted.");
+        var events = settings.HapticEvents ?? [];
+        if (previous is not null && !events.Any(e => e.Is(previous)))
+            throw new ArgumentException($"There's no haptic event '{previous}'.");
+        if (events.Any(e => e.Is(changed.Id) && !e.Is(previous)))
+            throw new ArgumentException($"There's already an event called '{changed.Id}'.");
+        var stored = changed with { Waveform = waveform };
+        return settings with
+        {
+            HapticEvents = previous is null ? [.. events, stored] : events.Select(e => e.Is(previous) ? stored : e).ToArray(),
+        };
     }
 
     private MxDevice Device() => _device ?? throw new InvalidOperationException("The mouse isn't connected.");

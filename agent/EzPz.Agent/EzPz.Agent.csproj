@@ -31,6 +31,13 @@
     <EmbeddedResource Include="$(PortableNative)Photino.Native.dll" LogicalName="native/Photino.Native.dll" />
     <EmbeddedResource Include="$(PortableNative)WebView2Loader.dll" LogicalName="native/WebView2Loader.dll" />
   </ItemGroup>
+  <PropertyGroup>
+    <CommandExecutable>$(MSBuildThisFileDirectory)../EzPz.Command/bin/portable/ezpz.exe</CommandExecutable>
+  </PropertyGroup>
+  <!-- package.mjs publishes the command first. A development build includes it only if that has run. -->
+  <ItemGroup Condition="'$(Portable)' == 'true' Or Exists('$(CommandExecutable)')">
+    <EmbeddedResource Include="$(CommandExecutable)" LogicalName="command/ezpz.exe" />
+  </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Photino.NET" Version="4.0.16" />
   </ItemGroup>

@@ -26,6 +26,7 @@ public sealed partial class WindowsPlatform : IPlatform
     public IPrograms? Programs { get; } = new WindowsPrograms();
     public IRoseOverlay? RoseOverlay { get; } = new WindowsRoseOverlay();
     public IApps? Apps { get; } = new WindowsApps();
+    public ICommandInstaller? Command { get; } = new WindowsCommandInstaller();
 
     // What each named action presses; the rest are done in RunSystem.
     private static readonly Dictionary<string, string[]> Chords = new()

@@ -22,9 +22,4 @@
   </section>
 </template>
 
-<script setup lang="ts">
-const NUMERALS = [
-  { name: "MX", value: 1010, system: "in Roman numerals" },
-  { name: "Pz", value: 1011, system: "in Base64, obviously" },
-];
-</script>
+<script setup lang="ts"></script>

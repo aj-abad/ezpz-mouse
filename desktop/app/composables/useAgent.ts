@@ -62,6 +62,29 @@ export interface AgentState {
    */
   navigationKeys: NavigationKeys | null;
   game: GameSettings;
+  /** The names other apps send to play a waveform. */
+  hapticEvents: HapticEvent[];
+  hapticFolders: HapticFolder[];
+  command: {
+    /** The running agent's own executable, which takes `--event`. */
+    executable: string | null;
+    /** Whether the `ezpz` command is on the user's PATH, or null where it can't be put there. */
+    onPath: boolean | null;
+  };
+}
+
+/** Mirrors `agent/EzPz.Agent/HapticEvents.cs`. */
+export interface HapticEvent {
+  /** What apps send. Unique ignoring case. */
+  id: string;
+  waveform: string;
+  /** The ID of the folder it's listed in, which apps never see. */
+  folder?: string | null;
+}
+
+export interface HapticFolder {
+  id: string;
+  name: string;
 }
 
 /** When the game profile runs: in fullscreen programs that have no profile of their own and aren't exceptions. */
@@ -368,6 +391,7 @@ const OPTIMISTIC = new Set([
   "setProfileIcon",
   "renameProfile",
   "setStartAtLogin",
+  "setCommandOnPath",
   "setMultiClickMs",
   "setHostName",
   "setHostShortcut",

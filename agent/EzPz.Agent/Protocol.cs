@@ -10,16 +10,9 @@ namespace EzPz.Agent;
 /// The agent's wire format: one JSON object per line. Clients send <c>{"id", "method", "params"}</c> and get
 /// <c>{"id", "result"}</c> or <c>{"id", "error"}</c>; the agent also pushes <c>{"event", "data"}</c> at any time.
 /// </summary>
-public static class Protocol
+public static partial class Protocol
 {
-    public const string PipeName = "ezpz-agent";
-
-    /// <summary>Rose folders nest as deep as people like, each a few levels of JSON, so the usual limit of 64 is raised.</summary>
-    public const int MaxDepth = 512;
-
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { TypeInfoResolver = AgentJson.Default, MaxDepth = MaxDepth };
-
-    public static readonly JsonDocumentOptions Document = new() { MaxDepth = MaxDepth };
 }
 
 /// <param name="Bindings">The running profile's bindings.</param>
@@ -47,6 +40,9 @@ public static class Protocol
 /// What the back and forward buttons send in programs that ignore them, such as Finder; null where there are none.
 /// </param>
 /// <param name="Game">When the game profile runs.</param>
+/// <param name="HapticEvents">The names other apps send to play a waveform.</param>
+/// <param name="HapticFolders">What the app groups haptic events into.</param>
+/// <param name="Command">How other apps send haptic events from the command line.</param>
 public sealed record AgentState(
     bool Connected, DeviceState? Device, IReadOnlyList<ButtonBinding> Bindings, ThumbWheelSettings ThumbWheel,
     IReadOnlyList<ProfileSummary> Profiles, string ActiveProfile, bool StartAtLogin, bool OptionsPlusRunning, string? Error,
@@ -55,7 +51,11 @@ public sealed record AgentState(
     string SelectedProfile, bool FollowsPrograms, string? AgentHash,
     IReadOnlyList<HostShortcut> HostShortcuts, IReadOnlyList<string> SystemActions, bool OpensApps, bool RunsShortcuts,
     IReadOnlyList<RoseMenu> RoseMenus, IReadOnlyList<RoseUse> RoseUses, string BaseProfile, NavigationKeys? NavigationKeys,
-    GameSummary Game);
+    GameSummary Game, IReadOnlyList<HapticEvent> HapticEvents, IReadOnlyList<HapticFolder> HapticFolders, CommandState Command);
+
+/// <param name="Executable">The running agent's own executable, which takes <c>--event</c>.</param>
+/// <param name="OnPath">Whether the <c>ezpz</c> command is on the user's PATH, or null where it can't be put there.</param>
+public sealed record CommandState(string? Executable, bool? OnPath);
 
 /// <param name="Enabled">Whether fullscreen programs without a profile of their own run the game profile.</param>
 /// <param name="Exceptions">Programs that don't run it.</param>
@@ -135,6 +135,8 @@ public sealed record UiEvalRequest(int Id, string Script);
 [JsonSerializable(typeof(GesturePreset))]
 [JsonSerializable(typeof(RoseMenu))]
 [JsonSerializable(typeof(Macro))]
+[JsonSerializable(typeof(HapticEvent))]
+[JsonSerializable(typeof(HapticFolder))]
 [JsonSerializable(typeof(ThumbWheelSettings))]
 [JsonSerializable(typeof(ProgramInfo[]))]
 [JsonSerializable(typeof(AppInfo[]))]

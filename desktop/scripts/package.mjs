@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 const desktop = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const project = join(desktop, "..", "agent", "EzPz.Agent");
 const publish = join(project, "bin", "portable");
+const command = join(desktop, "..", "agent", "EzPz.Command");
 const out = join(desktop, "..", "artifacts", "portable");
 
 execSync("pnpm generate", { cwd: desktop, stdio: "inherit" });
@@ -20,24 +21,28 @@ const installer = join(
   "Installer",
 );
 process.env.PATH = `${installer};${process.env.PATH ?? ""}`;
-execFileSync(
-  "dotnet",
-  [
-    "publish",
-    project,
-    "-c",
-    "Release",
-    "-r",
-    "win-x64",
-    "-p:Portable=true",
-    "-o",
-    publish,
-    "-nologo",
-    "-v",
-    "quiet",
-  ],
-  { stdio: "inherit" },
-);
+const dotnetPublish = (source, output, ...options) =>
+  execFileSync(
+    "dotnet",
+    [
+      "publish",
+      source,
+      "-c",
+      "Release",
+      "-r",
+      "win-x64",
+      ...options,
+      "-o",
+      output,
+      "-nologo",
+      "-v",
+      "quiet",
+    ],
+    { stdio: "inherit" },
+  );
+// The ezpz command first, as the agent carries it.
+dotnetPublish(command, join(command, "bin", "portable"));
+dotnetPublish(project, publish, "-p:Portable=true");
 
 // Keep debug symbols and duplicate native libraries in the build directory.
 mkdirSync(out, { recursive: true });

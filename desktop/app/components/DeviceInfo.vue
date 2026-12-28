@@ -30,7 +30,7 @@
         <dd class="font-mono text-xs leading-5">{{ device.productId }}</dd>
       </dl>
 
-      <div class="border-t border-line pt-4 text-sm">
+      <div class="flex flex-col gap-4 border-t border-line pt-4 text-sm">
         <SettingRow label="Start ezPz at sign-in" label-for="start-at-login">
           <UiSwitch
             id="start-at-login"
@@ -40,6 +40,7 @@
                 attempt('setStartAtLogin', { enabled }, 'Couldn\'t change start at sign-in')
             " />
         </SettingRow>
+        <CommandPathSwitch />
       </div>
 
       <div class="border-t border-line pt-4 text-sm" v-if="state?.optionsPlusRunning">

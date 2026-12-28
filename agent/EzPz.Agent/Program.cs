@@ -11,6 +11,8 @@ if (args is ["--ui", .. var uiArgs])
     return await DriveUiAsync(uiArgs);
 if (args is ["--haptic", .. var hapticArgs])
     return await PlayHapticAsync(hapticArgs);
+if (args is ["--event", .. var eventArgs])
+    return await EventCommand.RunAsync(eventArgs, "Usage: ezpz-agent --event <id> [--strict]");
 // The packaged ezPz.exe opens the window on a double-click. The background agent and its workers
 // still start without a window unless explicitly asked to open one.
 var openWindow = args.Contains("--window") || (args.Length == 0 &&

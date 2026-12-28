@@ -17,11 +17,13 @@ export interface MenuAction {
 /** What `UiContextMenu` lists, top to bottom; a separator splits it into groups. */
 export type MenuEntry = MenuAction | "separator";
 
-/** Copies text to the clipboard, saying so only if it can't. */
+/** Copies text to the clipboard, saying so only if it can't. Resolves to whether it did. */
 export async function copyText(text: string, what: string) {
   try {
     await navigator.clipboard.writeText(text);
+    return true;
   } catch {
     reportFailure(`Couldn't copy the ${what}`);
+    return false;
   }
 }

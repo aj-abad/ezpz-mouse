@@ -39,7 +39,7 @@
           class="flex items-center h-10 gap-2 rounded-lg bg-field px-3 text-left text-sm ring-1 ring-line ring-inset hover:bg-fill disabled:opacity-40"
           @click="attempt('playHaptic', { waveform }, 'Couldn\'t play the effect')">
           <IconPlay filled class="size-4 shrink-0 text-ink-3" />
-          <span class="truncate">{{ humanize(waveform) }}</span>
+          <span class="truncate">{{ waveformLabel(waveform) }}</span>
         </button>
       </div>
     </section>
@@ -49,6 +49,7 @@
 <script setup lang="ts">
 import type { DeviceState } from "~/composables/useAgent";
 import { useAgent } from "~/composables/useAgent";
+import { waveformLabel } from "~/utils/haptics";
 import { IconPlay } from "~/utils/icons";
 
 const { device } = defineProps<{ device: DeviceState }>();
@@ -77,9 +78,4 @@ function forceLabel(value: number) {
   const share = Math.round(((value - range.min) / (range.max - range.min)) * 100);
   return `${share}%`;
 }
-
-const humanize = (name: string) =>
-  name
-    .replace(/(?<=[a-z])(?=[A-Z])/g, " ")
-    .replace(/ (\w)/g, (_, c: string) => ` ${c.toLowerCase()}`);
 </script>

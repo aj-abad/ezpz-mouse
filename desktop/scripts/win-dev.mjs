@@ -144,7 +144,7 @@ function watchAgent() {
   const watcher = watch(agentRoot, { recursive: true }, (_, file) => {
     const path = file?.replaceAll("\\", "/") ?? "";
     if (!/\.(cs|csproj|props|targets)$/.test(path)) return;
-    if (/(^|\/)(bin|obj)\//.test(path) || /^EzPz\.(Tests|Cli)\//.test(path)) return;
+    if (/(^|\/)(bin|obj)\//.test(path) || /^EzPz\.(Tests|Cli|Command)\//.test(path)) return;
     changed = true;
     wake?.();
   });

@@ -4,6 +4,8 @@ import type {
   ButtonAction,
   ButtonBinding,
   GesturePreset,
+  HapticEvent,
+  HapticFolder,
   Macro,
   MacroUse,
   NavigationKeys,
@@ -19,6 +21,7 @@ import type {
 import { DEFAULT_NAVIGATION_KEYS } from "~/composables/useAgent";
 import { presetById } from "~/utils/actions";
 import { CLICKS, DIRECTIONS } from "~/utils/gestures";
+import { eventIdProblem, sameEventId } from "~/utils/haptics";
 import { GAME_PROFILE_ID, isBuiltInProfile, isGameProfile } from "~/utils/profiles";
 import { roseIconPath } from "~/utils/roseIcons";
 
@@ -368,6 +371,18 @@ export function previewState(): AgentState {
     runsShortcuts: IS_MAC,
     navigationKeys: IS_MAC ? DEFAULT_NAVIGATION_KEYS : null,
     game: { enabled: false, exceptions: ["chrome.exe"] },
+    hapticEvents: [
+      { id: "claude.needs-input", waveform: "Knock", folder: "claude" },
+      { id: "claude.turn-finished", waveform: "Completed", folder: "claude" },
+      { id: "build-failed", waveform: "SharpCollision", folder: null },
+    ],
+    hapticFolders: [{ id: "claude", name: "Claude Code" }],
+    command: {
+      executable: IS_MAC
+        ? "/Applications/ezPz.app/Contents/MacOS/ezpz-agent"
+        : "C:\\Apps\\ezPz\\ezPz.exe",
+      onPath: IS_MAC ? null : false,
+    },
     device: {
       name: "MX Master 4 for Mac",
       productId: "B042",
@@ -524,6 +539,44 @@ function apply(state: AgentState, method: string, params: Record<string, unknown
     }
     case "setStartAtLogin":
       return { ...state, startAtLogin: params.enabled as boolean };
+    case "setCommandOnPath":
+      return { ...state, command: { ...state.command, onPath: params.enabled as boolean } };
+    case "setHapticEvent": {
+      const event = params.event as HapticEvent;
+      const previous = params.previous as string | undefined;
+      const problem = eventIdProblem(
+        event.id,
+        state.hapticEvents.map((e) => e.id),
+        previous,
+      );
+      if (problem) throw new Error(problem);
+      return {
+        ...state,
+        hapticEvents: previous
+          ? state.hapticEvents.map((e) => (sameEventId(e.id, previous) ? event : e))
+          : [...state.hapticEvents, event],
+      };
+    }
+    case "deleteHapticEvent":
+      return { ...state, hapticEvents: state.hapticEvents.filter((e) => e.id !== params.id) };
+    case "setHapticFolder": {
+      const folder = params.folder as HapticFolder;
+      const known = state.hapticFolders.some((f) => f.id === folder.id);
+      return {
+        ...state,
+        hapticFolders: known
+          ? state.hapticFolders.map((f) => (f.id === folder.id ? folder : f))
+          : [...state.hapticFolders, folder],
+      };
+    }
+    case "deleteHapticFolder":
+      return {
+        ...state,
+        hapticFolders: state.hapticFolders.filter((f) => f.id !== params.id),
+        hapticEvents: state.hapticEvents.map((e) =>
+          e.folder === params.id ? { ...e, folder: null } : e,
+        ),
+      };
     case "setMultiClickMs":
       return { ...state, multiClickMs: params.ms as number };
     case "setNavigationKeys": {

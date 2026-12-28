@@ -93,6 +93,15 @@ public interface ILoginItem
     void Disable(string name);
 }
 
+/// <summary>Makes the <c>ezpz</c> command one that terminals and other programs can run by name.</summary>
+public interface ICommandInstaller
+{
+    /// <summary>Puts the command on the user's PATH, or updates the one there. Does nothing if it's already the same.</summary>
+    void Install(byte[] executable);
+
+    void Remove();
+}
+
 /// <summary>A program with a window: its ID, which profiles bind to, and a name to show.</summary>
 /// <param name="Id">The executable's file name in lower case, such as "chrome.exe" on Windows.</param>
 public sealed record ProgramInfo(string Id, string Name);
@@ -203,6 +212,9 @@ public interface IPlatform
 
     /// <summary>Null where there's no Shortcuts app, which is everywhere but a Mac.</summary>
     IShortcuts? Shortcuts => null;
+
+    /// <summary>Null where the platform can't put a command on the PATH.</summary>
+    ICommandInstaller? Command => null;
 
     /// <summary>Null where the platform can't draw a rose; roses then still run, felt through haptics alone.</summary>
     IRoseOverlay? RoseOverlay => null;

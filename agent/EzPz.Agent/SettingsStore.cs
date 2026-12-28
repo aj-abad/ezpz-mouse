@@ -123,12 +123,15 @@ public sealed record HostShortcut(int Host, IReadOnlyList<string> Keys);
 /// <param name="GameSeeded">
 /// Whether the game profile has had its default bindings, so clearing them lasts. False in settings from before it had any.
 /// </param>
+/// <param name="HapticEvents">The names other apps send to play a waveform.</param>
+/// <param name="CommandOnPath">Whether to keep the <c>ezpz</c> command on the user's PATH.</param>
 public sealed record AgentSettings(
     IReadOnlyList<ButtonBinding>? Bindings = null, bool StartAtLogin = true, IReadOnlyList<LegacyMapping>? Mappings = null,
     IReadOnlyList<Profile>? Profiles = null, string? ActiveProfile = null, int MultiClickMs = ClickCounter.DefaultWindowMs,
     IReadOnlyList<GesturePreset>? GesturePresets = null, IReadOnlyList<Macro>? Macros = null, bool? ScrollInverted = null,
     IReadOnlyList<HostShortcut>? HostShortcuts = null, IReadOnlyList<RoseMenu>? RoseMenus = null,
-    NavigationKeys? NavigationKeys = null, GameSettings? Game = null, bool GameSeeded = false)
+    NavigationKeys? NavigationKeys = null, GameSettings? Game = null, bool GameSeeded = false,
+    IReadOnlyList<HapticEvent>? HapticEvents = null, IReadOnlyList<HapticFolder>? HapticFolders = null, bool CommandOnPath = false)
 {
     public const int MinMultiClickMs = 150;
     public const int MaxMultiClickMs = 600;
