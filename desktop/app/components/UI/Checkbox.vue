@@ -2,7 +2,7 @@
   <label class="inline-flex cursor-default items-center gap-2.5 text-sm">
     <CheckboxRoot
       v-model="checked"
-      class="flex size-[18px] items-center justify-center rounded-[5px] bg-field ring-1 ring-fill-strong ring-inset data-[state=checked]:bg-ink data-[state=checked]:ring-ink">
+      class="ui-checkbox flex size-4.5 items-center justify-center bg-field ring-1 ring-fill-strong ring-inset data-[state=checked]:bg-ink data-[state=checked]:ring-ink">
       <CheckboxIndicator>
         <IconCheck class="size-3.5 text-on-ink" />
       </CheckboxIndicator>
@@ -19,3 +19,9 @@ import { IconCheck } from "~/utils/icons";
 defineProps<{ label: string }>();
 const checked = defineModel<boolean>({ required: true });
 </script>
+
+<style lang="postcss" scoped>
+:deep(.ui-checkbox) {
+  border-radius: 5px;
+}
+</style>

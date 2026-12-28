@@ -2,7 +2,7 @@
   <!-- Isolated, so its rows stay under the nav they scroll behind. -->
   <UIScrollArea
     overlay
-    class="isolate [&>.ui-scrollbar]:mt-20 [&>.ui-scrollbar]:mb-4"
+    class="profile-list isolate"
     content-class="px-5 pt-20 pb-4"
     :viewport-attrs="{ class: 'blur-ends scroll-pt-20 scroll-pb-16' }">
     <div role="toolbar" aria-label="Profiles" class="flex flex-col">
@@ -87,3 +87,11 @@ const addMenu = computed<MenuEntry[]>(() => [
 
 provide(profileListKey, { renaming, create });
 </script>
+
+<style lang="postcss" scoped>
+/* Keeps the scrollbar clear of the nav the rows scroll behind. */
+.profile-list > :deep(.ui-scrollbar) {
+  margin-top: 5rem;
+  margin-bottom: 1rem;
+}
+</style>

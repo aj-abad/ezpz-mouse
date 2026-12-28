@@ -10,12 +10,9 @@
            item just opened. -->
       <ContextMenuContent
         :collision-padding="8"
-        class="z-50 min-w-48 origin-(--reka-context-menu-content-transform-origin) rounded-xl bg-field p-1 shadow-lg ring-1 ring-line data-[state=closed]:animate-menu-out data-[state=open]:animate-menu-in"
+        class="ui-context-menu z-50 min-w-48 rounded-xl bg-field p-1 shadow-lg ring-1 ring-line data-[state=closed]:animate-menu-out data-[state=open]:animate-menu-in"
         @close-auto-focus.prevent>
-        <UIScrollArea
-          overlay
-          class="max-h-[calc(var(--reka-context-menu-content-available-height,100dvh)-0.5rem)]"
-          :viewport-attrs="{ tabindex: -1 }">
+        <UIScrollArea overlay class="ui-context-menu-list" :viewport-attrs="{ tabindex: -1 }">
           <template v-for="(entry, i) in items" :key="i">
             <ContextMenuSeparator v-if="entry === 'separator'" class="mx-2 my-1 h-px bg-line" />
             <ContextMenuItem
@@ -66,3 +63,14 @@ function run(entry: MenuAction) {
   setTimeout(entry.select);
 }
 </script>
+
+<style lang="postcss" scoped>
+/* Reka puts the class on an element inside its positioning wrapper, which never gets this component's scope. */
+:global(.ui-context-menu) {
+  transform-origin: var(--reka-context-menu-content-transform-origin);
+}
+/* The room available less the menu's padding. */
+.ui-context-menu-list {
+  max-height: calc(var(--reka-context-menu-content-available-height, 100dvh) - 0.5rem);
+}
+</style>

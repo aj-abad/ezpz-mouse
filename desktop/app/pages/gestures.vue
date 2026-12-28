@@ -23,7 +23,7 @@
           @click="openId = card.preset.id">
           <PresetCompass :preset="card.preset" :size="28" class="mt-0.5 shrink-0" />
           <span class="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span class="truncate text-[13px] font-medium">{{ card.preset.name }}</span>
+            <span class="truncate text-caption font-medium">{{ card.preset.name }}</span>
             <span class="text-xxs text-ink-3"
               >{{ card.tag }}{{ card.used ? ` · ${card.used}` : "" }}</span
             >

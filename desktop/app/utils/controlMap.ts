@@ -1,4 +1,4 @@
-import type { AgentState, ThumbWheelSettings } from "~/composables/useAgent";
+import type { ThumbWheelSettings } from "~/composables/useAgent";
 
 export type ControlId =
   "middle" | "thumbwheel" | "smartshift" | "back" | "forward" | "gesture" | "haptic";
@@ -43,15 +43,3 @@ export const CONTROLS: Control[] = [
 
 export const isDefaultThumbWheel = (wheel: ThumbWheelSettings | undefined) =>
   !wheel || (wheel.mode === "scroll" && wheel.speed === 100 && !wheel.inverted && !wheel.haptics);
-
-/** Controls another app has diverted and ezPz leaves at their default, so the other app acts on them. */
-export function sharedControlCount(state: AgentState) {
-  const device = state.device;
-  if (!device) return 0;
-  const bound = new Set(state.bindings.map((b) => b.button));
-  const buttons = device.buttons.filter((b) => b.divertedElsewhere && !bound.has(b.id)).length;
-  return (
-    buttons +
-    (device.thumbWheel?.divertedElsewhere && isDefaultThumbWheel(state.thumbWheel) ? 1 : 0)
-  );
-}

@@ -98,6 +98,3 @@
     </g>
   </svg>
 </template>
-<script setup lang="ts">
-const id = useId();
-</script>

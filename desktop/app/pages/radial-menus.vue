@@ -33,7 +33,7 @@
             <circle r="4" class="fill-canvas stroke-accent" stroke-width="1.5" />
           </svg>
           <span class="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span class="truncate text-[13px] font-medium">{{ card.menu.name }}</span>
+            <span class="truncate text-caption font-medium">{{ card.menu.name }}</span>
             <span class="text-xxs text-ink-3"
               >{{ card.tag }}{{ card.used ? ` · ${card.used}` : "" }}</span
             >

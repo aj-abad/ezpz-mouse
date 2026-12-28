@@ -66,12 +66,12 @@
               :options="menuOptions"
               :label="`${button.name} radial menu`" />
             <div class="px-1">
-              <p v-if="!menu" class="text-[13px] leading-relaxed text-ink-3">
+              <p v-if="!menu" class="text-caption leading-relaxed text-ink-3">
                 Hold this button to open a ring of options around the pointer. Choose a shared
                 radial menu for its options, or make a new one.
               </p>
               <template v-else>
-                <ul class="flex min-w-0 flex-col gap-0.5 text-[13px]">
+                <ul class="flex min-w-0 flex-col gap-0.5 text-caption">
                   <li v-for="line in menuLines" :key="line.key" class="flex min-w-0 gap-2">
                     <span class="w-6 shrink-0 text-ink-3 tabular-nums">{{ line.key + 1 }}</span>
                     <span class="truncate" :class="line.dim && 'text-ink-3'">{{ line.text }}</span>
@@ -96,14 +96,14 @@
               :options="presetOptions"
               :label="`${button.name} gesture preset`" />
             <div class="px-1">
-              <p v-if="!preset" class="text-[13px] leading-relaxed text-ink-3">
+              <p v-if="!preset" class="text-caption leading-relaxed text-ink-3">
                 Click this button up to three times, or hold it and move up, down, left or right.
                 Choose a shared preset for those actions, or make a new one.
               </p>
               <template v-else>
                 <div class="flex items-start gap-3">
                   <PresetCompass :preset="preset" :highlight="firedDirection" class="shrink-0" />
-                  <ul class="flex min-w-0 flex-col gap-0.5 text-[13px]">
+                  <ul class="flex min-w-0 flex-col gap-0.5 text-caption">
                     <li
                       v-for="line in presetLines"
                       :key="line.key"

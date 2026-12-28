@@ -10,6 +10,8 @@
 @theme {
   --font-sans: "General Sans", -apple-system, "Segoe UI", system-ui, sans-serif;
 
+  --leading-heading: 1.05;
+
   --color-lilac: #bc98ff;
   --color-lilac-light: #dccaff;
   --color-canvas: #1c1c1e;

@@ -19,7 +19,7 @@
       :d="arm(direction)"
       fill="none"
       :class="highlight && highlight !== direction ? 'stroke-fill-strong' : 'stroke-accent'"
-      :stroke-width="weight"
+      stroke-width="2.5"
       vector-effect="non-scaling-stroke"
       stroke-linecap="round" />
     <circle
@@ -40,13 +40,10 @@ import { countsText, DIRECTION_LABELS, DIRECTIONS } from "~/utils/gestures";
 const {
   preset,
   size = 56,
-  weight = 2.5,
   highlight = null,
 } = defineProps<{
   preset: GesturePreset;
   size?: number;
-  /** Line width in pixels, whatever the size. */
-  weight?: number;
   highlight?: Direction | null;
 }>();
 

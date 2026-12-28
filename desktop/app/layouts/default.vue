@@ -21,7 +21,7 @@
 import { useAgent } from "~/composables/useAgent";
 import { shell } from "~/utils/shell";
 
-const { device, pipeConnected, failure, dismissFailure } = useAgent();
+const { device, pipeConnected } = useAgent();
 const resizeHandles = shell !== null && !navigator.userAgent.includes("Mac");
 
 const isConnected = computed(() => pipeConnected.value && device.value);

@@ -38,7 +38,7 @@
         </figcaption>
       </figure>
 
-      <div class="mt-12 max-w-[55ch] text-pretty pb-8 flex">
+      <div class="pitch mt-12 text-pretty pb-8 flex">
         <span aria-hidden="true" class="quote-type invisible h-0 leading-none select-none">“</span>
         <div>
           <p class="text-xl leading-snug font-medium">
@@ -59,6 +59,7 @@
 
 <script setup lang="ts">
 import { DOWNLOAD_URL, REPO_URL } from "~/utils/links";
+
 import { featuresSection } from "./FeaturesSection.vue";
 </script>
 
@@ -76,5 +77,9 @@ section {
 /* Matches the blank space left of the quote's large letters. */
 .attribution {
   margin-left: calc(var(--quote-size) * 0.055);
+}
+
+.pitch {
+  max-width: 55ch;
 }
 </style>

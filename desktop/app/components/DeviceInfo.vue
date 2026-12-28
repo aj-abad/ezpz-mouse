@@ -14,7 +14,7 @@
       :open="open"
       align="start"
       class="flex w-80 flex-col gap-5 p-5 text-base font-normal tracking-normal">
-      <dl class="grid grid-cols-[6.5rem_1fr] gap-y-2.5 text-sm">
+      <dl class="device-facts grid gap-y-2.5 text-sm">
         <dt class="text-ink-3">Name</dt>
         <dd class="font-medium">{{ device.name }}</dd>
         <dt class="text-ink-3">Connection</dt>
@@ -88,3 +88,9 @@ const menu = computed<MenuEntry[]>(() => {
   ];
 });
 </script>
+
+<style lang="postcss" scoped>
+.device-facts {
+  grid-template-columns: 6.5rem 1fr;
+}
+</style>

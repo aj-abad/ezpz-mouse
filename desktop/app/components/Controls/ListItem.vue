@@ -15,7 +15,7 @@
     <span class="shrink-0 text-sm font-medium">{{ label }}</span>
     <span v-if="customized" class="size-1.5 shrink-0 rounded-full bg-accent" />
     <span v-if="customized" class="sr-only">, changed</span>
-    <span class="ml-auto flex min-w-0 items-center gap-1.5 pl-1 text-[13px] text-ink-3">
+    <span class="ml-auto flex min-w-0 items-center gap-1.5 pl-1 text-caption text-ink-3">
       <IconWarning v-if="shared" class="size-3.5 shrink-0 text-warn" />
       <span v-if="shared" class="sr-only">Also used by another app:</span>
       <span class="truncate">{{ summary }}</span>

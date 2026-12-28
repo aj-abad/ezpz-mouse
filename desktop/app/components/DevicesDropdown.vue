@@ -121,11 +121,6 @@ watch(open, (isOpen) => !isOpen && (renaming.value = false));
 const current = computed(() => hosts.channels.find((c) => c.index === hosts.current));
 const label = (channel: Channel) => channel.name || `channel ${channel.index + 1}`;
 
-function status(channel: Channel) {
-  if (channel.index === hosts.current) return "This computer";
-  return channel.paired ? "Paired" : "No computer";
-}
-
 function action(channel: Channel) {
   if (channel.index === hosts.current)
     return hosts.canRename ? "Rename this computer" : "This computer";

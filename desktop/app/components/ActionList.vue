@@ -20,7 +20,7 @@
       ref="scroller"
       overlay
       class="-mr-3 min-h-0 flex-1"
-      :viewport-attrs="{ class: 'fade-ends [overflow-anchor:none]', tabindex: -1 }"
+      :viewport-attrs="{ class: 'fade-ends action-list-viewport', tabindex: -1 }"
       content-class="flex flex-col gap-3 pt-4 pr-3 pb-8">
       <section v-for="group in groups" :key="group.name" :aria-label="group.name">
         <h3 class="px-3 pb-1 text-xs font-medium text-ink-3">{{ group.name }}</h3>
@@ -49,7 +49,7 @@
             <!-- Hidden while empty, so a choice without settings is just its row. -->
             <div
               v-if="choice.id === modelValue"
-              class="hidden flex-col gap-2 px-3 pt-1 pb-3 has-[>:not(:empty)]:flex">
+              class="choice-settings flex flex-col gap-2 px-3 pt-1 pb-3">
               <slot />
             </div>
           </li>
@@ -166,3 +166,12 @@ watch(
 );
 watch(query, (now) => (now ? viewport()?.scrollTo({ top: 0 }) : reveal()), { flush: "post" });
 </script>
+
+<style lang="postcss" scoped>
+:deep(.action-list-viewport) {
+  overflow-anchor: none;
+}
+.choice-settings:not(:has(> :not(:empty))) {
+  display: none;
+}
+</style>

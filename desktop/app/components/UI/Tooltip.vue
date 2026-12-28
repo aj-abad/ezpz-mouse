@@ -1,5 +1,5 @@
 <template>
-  <TooltipRoot :disabled="disabled">
+  <TooltipRoot>
     <TooltipTrigger as-child>
       <slot />
     </TooltipTrigger>
@@ -17,5 +17,5 @@
 <script setup lang="ts">
 import { TooltipContent, TooltipPortal, TooltipRoot, TooltipTrigger } from "reka-ui";
 
-defineProps<{ text: string; disabled?: boolean }>();
+defineProps<{ text: string }>();
 </script>

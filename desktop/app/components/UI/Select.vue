@@ -3,19 +3,19 @@
     <SelectTrigger
       :aria-label="label"
       class="group flex h-10 w-full items-center justify-between gap-2 rounded-lg bg-field px-3 text-sm ring-1 ring-line ring-inset hover:ring-fill-strong data-[state=open]:ring-ink">
-      <SelectValue :placeholder="placeholder" />
+      <SelectValue />
       <UIDropdownCaret />
     </SelectTrigger>
     <SelectPortal>
       <SelectContent
         position="popper"
         :side-offset="4"
-        class="z-50 min-w-(--reka-select-trigger-width) origin-(--reka-select-content-transform-origin) overflow-hidden rounded-xl bg-field p-1 shadow-lg ring-1 ring-line data-[state=closed]:animate-menu-out data-[state=open]:animate-menu-in">
+        class="ui-select-menu z-50 overflow-hidden rounded-xl bg-field p-1 shadow-lg ring-1 ring-line data-[state=closed]:animate-menu-out data-[state=open]:animate-menu-in">
         <UIScrollArea
           overlay
           select-viewport
           :viewport-attrs="{ tabindex: -1 }"
-          class="max-h-[calc(min(18rem,var(--reka-select-content-available-height))-0.5rem)]">
+          class="ui-select-list">
           <SelectItem
             v-for="option in options"
             :key="option.value"
@@ -47,6 +47,18 @@ import {
 import { IconCheck } from "~/utils/icons";
 
 /** The accessible name; the trigger shows the chosen option instead. */
-defineProps<{ options: { value: string; label: string }[]; label: string; placeholder?: string }>();
+defineProps<{ options: { value: string; label: string }[]; label: string }>();
 const value = defineModel<string>({ required: true });
 </script>
+
+<style lang="postcss" scoped>
+/* Reka puts the class on an element inside its positioning wrapper, which never gets this component's scope. */
+:global(.ui-select-menu) {
+  min-width: var(--reka-select-trigger-width);
+  transform-origin: var(--reka-select-content-transform-origin);
+}
+/* The menu's height less its padding. */
+.ui-select-list {
+  max-height: calc(min(18rem, var(--reka-select-content-available-height)) - 0.5rem);
+}
+</style>

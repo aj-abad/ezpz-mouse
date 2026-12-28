@@ -10,7 +10,7 @@
       aria-hidden="true"
       class="object-contain size-full"
       draggable="false" />
-    <span v-else aria-hidden="true" class="text-[13px] leading-none font-semibold">
+    <span v-else aria-hidden="true" class="text-caption leading-none font-semibold">
       {{ initial }}
     </span>
   </div>

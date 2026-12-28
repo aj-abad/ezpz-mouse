@@ -30,7 +30,7 @@
           :style="{ left: mark.left }" />
         <SliderThumb
           :aria-valuetext="valueText"
-          class="block size-4.5 rounded-full bg-white shadow-[0_1px_4px_rgb(0_0_0/0.25)] ring-1 ring-black/10" />
+          class="ui-slider-thumb block size-4.5 rounded-full bg-white" />
       </SliderRoot>
     </div>
     <UIScrollArea v-if="description" class="h-10 text-sm text-ink-3">{{
@@ -79,3 +79,11 @@ const valueText = computed(() => {
   return value.value === defaultValue ? `${text}, default` : text;
 });
 </script>
+
+<style lang="postcss" scoped>
+:deep(.ui-slider-thumb) {
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 0.1),
+    0 1px 4px rgb(0 0 0 / 0.25);
+}
+</style>

@@ -111,7 +111,7 @@
           v-if="slot.item.icon && ROSE_ICONS[slot.item.icon]"
           class="size-4" />
         <span
-          class="line-clamp-2 text-[10px] leading-tight font-semibold tracking-wide uppercase"
+          class="option-label line-clamp-2 leading-tight font-semibold tracking-wide uppercase"
           :class="slot.empty ? 'text-ink-3/70' : 'text-ink'">
           {{ slot.text }}
         </span>
@@ -137,7 +137,7 @@
         @update:model-value="(kind) => setKind(kind as 'action' | 'folder')" />
       <div
         v-if="current.items"
-        class="flex h-10 items-center gap-2 rounded-lg bg-fill/60 px-3 text-[13px]">
+        class="flex h-10 items-center gap-2 rounded-lg bg-fill/60 px-3 text-caption">
         <IconFolder class="size-4 shrink-0 text-ink-3" />
         <span class="min-w-0 flex-1 truncate text-ink-2">{{ folderSummary(current.items) }}</span>
         <UIButton size="sm" @click="open(editing)">Open folder ›</UIButton>
@@ -428,3 +428,9 @@ watch(lastRose, (event) => {
   }
 });
 </script>
+
+<style lang="postcss" scoped>
+.option-label {
+  font-size: 0.625rem;
+}
+</style>

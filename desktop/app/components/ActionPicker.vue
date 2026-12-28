@@ -13,7 +13,7 @@
         align="start"
         :side-offset="4"
         :collision-padding="12"
-        class="z-50 flex max-h-[min(22rem,var(--reka-popover-content-available-height))] w-(--reka-popover-trigger-width) min-w-64 origin-(--reka-popover-content-transform-origin) flex-col overflow-hidden rounded-xl bg-field shadow-lg ring-1 ring-line data-[state=closed]:animate-menu-out data-[state=open]:animate-menu-in"
+        class="action-picker-menu z-50 flex min-w-64 flex-col overflow-hidden rounded-xl bg-field shadow-lg ring-1 ring-line data-[state=closed]:animate-menu-out data-[state=open]:animate-menu-in"
         @close-auto-focus="onCloseAutoFocus">
         <!-- Picking happens on each item's select, so choosing the current one again still closes the menu. -->
         <ListboxRoot :model-value="modelValue" highlight-on-hover class="flex min-h-0 flex-col">
@@ -23,10 +23,7 @@
             placeholder="Search actions"
             :aria-label="`${label}: search actions`"
             class="h-10 shrink-0 border-b border-line bg-transparent px-3 text-sm outline-none! placeholder:text-ink-3" />
-          <UIScrollArea
-            overlay
-            class="max-h-[calc(min(22rem,var(--reka-popover-content-available-height))-2.5rem)]"
-            :viewport-attrs="{ tabindex: -1 }">
+          <UIScrollArea overlay class="action-picker-list" :viewport-attrs="{ tabindex: -1 }">
             <ListboxContent class="p-1">
               <ListboxGroup v-for="group in groups" :key="group.name">
                 <ListboxGroupLabel class="px-3 pt-2 pb-1 text-xs font-medium text-ink-3">{{
@@ -130,3 +127,16 @@ function onCloseAutoFocus(event: Event) {
   emit("record");
 }
 </script>
+
+<style lang="postcss" scoped>
+/* Reka puts the class on an element inside its positioning wrapper, which never gets this component's scope. */
+:global(.action-picker-menu) {
+  width: var(--reka-popover-trigger-width);
+  max-height: min(22rem, var(--reka-popover-content-available-height));
+  transform-origin: var(--reka-popover-content-transform-origin);
+}
+/* The menu's height less the search field's. */
+.action-picker-list {
+  max-height: calc(min(22rem, var(--reka-popover-content-available-height)) - 2.5rem);
+}
+</style>

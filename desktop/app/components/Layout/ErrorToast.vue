@@ -3,7 +3,7 @@
     <motion.div
       v-if="failure"
       :key="failure.id"
-      class="absolute top-4 right-6 z-50 w-96 max-w-[calc(100%-3rem)]"
+      class="absolute inset-x-6 top-4 z-50 ml-auto max-w-96"
       :initial="{ opacity: 0 }"
       :animate="{ opacity: 1 }"
       :exit="{ opacity: 0, transition: EXIT }"

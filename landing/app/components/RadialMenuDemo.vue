@@ -17,7 +17,7 @@
       @keydown="onKey"
       @blur="onBlur"
       @contextmenu.prevent>
-      <circle :r="OUTER" class="fill-[#16171c] stroke-white/45" stroke-width="1.5" />
+      <circle :r="OUTER" class="ring-face stroke-white/45" stroke-width="1.5" />
 
       <template v-if="selected !== null">
         <path :d="sector(selected)" class="fill-white/18" />
@@ -40,7 +40,7 @@
         :d="folder ? 'M2 -11 L-3 -6 L2 -1' : 'M-5 -5 L5 5 M5 -5 L-5 5'"
         class="fill-none stroke-white"
         stroke-width="1.6" />
-      <text v-if="folder" y="18" text-anchor="middle" class="fill-white text-[11px] font-medium">
+      <text v-if="folder" y="18" text-anchor="middle" class="folder-label fill-white font-medium">
         {{ folder.label }}
       </text>
 
@@ -49,7 +49,7 @@
           v-bind="point(index, LABEL_RADIUS)"
           text-anchor="middle"
           dominant-baseline="central"
-          class="text-[15px] font-medium"
+          class="option-label font-medium"
           :class="selected === index ? 'fill-white' : 'fill-white/85'">
           {{ item.label }}
         </text>
@@ -275,3 +275,15 @@ function chevron(index: number) {
 
 onBeforeUnmount(() => clearTimeout(backTimer));
 </script>
+
+<style lang="postcss" scoped>
+.ring-face {
+  fill: #16171c;
+}
+.folder-label {
+  font-size: 11px;
+}
+.option-label {
+  font-size: 15px;
+}
+</style>

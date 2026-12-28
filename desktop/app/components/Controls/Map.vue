@@ -1,7 +1,7 @@
 <template>
   <!-- As large as fits both ways, so a short window shrinks the drawing instead of scrolling the page. -->
-  <div class="flex items-center justify-center [container-type:size]">
-    <div class="relative aspect-390/270 w-[min(100cqw,100cqh*390/270,35rem)]">
+  <div class="flex items-center justify-center @container-size">
+    <div class="control-map relative aspect-390/270">
       <MouseDrawing role="img" aria-label="Mouse" class="absolute inset-0 size-full text-ink-3" />
 
       <!-- The dots share one SVG rather than being elements of their own: at fractional spots, elements each snap
@@ -35,14 +35,14 @@
             :cx="control.spot.x"
             :cy="control.spot.y"
             r="13.8"
-            class="fill-ink/10 transition-[opacity,scale] duration-150 ease-out"
+            class="fill-ink/10 transition duration-150 ease-out"
             :class="control.id === active ? 'scale-100 opacity-100' : 'scale-50 opacity-0'" />
           <circle
             :cx="control.spot.x"
             :cy="control.spot.y"
             r="8.6"
             stroke-width="0.7"
-            class="drop-shadow-[0_1px_3px_rgb(0_0_0/0.22)] transition-[fill,stroke,scale]"
+            class="control-dot transition"
             :class="[
               control.id === active ? 'fill-ink stroke-ink' : 'fill-white stroke-black/15',
               control.id === pressed && 'scale-90',
@@ -51,7 +51,7 @@
             :cx="control.spot.x"
             :cy="control.spot.y"
             r="2.75"
-            class="transition-[fill,scale]"
+            class="transition"
             :class="[
               control.id === active
                 ? 'fill-on-ink'
@@ -70,7 +70,7 @@
           tabindex="-1"
           :aria-label="item.label"
           :aria-pressed="selected === item"
-          class="absolute aspect-square w-[8.5%] -translate-1/2 cursor-pointer rounded-full"
+          class="control-target absolute aspect-square -translate-1/2 cursor-pointer rounded-full"
           :style="spotStyle(item.control)"
           @click="openControl = item.control.id"
           @pointerdown="pressed = item.control.id"
@@ -95,7 +95,7 @@
             {{ described.label }}
             <span v-if="described.customized" class="size-1.5 shrink-0 rounded-full bg-accent" />
           </p>
-          <p class="mt-0.5 line-clamp-2 text-[13px] text-ink-3">{{ described.summary }}</p>
+          <p class="mt-0.5 line-clamp-2 text-caption text-ink-3">{{ described.summary }}</p>
         </motion.div>
       </AnimatePresence>
     </div>
@@ -138,3 +138,15 @@ const spotStyle = ({ spot }: Control) => ({
   top: `${(spot.y / DRAWING.height) * 100}%`,
 });
 </script>
+
+<style lang="postcss" scoped>
+.control-map {
+  width: min(100cqw, 100cqh * 390 / 270, 35rem);
+}
+.control-dot {
+  filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.22));
+}
+.control-target {
+  width: 8.5%;
+}
+</style>

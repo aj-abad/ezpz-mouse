@@ -12,12 +12,9 @@
         align="end"
         :side-offset="4"
         :collision-padding="8"
-        class="z-50 min-w-48 origin-(--reka-dropdown-menu-content-transform-origin) rounded-xl bg-field p-1 shadow-lg ring-1 ring-line data-[state=closed]:animate-menu-out data-[state=open]:animate-menu-in"
+        class="ui-dropdown-menu z-50 min-w-48 rounded-xl bg-field p-1 shadow-lg ring-1 ring-line data-[state=closed]:animate-menu-out data-[state=open]:animate-menu-in"
         @close-auto-focus="onClosed">
-        <UIScrollArea
-          overlay
-          class="max-h-[calc(var(--reka-dropdown-menu-content-available-height,100dvh)-0.5rem)]"
-          :viewport-attrs="{ tabindex: -1 }">
+        <UIScrollArea overlay class="ui-dropdown-menu-list" :viewport-attrs="{ tabindex: -1 }">
           <template v-for="(entry, i) in items" :key="i">
             <DropdownMenuSeparator v-if="entry === 'separator'" class="mx-2 my-1 h-px bg-line" />
             <DropdownMenuItem
@@ -72,3 +69,14 @@ function onClosed(event: Event) {
   chose = false;
 }
 </script>
+
+<style lang="postcss" scoped>
+/* Reka puts the class on an element inside its positioning wrapper, which never gets this component's scope. */
+:global(.ui-dropdown-menu) {
+  transform-origin: var(--reka-dropdown-menu-content-transform-origin);
+}
+/* The room available less the menu's padding. */
+.ui-dropdown-menu-list {
+  max-height: calc(var(--reka-dropdown-menu-content-available-height, 100dvh) - 0.5rem);
+}
+</style>

@@ -15,7 +15,7 @@
         align="start"
         :side-offset="4"
         :collision-padding="12"
-        class="z-50 flex max-h-[min(22rem,var(--reka-popover-content-available-height))] w-(--reka-popover-trigger-width) min-w-64 origin-(--reka-popover-content-transform-origin) flex-col overflow-hidden rounded-xl bg-field shadow-lg ring-1 ring-line data-[state=closed]:animate-menu-out data-[state=open]:animate-menu-in">
+        class="app-picker-menu z-50 flex min-w-64 flex-col overflow-hidden rounded-xl bg-field shadow-lg ring-1 ring-line data-[state=closed]:animate-menu-out data-[state=open]:animate-menu-in">
         <ListboxRoot :model-value="id" highlight-on-hover class="flex min-h-0 flex-col">
           <ListboxFilter
             v-model="query"
@@ -23,10 +23,7 @@
             placeholder="Search apps"
             :aria-label="`${label}: search apps`"
             class="h-10 shrink-0 border-b border-line bg-transparent px-3 text-sm outline-none! placeholder:text-ink-3" />
-          <UIScrollArea
-            overlay
-            class="max-h-[calc(min(22rem,var(--reka-popover-content-available-height))-2.5rem)]"
-            :viewport-attrs="{ tabindex: -1 }">
+          <UIScrollArea overlay class="app-picker-list" :viewport-attrs="{ tabindex: -1 }">
             <ListboxContent class="p-1">
               <p v-if="!apps" class="px-3 py-6 text-center text-sm text-ink-3">Looking for apps…</p>
               <ListboxItem
@@ -127,3 +124,16 @@ function pick(app: AppInfo) {
 <script lang="ts">
 let cachedApps: AppInfo[] | null = null;
 </script>
+
+<style lang="postcss" scoped>
+/* Reka puts the class on an element inside its positioning wrapper, which never gets this component's scope. */
+:global(.app-picker-menu) {
+  width: var(--reka-popover-trigger-width);
+  max-height: min(22rem, var(--reka-popover-content-available-height));
+  transform-origin: var(--reka-popover-content-transform-origin);
+}
+/* The menu's height less the search field's. */
+.app-picker-list {
+  max-height: calc(min(22rem, var(--reka-popover-content-available-height)) - 2.5rem);
+}
+</style>

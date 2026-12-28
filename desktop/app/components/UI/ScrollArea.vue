@@ -4,9 +4,9 @@
       <ScrollAreaViewport
         v-bind="viewportAttrs"
         as-child
-        class="ui-scroll-viewport size-full rounded-[inherit]"
+        class="ui-scroll-viewport size-full"
         :class="viewportClass">
-        <div class="min-h-full min-w-full" :class="contentClass" :style="contentStyle">
+        <div class="min-h-full min-w-full" :class="contentClass">
           <slot />
         </div>
       </ScrollAreaViewport>
@@ -15,9 +15,9 @@
       v-else
       v-bind="viewportAttrs"
       as-child
-      class="ui-scroll-viewport size-full rounded-[inherit]"
+      class="ui-scroll-viewport size-full"
       :class="viewportClass">
-      <div class="min-h-full min-w-full" :class="contentClass" :style="contentStyle"><slot /></div>
+      <div class="min-h-full min-w-full" :class="contentClass"><slot /></div>
     </ScrollAreaViewport>
     <ScrollAreaScrollbar
       v-if="orientation !== 'horizontal'"
@@ -46,7 +46,7 @@ import {
   ScrollAreaViewport,
   SelectViewport,
 } from "reka-ui";
-import type { CSSProperties, HTMLAttributes } from "vue";
+import type { HTMLAttributes } from "vue";
 
 const {
   orientation = "vertical",
@@ -54,7 +54,6 @@ const {
   overlay = false,
   viewportAttrs = {},
   contentClass,
-  contentStyle,
 } = defineProps<{
   orientation?: "vertical" | "horizontal" | "both";
   /** Compose the two primitives on one viewport so Select keeps keyboard scrolling and focus management. */
@@ -63,7 +62,6 @@ const {
   overlay?: boolean;
   viewportAttrs?: HTMLAttributes;
   contentClass?: string;
-  contentStyle?: CSSProperties;
 }>();
 const root = useTemplateRef<InstanceType<typeof ScrollAreaRoot>>("root");
 const viewport = computed(() => root.value?.viewport);
@@ -99,6 +97,7 @@ watchPostEffect((cleanup) => {
 /* Select composes an extra component around the viewport, so these rules target primitive descendants. */
 :deep(.ui-scroll-viewport) {
   max-height: inherit;
+  border-radius: inherit;
 }
 :deep(.ui-scrollbar) {
   display: flex;

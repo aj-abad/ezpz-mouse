@@ -1,6 +1,6 @@
 <template>
   <section class="mx-auto max-w-7xl px-5 py-20 sm:px-10 sm:py-28">
-    <h2 class="max-w-[16ch] text-4xl leading-[1.05] font-semibold tracking-tight sm:text-6xl">
+    <h2 class="text-4xl leading-heading font-semibold tracking-tight sm:text-6xl">
       See what people are saying
     </h2>
 
@@ -45,3 +45,9 @@ const TESTIMONIALS: Testimonial[] = [
   },
 ];
 </script>
+
+<style lang="postcss" scoped>
+h2 {
+  max-width: 16ch;
+}
+</style>

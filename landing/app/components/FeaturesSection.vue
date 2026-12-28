@@ -1,7 +1,7 @@
 <template>
   <section :id="featuresSection" class="border-t border-line">
     <div class="mx-auto max-w-7xl px-5 py-20 sm:px-10 sm:py-28">
-      <h2 class="text-4xl leading-[1.05] font-semibold tracking-tight sm:text-6xl">
+      <h2 class="text-4xl leading-heading font-semibold tracking-tight sm:text-6xl">
         And then some
       </h2>
 

@@ -15,7 +15,7 @@
           @save="
             (id) => {
               renaming = false;
-              emit('rename', id);
+              change(event, { id });
             }
           "
           @cancel="renaming = false" />
@@ -29,7 +29,7 @@
           </button>
         </UITooltip>
       </h1>
-      <UIMenuButton :items="menu" :label="`Actions for ${event.id}`" />
+      <UIMenuButton :items="menuFor(event)" :label="`Actions for ${event.id}`" />
     </div>
     <p
       class="mt-1 min-h-4 text-xs"
@@ -44,20 +44,27 @@
 
 <script setup lang="ts">
 import type { HapticEvent } from "~/composables/useAgent";
+import { useHapticEvents } from "~/composables/useHapticEvents";
 import { eventIdProblem } from "~/utils/haptics";
 import { IconCaretRight } from "~/utils/icons";
-import type { MenuEntry } from "~/utils/menu";
 
-const { event, ids } = defineProps<{
-  event: HapticEvent;
-  /** Every event's ID, which a new one can't repeat. */
-  ids: string[];
-  menu: MenuEntry[];
-}>();
-const emit = defineEmits<{ rename: [id: string] }>();
-const renaming = defineModel<boolean>("renaming", { required: true });
+const { event } = defineProps<{ event: HapticEvent }>();
+
+const { events, renamingId, menuFor, change } = useHapticEvents();
+
+const renaming = computed({
+  get: () => renamingId.value === event.id,
+  set: (on) => (renamingId.value = on ? event.id : null),
+});
+// The ID is kept between pages, so leaving mid-rename would open the name again on coming back.
+onBeforeUnmount(() => (renamingId.value = null));
 
 const problem = ref<string | null>(null);
 watch(renaming, () => (problem.value = null));
-const check = (id: string) => eventIdProblem(id, ids, event.id);
+const check = (id: string) =>
+  eventIdProblem(
+    id,
+    events.value.map((e) => e.id),
+    event.id,
+  );
 </script>

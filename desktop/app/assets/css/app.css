@@ -14,6 +14,9 @@
     "General Sans", -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI",
     system-ui, sans-serif;
 
+  /* Between xs and sm. */
+  --text-caption: 0.8125rem;
+
   --color-canvas: #1c1c1e;
   --color-panel: #262628;
   --color-field: #323234;
@@ -29,7 +32,6 @@
   /* Keeps small white button labels legible. */
   --color-action: #006fe6;
   --color-warn: #f2b45c;
-  --color-warn-fill: rgb(242 160 60 / 0.15);
   --color-good: #34c76f;
   --color-danger: #ff6369;
 
@@ -47,15 +49,6 @@
   @keyframes menu-out {
     to {
       opacity: 0;
-    }
-  }
-
-  /* A nearly flat battery blinks, slowly enough to read as a warning rather than an error. */
-  --animate-battery-flash: battery-flash 1.4s ease-in-out infinite;
-
-  @keyframes battery-flash {
-    50% {
-      opacity: 0.25;
     }
   }
 }
@@ -113,10 +106,8 @@ body {
   user-select: none;
 }
 
-/* Reduce Motion: menus fade without moving, and a flat battery stays red without blinking. */
+/* Reduce Motion: menus fade without moving. */
 @media (prefers-reduced-motion: reduce) {
-  @keyframes battery-flash {
-  }
   @keyframes menu-in {
     from {
       opacity: 0;
