@@ -24,11 +24,10 @@
     </template>
   </h1>
   <p class="text-xs mt-1">
-    <span v-if="profile?.id === 'game'">
+    <span :class="profile?.id !== 'game' ? 'invisible' : ''">
       Full-screen apps use this profile if enabled, unless excluded or overridden by a more specific
       profile.
     </span>
-    <span v-else>&nbsp;</span>
   </p>
 </template>
 

@@ -5,7 +5,8 @@ namespace EzPz.Features;
 
 /// <param name="Index">The channel, from 0; the mouse labels it 1 to 3.</param>
 /// <param name="Name">The computer's name as it told the mouse, or empty when unknown.</param>
-public sealed record HostChannel(int Index, bool Paired, string Name);
+/// <param name="Connection">"bluetooth" or "bolt", or null when the channel is empty or the mouse doesn't say.</param>
+public sealed record HostChannel(int Index, bool Paired, string Name, string? Connection = null);
 
 /// <param name="Current">The channel this computer is on.</param>
 /// <param name="CanRename">Whether the current channel's name can be written, and up to how many bytes.</param>
@@ -26,7 +27,7 @@ public sealed class HostSettings(MxDevice device)
         var change = await device.CallAsync(FeatureIds.ChangeHost, 0);
         int count = change[0], current = change[1];
         if (!device.Has(FeatureIds.HostsInfo))
-            return new HostsInfo(current, false, 0, Enumerable.Range(0, count).Select(i => new HostChannel(i, i == current, "")).ToArray());
+            return new HostsInfo(current, false, 0, Enumerable.Range(0, count).Select(i => new HostChannel(i, i == current, "", i == current ? LinkConnection : null)).ToArray());
 
         var info = await device.CallAsync(FeatureIds.HostsInfo, 0);
         bool canRead = (info[0] & 0x01) != 0, canWrite = (info[0] & 0x02) != 0;
@@ -39,10 +40,21 @@ public sealed class HostSettings(MxDevice device)
             int nameLength = r[4];
             if (host == current)
                 maxName = r[5];
-            channels.Add(new HostChannel(host, paired, canRead && paired ? await ReadNameAsync(host, nameLength) : ""));
+            channels.Add(new HostChannel(host, paired, canRead && paired ? await ReadNameAsync(host, nameLength) : "",
+                !paired ? null : host == current ? LinkConnection : ConnectionOf(r[2])));
         }
         return new HostsInfo(current, canWrite && maxName > 0, maxName, channels);
     }
+
+    private string LinkConnection => device.Link.Connection is MouseConnection.Bolt ? "bolt" : "bluetooth";
+
+    // HOSTS_INFO bus types: 3 is Bluetooth, 4 is Bluetooth LE and 5 is "BLE Pro", which is Logi Bolt.
+    private static string? ConnectionOf(byte busType) => busType switch
+    {
+        3 or 4 => "bluetooth",
+        5 => "bolt",
+        _ => null,
+    };
 
     private async Task<string> ReadNameAsync(int host, int length)
     {

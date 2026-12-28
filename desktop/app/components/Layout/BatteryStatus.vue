@@ -37,8 +37,7 @@
       </g>
       <polygon v-if="isCharging" class="fill-good" :points="boltPoints" />
     </svg>
-
-    <span class="tabular-nums font-medium" :class="levelClass"> {{ batteryPercent }}% </span>
+    <span class="tabular-nums text-[14px]" :class="levelClass"> {{ batteryPercent }}% </span>
   </div>
 </template>
 

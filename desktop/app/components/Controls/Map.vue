@@ -1,6 +1,6 @@
 <template>
   <div class="flex items-center justify-center @container-size">
-    <div class="control-map relative aspect-390/270">
+    <div ref="map" class="control-map relative aspect-390/270">
       <LazyMouseModel role="img" aria-label="Mouse" class="absolute inset-0 text-ink-3" />
 
       <svg
@@ -100,20 +100,47 @@
 </template>
 
 <script setup lang="ts">
-import { useTimeoutFn } from "@vueuse/core";
+import { usePreferredReducedMotion, useTimeoutFn } from "@vueuse/core";
 import { AnimatePresence, motion } from "motion-v";
 
 import type { ControlPulse } from "~/composables/useControls";
 import { useControls } from "~/composables/useControls";
 import type { Control, ControlId } from "~/utils/controlMap";
 import { DRAWING } from "~/utils/controlMap";
-import { EXIT, FAST, PULSE } from "~/utils/motion";
+import { BASE, EASE_OUT, EXIT, FAST, PULSE } from "~/utils/motion";
 
 defineProps<{ pulse: ControlPulse | null }>();
 /** The control under the pointer, on the drawing or in the list. */
 const hovered = defineModel<ControlId | null>("hovered", { required: true });
 
-const { items, openControl, selected, menuFor } = useControls();
+const { items, openControl, selected, panelOpen, menuFor } = useControls();
+
+// The mouse shrinks to make room for a control's settings. It takes its new size at once and a transform plays
+// the change, as resizing the canvas would redraw the model on every frame.
+const map = useTemplateRef("map");
+const reducedMotion = usePreferredReducedMotion();
+let before: DOMRect | undefined;
+let resizing: Animation | undefined;
+// Sync, as the page has already changed the column's width by the time this component's other watchers run.
+watch(panelOpen, () => (before = map.value?.getBoundingClientRect()), { flush: "sync" });
+watch(
+  panelOpen,
+  () => {
+    resizing?.cancel();
+    if (!map.value || !before?.width || reducedMotion.value === "reduce") return;
+    const after = map.value.getBoundingClientRect();
+    const x = before.left + before.width / 2 - (after.left + after.width / 2);
+    const y = before.top + before.height / 2 - (after.top + after.height / 2);
+    resizing = map.value.animate(
+      [
+        { transform: `translate(${x}px, ${y}px) scale(${before.width / after.width})` },
+        { transform: "none" },
+      ],
+      { duration: BASE.duration! * 1000, easing: `cubic-bezier(${EASE_OUT.join()})` },
+    );
+  },
+  { flush: "post" },
+);
 
 const pressed = ref<ControlId | null>(null);
 const active = computed(() => hovered.value ?? selected.value?.control.id ?? null);
@@ -138,7 +165,7 @@ const spotStyle = ({ spot }: Control) => ({
 
 <style lang="postcss" scoped>
 .control-map {
-  width: min(100cqw, 100cqh * 390 / 270, 35rem);
+  width: min(100cqw, 100cqh * 390 / 270, 44rem);
 }
 .control-dot {
   filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.22));

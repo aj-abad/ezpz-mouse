@@ -158,6 +158,12 @@ public sealed record RoseView(
 /// </summary>
 public interface IRoseOverlay
 {
+    /// <summary>
+    /// How many sensor counts would take the real pointer from the rose's middle to its rim on the monitor it's on,
+    /// so the ghost can move at the pointer's speed, or null where that isn't known.
+    /// </summary>
+    double? CountsToRim => null;
+
     /// <summary>Shows the rose centred where the pointer is, or redraws it in place if it's showing.</summary>
     void Show(RoseView view);
 

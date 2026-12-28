@@ -9,6 +9,7 @@ namespace EzPz.Actions;
 /// Within <see cref="CenterMm"/> of the middle nothing is highlighted, so a press can always be let go of
 /// without running anything. Leaving a highlighted option takes a little more than reaching it, at the
 /// middle and between neighbours, so a hand resting on a boundary doesn't flicker between the two.
+/// Distances in millimetres are desk travel until <see cref="CountsToRim"/> is set, which stretches them all alike.
 /// </remarks>
 public sealed class RoseTracker
 {
@@ -21,6 +22,12 @@ public sealed class RoseTracker
     /// <summary>Desk travel from the middle at which a highlighted folder opens: just short of the rim, where the ghost stops.</summary>
     public const double FolderMm = RadiusMm - 0.75;
 
+    /// <summary>
+    /// The least desk travel to the rim at the pointer's speed. At a high DPI the middle would otherwise be so small
+    /// that the hand's shake during a click would leave it.
+    /// </summary>
+    private const double MinRimTravelMm = 3;
+
     private const double CenterHysteresisMm = 0.8;
     private const double AngleHysteresis = 6 * Math.PI / 180;
 
@@ -29,6 +36,12 @@ public sealed class RoseTracker
 
     /// <summary>The sensor's resolution, which distances are converted with.</summary>
     public int Dpi { get; set; } = 1000;
+
+    /// <summary>
+    /// Sensor counts from the middle to the rim, so the ghost speeds up with the DPI as the pointer does, or null
+    /// for <see cref="RadiusMm"/> of desk travel at any DPI.
+    /// </summary>
+    public double? CountsToRim { get; set; }
 
     /// <summary>The highlighted option's index, or null in the middle.</summary>
     public int? Selected { get; private set; }
@@ -80,8 +93,11 @@ public sealed class RoseTracker
             _stale = false;
             return false;
         }
-        _xMm += dx * 25.4 / Dpi;
-        _yMm += dy * 25.4 / Dpi;
+        double mmPerCount = CountsToRim is { } counts
+            ? RadiusMm / Math.Max(counts, MinRimTravelMm / 25.4 * Dpi)
+            : 25.4 / Dpi;
+        _xMm += dx * mmPerCount;
+        _yMm += dy * mmPerCount;
         double distance = Math.Sqrt(_xMm * _xMm + _yMm * _yMm);
         if (distance > RadiusMm)
         {

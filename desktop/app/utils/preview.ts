@@ -381,8 +381,8 @@ export function previewState(): AgentState {
         canRename: true,
         maxNameLength: 24,
         channels: [
-          { index: 0, paired: true, name: "DESKTOP-AJ" },
-          { index: 1, paired: true, name: "MacBook Pro" },
+          { index: 0, paired: true, name: "DESKTOP-AJ", connection: "bluetooth" },
+          { index: 1, paired: true, name: "MacBook Pro", connection: "bolt" },
           { index: 2, paired: false, name: "" },
         ],
       },

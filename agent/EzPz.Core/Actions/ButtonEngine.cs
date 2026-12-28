@@ -86,7 +86,10 @@ public sealed class ButtonEngine : IAsyncDisposable
     /// <summary>Waveform played when a gesture direction fires or a rose option is highlighted, or null for none.</summary>
     public HapticWaveform? GestureHaptic { get; set; } = HapticWaveform.SubtleCollision;
 
-    /// <summary>How long a rose button is held before the rose shows, unless the pointer leaves the middle first.</summary>
+    /// <summary>
+    /// How long a rose button is held before the rose shows, unless the pointer leaves the middle first. Without a
+    /// quick press to tell apart, the rose shows at once.
+    /// </summary>
     public const int RoseShowDelayMs = 140;
 
     /// <summary>A rose press shorter than this that never left the middle is a click.</summary>
@@ -289,7 +292,7 @@ public sealed class ButtonEngine : IAsyncDisposable
             _pressed[cid] = binding;
             if (binding.IsRose)
             {
-                OpenRoseOn(cid, binding.Rose!);
+                OpenRoseOn(cid, binding);
             }
             else if (binding.IsGesture)
             {
@@ -443,14 +446,19 @@ public sealed class ButtonEngine : IAsyncDisposable
         GestureFired?.Invoke(cid, Name(direction));
     }
 
-    private void OpenRoseOn(ushort cid, RoseMenu menu)
+    private void OpenRoseOn(ushort cid, ButtonBinding binding)
     {
+        var menu = binding.Rose!;
         if (_rose is not null)
             CloseRose();
         _rose = new OpenRose(cid, menu, Now);
+        _roseTracker.CountsToRim = _platform.RoseOverlay?.CountsToRim;
         _roseTracker.Reset(menu.Items.Count);
         _roseTimer ??= new Timer(_ => OnRoseTimer());
-        _roseTimer.Change(RoseShowDelayMs, Timeout.Infinite);
+        if (binding.Clicks.Single.IsSet)
+            _roseTimer.Change(RoseShowDelayMs, Timeout.Infinite);
+        else
+            ShowRose(_rose);
     }
 
     private void OnRoseTimer()

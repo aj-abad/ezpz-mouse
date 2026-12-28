@@ -166,7 +166,13 @@ export interface HostsInfo {
   current: number;
   canRename: boolean;
   maxNameLength: number;
-  channels: { index: number; paired: boolean; name: string }[];
+  channels: {
+    index: number;
+    paired: boolean;
+    name: string;
+    /** Missing or null when the channel is empty or the mouse doesn't say. */
+    connection?: DeviceState["connection"] | null;
+  }[];
 }
 
 /** Mirrors `agent/EzPz.Core/Actions/ThumbWheel.cs`. */
@@ -323,6 +329,8 @@ const lastRose = shallowRef<RoseEvent | null>(null);
 const lastClick = shallowRef<ClickEvent | null>(null);
 /** The last diverted control pressed down. A new object each time, so pressing the same one again still notifies. */
 const lastPress = shallowRef<ButtonEvent | null>(null);
+/** The diverted buttons held down now, by ID. The mouse handles the others itself, so they never show up here. */
+const heldButtons = shallowRef<ReadonlySet<string>>(new Set());
 /** What the last request that failed said, until it's dismissed or a later one goes through. */
 const failure = shallowRef<{ id: number; message: string } | null>(null);
 let failures = 0;
@@ -340,6 +348,8 @@ function receive(next: AgentState) {
   agentState.value = next;
   // The editor is unavailable while the device is disconnected; release any capture it owned.
   if (!next.connected) keyHandlers?.ended();
+  // A mouse that goes away never reports the release.
+  if (!next.connected && heldButtons.value.size) heldButtons.value = new Set();
 }
 
 /**
@@ -533,6 +543,15 @@ async function captureKeys(
   }
 }
 
+function onButton(event: ButtonEvent) {
+  if (event.down) lastPress.value = { ...event };
+  if (!event.button) return;
+  const held = new Set(heldButtons.value);
+  if (event.down) held.add(event.button);
+  else held.delete(event.button);
+  heldButtons.value = held;
+}
+
 function start() {
   if (started) return;
   started = true;
@@ -549,8 +568,7 @@ function start() {
     if (payload.event === "gesture") lastGesture.value = { ...(payload.data as GestureEvent) };
     if (payload.event === "click") lastClick.value = { ...(payload.data as ClickEvent) };
     if (payload.event === "rose") lastRose.value = { ...(payload.data as RoseEvent) };
-    if (payload.event === "button" && (payload.data as ButtonEvent).down)
-      lastPress.value = { ...(payload.data as ButtonEvent) };
+    if (payload.event === "button") onButton(payload.data as ButtonEvent);
   });
   pipeConnected.value = true;
   void refresh();
@@ -568,6 +586,7 @@ export function useAgent() {
     lastClick,
     lastRose,
     lastPress,
+    heldButtons,
     failure,
     dismissFailure,
     call,

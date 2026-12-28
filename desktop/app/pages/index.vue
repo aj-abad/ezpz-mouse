@@ -2,20 +2,22 @@
   <div class="flex h-full">
     <ProfilesList class="-mb-5 -ml-5 w-60 shrink-0" />
 
-    <div class="min-w-0 grow pt-20 px-6">
-      <div class="mb-12">
-        <ProfilesBreadcrumb />
+    <!-- Starts below the nav, so the title and the first control are level with the first profile. -->
+    <div class="flex min-w-0 grow gap-6 pt-20 pl-6">
+      <div class="flex min-w-0 grow flex-col">
+        <!-- Centres the title on a row of the lists beside it. -->
+        <div class="shrink-0 pt-1">
+          <ProfilesBreadcrumb />
+        </div>
+        <ControlsMap v-model:hovered="hovered" :pulse="pulse" class="min-h-0 grow" />
+        <ControlsLastAction class="shrink-0" />
       </div>
-
-      <div class="flex grow">
-        <div class="flex min-w-0 grow flex-col px-6">
-          <ControlsMap v-model:hovered="hovered" :pulse="pulse" class="min-h-0 grow" />
-          <ControlsLastAction class="shrink-0" />
-        </div>
-        <div class="flat-fields flex w-72 shrink-0 flex-col">
-          <ControlsPanel v-if="panelOpen" :key="openControl!" class="grow" />
-          <ControlsList v-else v-model:hovered="hovered" :pulse="pulse" class="grow" />
-        </div>
+      <!-- Settings need more room than the list, which the mouse shrinks to give. -->
+      <div
+        class="flat-fields flex min-h-0 shrink-0 flex-col"
+        :class="panelOpen ? 'w-80 lg:w-96' : 'w-72'">
+        <ControlsPanel v-if="panelOpen" :key="openControl!" class="grow" />
+        <ControlsList v-else v-model:hovered="hovered" :pulse="pulse" class="grow" />
       </div>
     </div>
   </div>
@@ -33,10 +35,7 @@ definePageMeta({
 });
 
 const { lastPress } = useAgent();
-const { openControl, selected } = useControls();
-
-// The open control stays remembered when a mouse without it connects, which shows the list.
-const panelOpen = computed(() => !!selected.value || openControl.value === "pointscroll");
+const { openControl, panelOpen } = useControls();
 
 /** The control under the pointer, on the drawing or in the list. */
 const hovered = ref<ControlId | null>(null);

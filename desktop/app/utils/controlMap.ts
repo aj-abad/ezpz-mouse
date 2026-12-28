@@ -30,6 +30,9 @@ export interface Control {
 /** The viewBox of MouseDrawing, which MouseModel fills the same way. */
 export const DRAWING = { width: 390, height: 270 };
 
+/** The middle of the ring of dots on the haptic pad, as MouseModel draws it. A press ripples out from here. */
+export const HAPTIC_SPOT: Point = { x: 281, y: 158.5 };
+
 /** In list order, top to bottom, grouped as `GROUPS`. */
 export const CONTROLS: Control[] = [
   { id: "thumbwheel", group: "scrolling", spot: { x: 259, y: 71 } },
@@ -38,7 +41,7 @@ export const CONTROLS: Control[] = [
   { id: "back", group: "buttons", spot: { x: 280.5, y: 86 } },
   { id: "forward", group: "buttons", spot: { x: 256, y: 114.5 } },
   { id: "gesture", group: "buttons", spot: { x: 225.5, y: 150.5 } },
-  { id: "haptic", group: "buttons", spot: { x: 308.5, y: 141 } },
+  { id: "haptic", group: "buttons", spot: HAPTIC_SPOT },
 ];
 
 export const isDefaultThumbWheel = (wheel: ThumbWheelSettings | undefined) =>

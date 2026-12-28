@@ -8,14 +8,13 @@
       <DeviceInfo :device />
     </div>
     <span class="flex-1" />
+    <LayoutSettingsPopover :class="isMac ? 'mr-1' : 'mr-2'" />
     <WindowControls v-if="!isMac" />
   </header>
 </template>
 
 <script setup lang="ts">
 import { useAgent } from "~/composables/useAgent";
-
-import BatteryStatus from "./BatteryStatus.vue";
 const { device } = useAgent();
 const isMac = navigator.userAgent.includes("Mac");
 </script>

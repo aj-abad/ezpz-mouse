@@ -93,6 +93,9 @@ export function useControls() {
     () => items.value.find((item) => item.control.id === openControl.value) ?? null,
   );
 
+  // The open control stays remembered when a mouse without it connects, which shows the list.
+  const panelOpen = computed(() => !!selected.value || openControl.value === "pointscroll");
+
   function thumbWheelSummary() {
     const wheel = view.thumbWheel.value!;
     const extras = `${wheel.inverted ? ", inverted" : ""}${wheel.haptics ? ", haptics" : ""}`;
@@ -192,5 +195,5 @@ export function useControls() {
     return true;
   }
 
-  return { items, groups, openControl, selected, bindingFor, menuFor, reset, apply };
+  return { items, groups, openControl, selected, panelOpen, bindingFor, menuFor, reset, apply };
 }

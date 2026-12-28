@@ -91,6 +91,10 @@ provide(profileListKey, { renaming, create });
 <style scoped>
 /* Keeps the scrollbar clear of the nav the rows scroll behind. */
 .profile-list > :deep(.ui-scrollbar) {
-  @apply mt-20 mb-4;
+  @apply mt-20 mb-4 opacity-0 transition-opacity delay-500 duration-200;
+}
+/* Shown for the keyboard too, which scrolls the list without the pointer over it. */
+.profile-list:is(:hover, :has(:focus-visible)) > :deep(.ui-scrollbar) {
+  @apply opacity-100 delay-0;
 }
 </style>

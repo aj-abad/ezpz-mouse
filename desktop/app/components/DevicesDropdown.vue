@@ -20,23 +20,18 @@
       <h2 class="px-1 pt-1 text-xs font-medium text-ink-3">Connected devices</h2>
       <ul aria-label="Connected devices" class="grid grid-cols-3 gap-2">
         <li v-for="channel in hosts.channels" :key="channel.index">
-          <div
-            class="relative flex h-32 flex-col rounded-xl p-3"
-            :class="[
-              channel.index === hosts.current
-                ? 'bg-panel ring-2 ring-ink'
-                : channel.paired
-                  ? 'bg-panel hover:bg-fill'
-                  : 'ring-1 ring-line ring-dashed',
-            ]">
+          <div class="relative flex h-32 flex-col rounded-xl p-3" :class="cardClass(channel)">
             <div class="size-8">
-              <LayoutDeviceIcon
-                :index="channel.index"
-                class="size-full shrink-0 text-ink-2"
-                :class="channel.index === hosts.current ? 'text-ink' : undefined"
-                v-if="channel.paired" />
-              <IconPlus v-else class="size-full text-ink-3" />
+              <IconPlus v-if="!channel.paired" class="size-full text-ink-3" />
+              <component
+                :is="connectionIcon(channel)"
+                v-else
+                class="size-full"
+                :class="channel.index === hosts.current ? 'text-ink' : 'text-ink-2'" />
             </div>
+            <span v-if="channel.connection" class="sr-only">
+              {{ channel.connection === "bolt" ? "Logi Bolt" : "Bluetooth" }}
+            </span>
             <div class="mt-auto flex flex-col">
               <InlineRename
                 v-if="renaming && channel.index === hosts.current"
@@ -103,7 +98,15 @@ import { PopoverAnchor, PopoverRoot, PopoverTrigger } from "reka-ui";
 
 import type { HostsInfo } from "~/composables/useAgent";
 import { useAgent } from "~/composables/useAgent";
-import { IconArrowsLeftRight, IconLaptop, IconPencilSimple, IconPlus, IconX } from "~/utils/icons";
+import {
+  IconArrowsLeftRight,
+  IconBluetooth,
+  IconLaptop,
+  IconPencilSimple,
+  IconPlus,
+  IconSensors,
+  IconX,
+} from "~/utils/icons";
 import type { MenuEntry } from "~/utils/menu";
 
 type Channel = HostsInfo["channels"][number];
@@ -118,6 +121,16 @@ watch(open, (isOpen) => !isOpen && (renaming.value = false));
 
 const current = computed(() => hosts.channels.find((c) => c.index === hosts.current));
 const label = (channel: Channel) => channel.name || `channel ${channel.index + 1}`;
+
+function cardClass(channel: Channel) {
+  if (channel.index === hosts.current) return "bg-panel ring-2 ring-ink";
+  return channel.paired ? "bg-panel hover:bg-fill" : "ring-1 ring-line ring-dashed";
+}
+
+function connectionIcon(channel: Channel) {
+  if (channel.connection === "bolt") return IconSensors;
+  return channel.connection === "bluetooth" ? IconBluetooth : IconLaptop;
+}
 
 function action(channel: Channel) {
   if (channel.index === hosts.current)

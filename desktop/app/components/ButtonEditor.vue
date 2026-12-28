@@ -42,7 +42,11 @@
             @default="setClick(null)"
             @inherit="inherit" />
           <p class="text-xs leading-relaxed text-ink-3">
-            Runs on a short press that doesn't open the radial menu.
+            {{
+              hasAction(draft.click ?? ownAction)
+                ? "Runs on a short press that doesn't open the radial menu. Choose “Do nothing” to open the menu instantly."
+                : "The radial menu opens the instant you press the button."
+            }}
           </p>
         </section>
 
