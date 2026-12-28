@@ -1,7 +1,7 @@
 <template>
   <div class="flex flex-col gap-6">
     <section v-if="device.forceButton">
-      <UiSlider
+      <UISlider
         v-model="force"
         label="Press force"
         description="How hard you press the panel before it clicks."
@@ -19,9 +19,9 @@
         label="Haptic feedback"
         label-for="haptics"
         description="Taps your thumb when a gesture runs.">
-        <UiSwitch id="haptics" v-model="enabled" @update:model-value="saveLevel" />
+        <UISwitch id="haptics" v-model="enabled" @update:model-value="saveLevel" />
       </SettingRow>
-      <UiSlider
+      <UISlider
         v-model="level"
         :disabled="!enabled"
         :class="!enabled && 'opacity-40'"

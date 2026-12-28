@@ -1,5 +1,5 @@
 <template>
-  <UiContextMenu :items="menu">
+  <UIContextMenu :items="menu">
     <div
       ref="row"
       class="blur-ends-row relative flex shrink-0 items-center gap-1.5 rounded-lg p-1"
@@ -9,7 +9,7 @@
           : 'text-ink-2 hover:bg-fill hover:text-ink'
       ">
       <!-- Fills the row behind the icon and name, which have clicks of their own. -->
-      <UiTooltip :text="tooltip">
+      <UITooltip :text="tooltip">
         <button
           type="button"
           :aria-label="label"
@@ -18,7 +18,7 @@
           @click="edit"
           @dblclick="activate"
           @keydown.f2.prevent="startRenaming" />
-      </UiTooltip>
+      </UITooltip>
 
       <ProfileAvatar
         v-if="builtIn"
@@ -27,16 +27,16 @@
       <PopoverRoot v-else v-model:open="pickingIcon">
         <!-- Anchored by hand: inside the context menu and tooltip, a nested anchor would anchor those instead. -->
         <PopoverAnchor as="template" :reference="row ?? undefined" />
-        <UiTooltip text="Change icon">
+        <UITooltip text="Change icon">
           <PopoverTrigger
             :aria-label="`Change ${profile.name}'s icon`"
             class="relative shrink-0 rounded-sm hover:ring-2 hover:ring-line">
             <ProfileAvatar :profile="profile" class="size-8" />
           </PopoverTrigger>
-        </UiTooltip>
-        <UiPopoverContent :open="pickingIcon" class="w-76 p-4">
+        </UITooltip>
+        <UIPopoverContent :open="pickingIcon" class="w-76 p-4">
           <ProfilesIconPicker :profile="profile" @picked="pickingIcon = false" />
-        </UiPopoverContent>
+        </UIPopoverContent>
       </PopoverRoot>
 
       <InlineRename
@@ -53,21 +53,21 @@
         {{ profile.name }}
       </span>
       <!-- For the pointer only: the row's button selects from the keyboard, and F2 on it renames. -->
-      <UiTooltip v-else text="Double-click to rename">
+      <UITooltip v-else text="Double-click to rename">
         <span
           class="relative min-w-0 truncate rounded-sm px-1 text-sm font-medium"
           @click="edit"
           @dblclick="startRenaming">
           {{ profile.name }}
         </span>
-      </UiTooltip>
+      </UITooltip>
 
       <span
         v-if="inUse"
         class="pointer-events-none relative size-1.5 shrink-0 rounded-full bg-accent"
         aria-hidden="true" />
 
-      <UiSwitch
+      <UISwitch
         v-if="isGame"
         v-model="gameEnabled"
         :aria-label="`Run ${profile.name} in fullscreen programs`"
@@ -78,13 +78,13 @@
 
       <PopoverRoot v-model:open="assigning">
         <PopoverAnchor as="template" :reference="row ?? undefined" />
-        <UiPopoverContent :open="assigning" class="w-76 p-4">
+        <UIPopoverContent :open="assigning" class="w-76 p-4">
           <ProfilesGameExceptions v-if="isGame" />
           <ProfilesProgramPicker v-else :profile="profile" />
-        </UiPopoverContent>
+        </UIPopoverContent>
       </PopoverRoot>
     </div>
-  </UiContextMenu>
+  </UIContextMenu>
 </template>
 
 <script setup lang="ts">

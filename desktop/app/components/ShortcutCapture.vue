@@ -21,11 +21,11 @@
       <kbd
         v-for="key in modelValue"
         :key="key"
-        class="shrink-0 rounded-md bg-fill px-1.5 py-0.5 font-sans text-xs font-medium"
-        >{{ keyLabel(key) }}</kbd
-      >
+        class="shrink-0 rounded-md bg-fill px-1.5 py-0.5 font-sans text-xs font-medium">
+        {{ keyLabel(key) }}
+      </kbd>
     </span>
-    <span v-else class="text-ink-3">Click, then press the keys</span>
+    <span v-else class="text-ink-3">Click here to record</span>
   </button>
 </template>
 

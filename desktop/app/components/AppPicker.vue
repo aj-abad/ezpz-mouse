@@ -23,7 +23,7 @@
             placeholder="Search apps"
             :aria-label="`${label}: search apps`"
             class="h-10 shrink-0 border-b border-line bg-transparent px-3 text-sm outline-none! placeholder:text-ink-3" />
-          <UiScrollArea
+          <UIScrollArea
             overlay
             class="max-h-[calc(min(22rem,var(--reka-popover-content-available-height))-2.5rem)]"
             :viewport-attrs="{ tabindex: -1 }">
@@ -48,7 +48,7 @@
                 }}
               </p>
             </ListboxContent>
-          </UiScrollArea>
+          </UIScrollArea>
         </ListboxRoot>
       </PopoverContent>
     </PopoverPortal>

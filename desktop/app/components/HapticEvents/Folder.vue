@@ -1,6 +1,6 @@
 <template>
   <section :aria-label="folder?.name ?? 'No folder'" class="mb-2">
-    <UiContextMenu v-if="folder" :items="menu">
+    <UIContextMenu v-if="folder" :items="menu">
       <div class="flex h-8 items-center gap-1 rounded-lg pr-1 text-xs text-ink-2">
         <InlineRename
           v-if="renaming"
@@ -33,7 +33,7 @@
               class="grid size-7 shrink-0 place-items-center rounded-md hover:bg-fill">
               <IconDotsThree class="size-4" />
             </PopoverTrigger>
-            <UiPopoverContent :open="moreOpen" align="end" class="w-48 p-1">
+            <UIPopoverContent :open="moreOpen" align="end" class="w-48 p-1">
               <button
                 v-for="item in menu"
                 :key="item.label"
@@ -46,15 +46,15 @@
                 ">
                 <component :is="item.icon" class="size-4" />{{ item.label }}
               </button>
-            </UiPopoverContent>
+            </UIPopoverContent>
           </PopoverRoot>
         </template>
       </div>
-    </UiContextMenu>
+    </UIContextMenu>
     <h3 v-else-if="titled" class="px-2 py-2 text-xs font-semibold text-ink-2">No folder</h3>
 
     <div v-if="open || !folder" :class="folder && 'pl-3'">
-      <UiContextMenu v-for="event in events" :key="event.id" :items="eventMenu(event)">
+      <UIContextMenu v-for="event in events" :key="event.id" :items="eventMenu(event)">
         <button
           type="button"
           :aria-current="event.id === current ? 'true' : undefined"
@@ -70,7 +70,7 @@
             waveformLabel(event.waveform)
           }}</span>
         </button>
-      </UiContextMenu>
+      </UIContextMenu>
       <p v-if="folder && !events.length" class="px-2 py-1.5 text-xs text-ink-3">
         No events in this folder
       </p>

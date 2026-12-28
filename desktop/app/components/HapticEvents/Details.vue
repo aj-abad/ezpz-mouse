@@ -6,10 +6,10 @@
       <h2 class="min-w-0 flex-1 truncate text-base font-semibold" :title="event.id">
         {{ event.id }}
       </h2>
-      <UiButton variant="ghost" size="sm" @click="emit('remove')">Delete</UiButton>
+      <UIButton variant="ghost" size="sm" @click="emit('remove')">Delete</UIButton>
     </header>
 
-    <UiScrollArea class="min-h-0 flex-1" content-class="flex flex-col gap-6 px-5 py-4">
+    <UIScrollArea class="min-h-0 flex-1" content-class="flex flex-col gap-6 px-5 py-4">
       <div class="flex max-w-120 flex-col gap-4">
         <div>
           <label :for="`${uid}-id`" class="mb-1.5 block text-sm font-medium">Event ID</label>
@@ -40,11 +40,11 @@
           <p class="mb-1.5 text-sm font-medium">Haptic</p>
           <div class="flex items-center gap-2">
             <div class="min-w-0 flex-1">
-              <UiSelect v-model="waveform" label="Haptic" :options="waveforms" />
+              <UISelect v-model="waveform" label="Haptic" :options="waveforms" />
             </div>
-            <UiButton variant="secondary" :disabled="!hapticsOn" @click="play(event.waveform)">
+            <UIButton variant="secondary" :disabled="!hapticsOn" @click="play(event.waveform)">
               <IconPlay filled class="size-4" /> Test
-            </UiButton>
+            </UIButton>
           </div>
           <p v-if="!hapticsOn" class="mt-1.5 text-xs text-warn">
             Haptic feedback is off, so events won't play. Turn it on in Profiles.
@@ -53,7 +53,7 @@
 
         <div>
           <p class="mb-1.5 text-sm font-medium">Folder</p>
-          <UiSelect v-model="folder" label="Folder" :options="folderOptions" />
+          <UISelect v-model="folder" label="Folder" :options="folderOptions" />
         </div>
       </div>
 
@@ -67,9 +67,9 @@
           <CopyButton :text="command" label="Copy command" what="command" />
           <CopyButton :text="hook" label="Copy Claude Code hook" what="Claude Code hook" />
         </div>
-        <CommandPathSwitch class="mt-2 text-sm" />
+        <CommandPathButton class="mt-2 text-sm" />
       </div>
-    </UiScrollArea>
+    </UIScrollArea>
   </section>
 </template>
 

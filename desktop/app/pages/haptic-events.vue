@@ -25,7 +25,7 @@
         </div>
       </div>
       <!-- The padding lets the last event scroll clear of the channel picker over the corner. -->
-      <UiScrollArea class="min-h-0 flex-1" content-class="pb-10">
+      <UIScrollArea class="min-h-0 flex-1" content-class="pb-10">
         <HapticEventsFolder
           v-for="folder in folders"
           :key="folder.id"
@@ -54,7 +54,7 @@
           class="px-2 py-3 text-xs leading-relaxed text-ink-3">
           No haptic events yet
         </p>
-      </UiScrollArea>
+      </UIScrollArea>
     </section>
 
     <HapticEventsDetails
@@ -71,7 +71,7 @@
         Give an event a name and a haptic, and other apps can play it on your mouse by sending that
         name.
       </p>
-      <UiButton size="sm" @click="add()">New event</UiButton>
+      <UIButton size="sm" @click="add()">New event</UIButton>
     </section>
   </div>
 </template>

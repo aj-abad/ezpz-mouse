@@ -19,7 +19,7 @@
 
     <!-- Scrolls by itself, so the drawing stays in view beside whichever control is being set. -->
     <div class="flat-fields ml-auto flex min-h-0 w-72 shrink-0 flex-col">
-      <UiScrollArea
+      <UIScrollArea
         v-if="!panel"
         key="list"
         overlay
@@ -33,7 +33,7 @@
               @click="selectedId = 'pointscroll'" />
           </li>
           <li v-for="item in group.items" :key="item.control.id">
-            <UiContextMenu :items="menuFor(item)">
+            <UIContextMenu :items="menuFor(item)">
               <ControlRow
                 :label="item.label"
                 :summary="item.summary"
@@ -44,10 +44,10 @@
                 @click="selectedId = item.control.id"
                 @pointerenter="hoveredId = item.control.id"
                 @pointerleave="hoveredId = null" />
-            </UiContextMenu>
+            </UIContextMenu>
           </li>
         </ul>
-      </UiScrollArea>
+      </UIScrollArea>
       <section
         v-else
         :key="panel.id"
@@ -55,10 +55,10 @@
         class="flex min-h-0 flex-1 flex-col">
         <!-- Every control's settings share this frame: the way back, what it is, a way back to the default, and its
              settings. -->
-        <UiContextMenu :items="selected ? menuFor(selected) : []">
+        <UIContextMenu :items="selected ? menuFor(selected) : []">
           <!-- As tall as a row of the list, so opening one doesn't shift the column. -->
           <header class="flex h-10 shrink-0 items-center gap-1.5 p-1">
-            <UiTooltip text="All controls">
+            <UITooltip text="All controls">
               <button
                 type="button"
                 aria-label="All controls"
@@ -66,16 +66,16 @@
                 @click="selectedId = null">
                 <IconArrowLeft class="size-4.5" />
               </button>
-            </UiTooltip>
-            <UiTooltip :text="DESCRIPTIONS[panel.id]">
+            </UITooltip>
+            <UITooltip :text="DESCRIPTIONS[panel.id]">
               <h2 tabindex="0" class="min-w-0 truncate rounded-sm px-1 text-sm font-medium">
                 {{ panel.label }}
               </h2>
-            </UiTooltip>
+            </UITooltip>
             <template v-if="selected?.customized">
               <span class="size-1.5 shrink-0 rounded-full bg-accent" />
               <span class="sr-only">, changed</span>
-              <UiTooltip text="Reset to default">
+              <UITooltip text="Reset to default">
                 <button
                   type="button"
                   aria-label="Reset to default"
@@ -83,10 +83,10 @@
                   @click="reset(selected)">
                   <IconArrowCounterClockwise class="size-4.5" />
                 </button>
-              </UiTooltip>
+              </UITooltip>
             </template>
           </header>
-        </UiContextMenu>
+        </UIContextMenu>
         <ButtonEditor
           v-if="device && selected?.button && selected.control.id !== 'thumbwheel'"
           :button="selected.button"
@@ -99,7 +99,7 @@
           </template>
         </ButtonEditor>
         <!-- Reaches into the page's margin, which keeps the scrollbar clear of the fields. -->
-        <UiScrollArea
+        <UIScrollArea
           v-else-if="device"
           overlay
           class="-mr-3 min-h-0 flex-1"
@@ -107,7 +107,7 @@
           content-class="flex flex-col gap-5 pt-4 pr-3 pb-6 text-sm">
           <PointScroll v-if="!selected" :device />
           <ThumbWheelSettings v-else :device />
-        </UiScrollArea>
+        </UIScrollArea>
       </section>
     </div>
     <p class="absolute bottom-0 left-0 h-5 text-sm text-ink-3" aria-live="polite">

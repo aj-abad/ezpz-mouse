@@ -56,7 +56,7 @@
     </svg>
 
     <!-- What you click; the dot it sits on is drawn above. Kept out of the tab order, as the list reaches every control. -->
-    <UiContextMenu
+    <UIContextMenu
       v-for="item in items"
       :key="item.control.id"
       :items="menu?.(item.control.id) ?? []">
@@ -72,7 +72,7 @@
         @pointerup="pressed = null"
         @pointerenter="emit('hover', item.control.id)"
         @pointerleave="((pressed = null), emit('hover', null))" />
-    </UiContextMenu>
+    </UIContextMenu>
 
     <!-- Not a Reka popover: its dismissable layer would swallow the Escape that closes a control's settings.
          Hidden from screen readers, as the list already says the same. -->

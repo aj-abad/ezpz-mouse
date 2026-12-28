@@ -1,6 +1,6 @@
 <template>
   <div class="flex min-h-0 flex-1 flex-col pt-4 text-sm">
-    <UiChips
+    <UIChips
       v-model="tab"
       :options="tabs"
       :active="draft.mode"
@@ -20,7 +20,7 @@
       @default="setClick(null)"
       @inherit="inherit" />
     <!-- Reaches into the page's margin, which keeps the scrollbar clear of the fields. -->
-    <UiScrollArea
+    <UIScrollArea
       v-else
       :key="tab"
       overlay
@@ -61,7 +61,7 @@
             </button>
           </div>
           <template v-if="roseMode">
-            <UiSelect
+            <UISelect
               v-model="menuChoice"
               :options="menuOptions"
               :label="`${button.name} radial menu`" />
@@ -79,19 +79,19 @@
                 </ul>
                 <div class="mt-4 flex items-center gap-2">
                   <p class="min-w-0 flex-1 text-xs text-ink-3">{{ menuUsed }}</p>
-                  <UiButton
+                  <UIButton
                     size="sm"
                     variant="secondary"
                     class="shrink-0 rounded-full!"
                     @click="emit('openRoses', menu.id)"
-                    >Edit menu ›</UiButton
+                    >Edit menu ›</UIButton
                   >
                 </div>
               </template>
             </div>
           </template>
           <template v-else>
-            <UiSelect
+            <UISelect
               v-model="presetChoice"
               :options="presetOptions"
               :label="`${button.name} gesture preset`" />
@@ -118,12 +118,12 @@
                 </div>
                 <div class="mt-4 flex items-center gap-2">
                   <p class="min-w-0 flex-1 text-xs text-ink-3">{{ presetUsed }}</p>
-                  <UiButton
+                  <UIButton
                     size="sm"
                     variant="secondary"
                     class="shrink-0 rounded-full!"
                     @click="emit('openPresets', preset.id)"
-                    >Edit preset ›</UiButton
+                    >Edit preset ›</UIButton
                   >
                 </div>
               </template>
@@ -131,7 +131,7 @@
           </template>
         </section>
       </template>
-    </UiScrollArea>
+    </UIScrollArea>
     <!-- Always in the page, since a status that arrives with its text isn't read out. -->
     <p
       class="shrink-0 text-xs leading-relaxed"

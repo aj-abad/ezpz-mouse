@@ -1,6 +1,6 @@
 <template>
   <div class="flex flex-col gap-5">
-    <UiChips
+    <UIChips
       v-model="draft.mode"
       :options="MODE_OPTIONS"
       label="What the thumb wheel does"
@@ -10,7 +10,7 @@
       :label="draft.mode === 'scroll' ? 'Reverse scroll direction' : 'Reverse direction'"
       label-for="thumb-invert"
       description="Swaps left and right.">
-      <UiSwitch id="thumb-invert" v-model="draft.inverted" @update:model-value="save" />
+      <UISwitch id="thumb-invert" v-model="draft.inverted" @update:model-value="save" />
     </SettingRow>
 
     <SettingRow
@@ -22,7 +22,7 @@
           ? 'Taps your thumb at each notch.'
           : 'Haptics are off. Turn them on under Haptic button.'
       ">
-      <UiSwitch id="thumb-haptics" v-model="draft.haptics" @update:model-value="save" />
+      <UISwitch id="thumb-haptics" v-model="draft.haptics" @update:model-value="save" />
     </SettingRow>
 
     <div
@@ -52,7 +52,7 @@
       </div>
     </div>
 
-    <UiSlider
+    <UISlider
       v-model="draft.speed"
       :label="draft.mode === 'scroll' ? 'Scroll speed' : 'Action rate'"
       :description="

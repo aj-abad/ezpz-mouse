@@ -130,7 +130,7 @@
         Option {{ editing + 1 }}
         <span class="text-ink-3/70">· {{ POSITIONS[count]?.[editing] }}</span>
       </h4>
-      <UiSegmented
+      <UISegmented
         :model-value="current.items ? 'folder' : 'action'"
         :options="KINDS"
         :label="`Option ${editing + 1} kind`"
@@ -140,7 +140,7 @@
         class="flex h-10 items-center gap-2 rounded-lg bg-fill/60 px-3 text-[13px]">
         <IconFolder class="size-4 shrink-0 text-ink-3" />
         <span class="min-w-0 flex-1 truncate text-ink-2">{{ folderSummary(current.items) }}</span>
-        <UiButton size="sm" @click="open(editing)">Open folder ›</UiButton>
+        <UIButton size="sm" @click="open(editing)">Open folder ›</UIButton>
       </div>
       <ActionEditor
         v-else
@@ -164,7 +164,7 @@
               class="size-4.5" />
             <IconImageSquare v-else class="size-4.5 text-ink-3" />
           </PopoverTrigger>
-          <UiPopoverContent :open="iconsOpen" class="w-80 p-2">
+          <UIPopoverContent :open="iconsOpen" class="w-80 p-2">
             <div class="grid grid-cols-8 gap-1" role="group" aria-label="Icons">
               <button
                 type="button"
@@ -191,7 +191,7 @@
                 <component :is="icon" class="size-4" />
               </button>
             </div>
-          </UiPopoverContent>
+          </UIPopoverContent>
         </PopoverRoot>
         <input
           :value="current.label ?? ''"

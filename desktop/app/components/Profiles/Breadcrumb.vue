@@ -11,7 +11,7 @@
         :maxlength="40"
         @save="rename"
         @cancel="renamingId = null" />
-      <UiTooltip v-else-if="!isBuiltInProfile(profile)" text="Rename">
+      <UITooltip v-else-if="!isBuiltInProfile(profile)" text="Rename">
         <button
           type="button"
           :aria-label="`${profile.name}, rename`"
@@ -19,7 +19,7 @@
           @click="renamingId = profile.id">
           {{ profile.name }}
         </button>
-      </UiTooltip>
+      </UITooltip>
       <span v-else class="min-w-0 truncate">{{ profile.name }}</span>
     </template>
   </h1>

@@ -27,16 +27,16 @@
         profiles
         @update:model-value="(action) => emit('change', trigger, action)"
         @default="emit('change', trigger, null)" />
-      <UiScrollArea
+      <UIScrollArea
         class="h-20 rounded-lg bg-fill/50 text-xs leading-relaxed text-ink-3"
         content-class="px-3 py-2"
         aria-label="Behavior">
         <p class="mb-1 font-medium text-ink-2">{{ behavior.title }}</p>
         <p>{{ behavior.text }}</p>
-      </UiScrollArea>
+      </UIScrollArea>
     </div>
     <div v-if="isClick(trigger) && hasAction(preset.doubleClick)" class="flex flex-col gap-2">
-      <UiSlider
+      <UISlider
         v-model="wait"
         label="Click wait"
         :min="150"

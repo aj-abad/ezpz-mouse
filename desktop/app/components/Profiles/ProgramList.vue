@@ -9,7 +9,7 @@
         :placeholder="isMac ? 'adobe photoshop 2026' : 'photoshop.exe'"
         class="h-full min-w-0 flex-1 rounded-lg px-3 text-xs outline-none! placeholder:text-ink-3" />
       <div class="m-1">
-        <UiButton size="sm" type="submit" :disabled="!typed.trim()" class="h-full">Add</UiButton>
+        <UIButton size="sm" type="submit" :disabled="!typed.trim()" class="h-full">Add</UIButton>
       </div>
     </form>
     <button
@@ -20,7 +20,7 @@
       Pick from open programs
       <IconCaretRight class="size-3.5 transition-transform" :class="browsing && 'rotate-90'" />
     </button>
-    <UiScrollArea
+    <UIScrollArea
       overlay
       v-if="browsing"
       class="h-40 rounded-lg ring-1 ring-line ring-inset"
@@ -45,7 +45,7 @@
               : program.id
         }}</span>
       </button>
-    </UiScrollArea>
+    </UIScrollArea>
     <ul v-if="programs.length" class="flex flex-wrap gap-1.5" :aria-label="label">
       <li
         v-for="program in programs"

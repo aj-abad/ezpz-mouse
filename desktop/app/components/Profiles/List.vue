@@ -2,7 +2,7 @@
   <!-- Runs the full height under the title bar, scrolling beneath the workspace links at the top and
        Easy-Switch at the bottom; the padding clears them at either end. -->
   <div class="isolate">
-    <UiScrollArea
+    <UIScrollArea
       overlay
       class="h-full [&>.ui-scrollbar]:mt-20 [&>.ui-scrollbar]:mb-20"
       content-class="px-6 pt-20 pb-20"
@@ -13,7 +13,7 @@
         </div>
         <ProfilesListItem v-for="profile in custom" :key="profile.id" :profile="profile" />
 
-        <UiContextMenu :items="addMenu">
+        <UIContextMenu :items="addMenu">
           <button
             type="button"
             class="blur-ends-row flex shrink-0 items-center gap-1.5 rounded-lg p-1 text-ink-2 hover:bg-fill mt-2 bg-ink/5"
@@ -24,9 +24,9 @@
             <span class="truncate px-1 text-sm font-medium grow">New profile</span>
             <div class="size-8"></div>
           </button>
-        </UiContextMenu>
+        </UIContextMenu>
       </div>
-    </UiScrollArea>
+    </UIScrollArea>
   </div>
 </template>
 

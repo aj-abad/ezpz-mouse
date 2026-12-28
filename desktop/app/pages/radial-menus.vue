@@ -6,7 +6,7 @@
         <h2 class="text-xs font-semibold text-ink-2">Menus</h2>
         <span class="text-xxs text-ink-3">{{ cards.length }}</span>
       </div>
-      <UiScrollArea class="min-h-0 flex-1">
+      <UIScrollArea class="min-h-0 flex-1">
         <button
           v-for="card in cards"
           :key="card.menu.id"
@@ -43,7 +43,7 @@
           No radial menus yet. A radial menu shows its options around the pointer while a button is
           held.
         </p>
-      </UiScrollArea>
+      </UIScrollArea>
       <button
         type="button"
         class="mt-2 flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-dashed border-fill-strong text-xs font-medium text-ink-2 hover:bg-fill"
@@ -69,24 +69,24 @@
             {{ unfinished ? "Unfinished changes" : "Changes save automatically" }}
           </p>
         </div>
-        <UiButton
+        <UIButton
           variant="ghost"
           size="sm"
           class="px-2.5! text-xs!"
           :disabled="!!unfinished"
           @click="duplicate">
           Duplicate
-        </UiButton>
-        <UiButton variant="ghost" size="sm" class="px-2.5! text-xs!" @click="askDelete"
-          >Delete</UiButton
+        </UIButton>
+        <UIButton variant="ghost" size="sm" class="px-2.5! text-xs!" @click="askDelete"
+          >Delete</UIButton
         >
       </header>
 
       <div class="rose-workspace min-h-0 flex-1 overflow-hidden">
-        <UiScrollArea content-class="px-5 py-4">
+        <UIScrollArea content-class="px-5 py-4">
           <RoseEditor v-model="draft.items" :name="draft.name" :live-buttons="liveButtons" />
-        </UiScrollArea>
-        <UiScrollArea class="border-l border-line" content-class="flex flex-col gap-3 px-5 py-4">
+        </UIScrollArea>
+        <UIScrollArea class="border-l border-line" content-class="flex flex-col gap-3 px-5 py-4">
           <h3 class="text-xs font-medium text-ink-2">How it works</h3>
           <ul class="flex list-disc flex-col gap-1.5 pl-4 text-xs leading-relaxed text-ink-3">
             <li>
@@ -127,7 +127,7 @@
               Go to Profiles →
             </button>
           </details>
-        </UiScrollArea>
+        </UIScrollArea>
       </div>
       <footer
         class="flex h-12 shrink-0 items-center border-t border-line px-5 text-xs"
@@ -155,8 +155,8 @@
               }}.</DialogDescription
             >
             <div class="mt-5 flex justify-end gap-2">
-              <UiButton variant="secondary" size="sm" @click="confirming = false">Cancel</UiButton
-              ><UiButton size="sm" @click="deleteMenu">Delete menu</UiButton>
+              <UIButton variant="secondary" size="sm" @click="confirming = false">Cancel</UIButton
+              ><UIButton size="sm" @click="deleteMenu">Delete menu</UIButton>
             </div></DialogContent
           ></DialogPortal
         ></DialogRoot
@@ -169,7 +169,7 @@
         A radial menu puts up to eight actions around the pointer while you hold a button, and
         folders inside it hold more.
       </p>
-      <UiButton size="sm" @click="createNew">New radial menu</UiButton>
+      <UIButton size="sm" @click="createNew">New radial menu</UIButton>
     </section>
   </div>
 </template>

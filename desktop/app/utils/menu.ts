@@ -14,7 +14,7 @@ export interface MenuAction {
   select: () => void;
 }
 
-/** What `UiContextMenu` lists, top to bottom; a separator splits it into groups. */
+/** What `UIContextMenu` lists, top to bottom; a separator splits it into groups. */
 export type MenuEntry = MenuAction | "separator";
 
 /** Copies text to the clipboard, saying so only if it can't. Resolves to whether it did. */

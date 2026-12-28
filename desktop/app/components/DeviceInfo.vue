@@ -2,7 +2,7 @@
   <PopoverRoot v-model:open="open">
     <!-- Anchored by hand: inside the context menu, the trigger would anchor the menu instead of the popover. -->
     <PopoverAnchor as="template" :reference="trigger?.$el" />
-    <UiContextMenu :items="menu">
+    <UIContextMenu :items="menu">
       <PopoverTrigger
         ref="trigger"
         class="group flex h-8 items-center gap-1.5 rounded-lg px-2 transition-colors hover:bg-fill data-[state=open]:bg-fill">
@@ -10,8 +10,8 @@
         <IconCaretDown
           class="size-4 text-ink-3 transition-transform group-data-[state=open]:rotate-180" />
       </PopoverTrigger>
-    </UiContextMenu>
-    <UiPopoverContent
+    </UIContextMenu>
+    <UIPopoverContent
       :open="open"
       align="start"
       class="flex w-80 flex-col gap-5 p-5 text-base font-normal tracking-normal">
@@ -32,7 +32,7 @@
 
       <div class="flex flex-col gap-4 border-t border-line pt-4 text-sm">
         <SettingRow label="Start ezPz at sign-in" label-for="start-at-login">
-          <UiSwitch
+          <UISwitch
             id="start-at-login"
             :model-value="state?.startAtLogin ?? true"
             @update:model-value="
@@ -40,7 +40,7 @@
                 attempt('setStartAtLogin', { enabled }, 'Couldn\'t change start at sign-in')
             " />
         </SettingRow>
-        <CommandPathSwitch />
+        <CommandPathButton />
       </div>
 
       <div class="border-t border-line pt-4 text-sm" v-if="state?.optionsPlusRunning">
@@ -48,7 +48,7 @@
           Logi Options+ is running and will conflict with ezPz.
         </p>
       </div>
-    </UiPopoverContent>
+    </UIPopoverContent>
   </PopoverRoot>
 </template>
 

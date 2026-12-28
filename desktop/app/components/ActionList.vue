@@ -16,7 +16,7 @@
         @keydown.esc="clear" />
     </label>
     <!-- Reaches into the page's margin, which keeps the scrollbar clear of the rows. -->
-    <UiScrollArea
+    <UIScrollArea
       ref="scroller"
       overlay
       class="-mr-3 min-h-0 flex-1"
@@ -58,7 +58,7 @@
       <p v-if="!groups.length" class="px-3 py-6 text-center text-sm text-ink-3">
         No actions match “{{ query }}”
       </p>
-    </UiScrollArea>
+    </UIScrollArea>
   </div>
 </template>
 

@@ -11,7 +11,7 @@
         position="popper"
         :side-offset="4"
         class="z-50 min-w-(--reka-select-trigger-width) origin-(--reka-select-content-transform-origin) overflow-hidden rounded-xl bg-field p-1 shadow-lg ring-1 ring-line data-[state=closed]:animate-menu-out data-[state=open]:animate-menu-in">
-        <UiScrollArea
+        <UIScrollArea
           overlay
           select-viewport
           :viewport-attrs="{ tabindex: -1 }"
@@ -26,7 +26,7 @@
               <IconCheck class="size-4" />
             </SelectItemIndicator>
           </SelectItem>
-        </UiScrollArea>
+        </UIScrollArea>
       </SelectContent>
     </SelectPortal>
   </SelectRoot>

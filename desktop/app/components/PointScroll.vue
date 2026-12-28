@@ -1,6 +1,6 @@
 <template>
   <div class="flex flex-col gap-4">
-    <UiSlider
+    <UISlider
       v-model="dpi"
       label="DPI"
       :default-value="device.dpi.default"
@@ -9,13 +9,13 @@
       :step="device.dpi.step"
       @commit="(value) => save('setDpi', { dpi: value }, 'Couldn\'t change the DPI')" />
     <SettingRow label="SmartShift" :label-for="`${id}-smartshift`">
-      <UiSwitch
+      <UISwitch
         :id="`${id}-smartshift`"
         :model-value="settings.smartShift.ratchet"
         @update:model-value="(ratchet) => saveSmartShift({ ratchet })" />
     </SettingRow>
     <!-- Neither means anything while the wheel always spins freely. -->
-    <UiSlider
+    <UISlider
       v-model="threshold"
       :class="!settings.smartShift.ratchet && 'opacity-40'"
       :disabled="!settings.smartShift.ratchet"
@@ -24,7 +24,7 @@
       :min="1"
       :max="MAX_THRESHOLD"
       @commit="(value) => saveSmartShift({ autoDisengage: value })" />
-    <UiSlider
+    <UISlider
       v-if="device.smartShift.tunableTorque"
       v-model="torque"
       :class="!settings.smartShift.ratchet && 'opacity-40'"
@@ -39,7 +39,7 @@
       v-if="settings.scrollInverted !== null"
       label="Reverse scroll wheel"
       :label-for="`${id}-wheel`">
-      <UiSwitch
+      <UISwitch
         :id="`${id}-wheel`"
         :model-value="settings.scrollInverted"
         @update:model-value="
@@ -51,7 +51,7 @@
       v-if="device.thumbWheel && profile"
       label="Reverse thumb wheel"
       :label-for="`${id}-thumb`">
-      <UiSwitch
+      <UISwitch
         :id="`${id}-thumb`"
         :model-value="profile.thumbWheel.inverted"
         @update:model-value="reverseThumbWheel" />

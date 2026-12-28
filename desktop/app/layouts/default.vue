@@ -56,7 +56,6 @@
         </main>
       </div>
     </div>
-    <LayoutMouseStatus />
     <LayoutResizeHandles v-if="resizeHandles" />
   </div>
 </template>

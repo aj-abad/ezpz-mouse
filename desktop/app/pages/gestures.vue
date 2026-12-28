@@ -8,7 +8,7 @@
         <h2 class="text-xs font-semibold text-ink-2">Presets</h2>
         <span class="text-xxs text-ink-3">{{ cards.length }}</span>
       </div>
-      <UiScrollArea class="min-h-0 flex-1">
+      <UIScrollArea class="min-h-0 flex-1">
         <button
           v-for="card in cards"
           :key="card.preset.id"
@@ -29,7 +29,7 @@
             >
           </span>
         </button>
-      </UiScrollArea>
+      </UIScrollArea>
       <button
         type="button"
         class="mt-2 flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-dashed border-fill-strong text-xs font-medium text-ink-2 hover:bg-fill"
@@ -57,30 +57,30 @@
             {{ unfinished ? "Unfinished changes" : "Changes save automatically" }}
           </p>
         </div>
-        <UiButton
+        <UIButton
           variant="ghost"
           size="sm"
           class="px-2.5! text-xs!"
           :disabled="!!unfinished"
           @click="duplicate"
-          >Duplicate</UiButton
+          >Duplicate</UIButton
         >
-        <UiButton
+        <UIButton
           v-if="isBuiltIn"
           variant="ghost"
           size="sm"
           class="px-2.5! text-xs!"
           :disabled="!isChanged"
           @click="presets.discard(preset)"
-          >Reset</UiButton
+          >Reset</UIButton
         >
-        <UiButton v-else variant="ghost" size="sm" class="px-2.5! text-xs!" @click="askDelete"
-          >Delete</UiButton
+        <UIButton v-else variant="ghost" size="sm" class="px-2.5! text-xs!" @click="askDelete"
+          >Delete</UIButton
         >
       </header>
 
       <div class="gesture-workspace min-h-0 flex-1 overflow-hidden">
-        <UiScrollArea content-class="flex flex-col gap-3 px-5 py-4">
+        <UIScrollArea content-class="flex flex-col gap-3 px-5 py-4">
           <h3 class="text-xs font-medium text-ink-2">Clicks</h3>
           <GestureClicks :preset="draft" :selected="selected" @select="select" />
           <h3 class="text-xs font-medium text-ink-2">Mouse movement</h3>
@@ -117,11 +117,11 @@
               Go to Profiles →
             </button>
           </details>
-        </UiScrollArea>
+        </UIScrollArea>
 
-        <UiScrollArea class="border-l border-line" content-class="px-5 py-4">
+        <UIScrollArea class="border-l border-line" content-class="px-5 py-4">
           <GestureMoveEditor :preset="draft" :trigger="selected" @change="setAction" />
-        </UiScrollArea>
+        </UIScrollArea>
       </div>
       <footer
         class="flex h-12 shrink-0 items-center border-t border-line px-5 text-xs"
@@ -147,8 +147,8 @@
               }}.</DialogDescription
             >
             <div class="mt-5 flex justify-end gap-2">
-              <UiButton variant="secondary" size="sm" @click="confirming = false">Cancel</UiButton
-              ><UiButton size="sm" @click="deletePreset">Delete preset</UiButton>
+              <UIButton variant="secondary" size="sm" @click="confirming = false">Cancel</UIButton
+              ><UIButton size="sm" @click="deletePreset">Delete preset</UIButton>
             </div></DialogContent
           ></DialogPortal
         ></DialogRoot

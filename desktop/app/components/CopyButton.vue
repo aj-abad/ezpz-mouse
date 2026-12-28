@@ -1,9 +1,9 @@
 <template>
-  <UiButton variant="secondary" size="sm" @click="copy">
+  <UIButton variant="secondary" size="sm" @click="copy">
     <component :is="copied ? IconCheck : IconCopy" class="size-4" />
     {{ label }}
     <span class="sr-only" role="status">{{ copied ? "Copied" : "" }}</span>
-  </UiButton>
+  </UIButton>
 </template>
 
 <script setup lang="ts">

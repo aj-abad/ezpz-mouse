@@ -6,7 +6,7 @@
       placeholder="Search icons"
       spellcheck="false"
       class="h-8 rounded-lg bg-field px-3 text-xs ring-1 ring-line ring-inset outline-none! placeholder:text-ink-3 focus:ring-ink" />
-    <UiScrollArea class="h-40" content-class="grid grid-cols-7 gap-1 pr-2">
+    <UIScrollArea class="h-40" content-class="grid grid-cols-7 gap-1 pr-2">
       <button
         v-for="choice in shownChoices"
         :key="choice ?? ''"
@@ -25,7 +25,7 @@
       <p v-if="!shownChoices.length" class="col-span-7 py-4 text-center text-xs text-ink-3">
         No icons match “{{ query }}”
       </p>
-    </UiScrollArea>
+    </UIScrollArea>
   </div>
 </template>
 

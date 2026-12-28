@@ -71,7 +71,7 @@
         v-if="!tight || canRepeat || actionHint"
         class="flex shrink-0 items-center text-xs text-ink-3"
         :class="!tight && 'h-8'">
-        <UiCheckbox
+        <UICheckbox
           v-if="canRepeat"
           :model-value="!!modelValue?.repeat"
           :label="repeatLabel"

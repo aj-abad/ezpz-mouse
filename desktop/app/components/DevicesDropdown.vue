@@ -2,24 +2,26 @@
   <PopoverRoot v-model:open="open">
     <!-- Anchored by hand: inside the context menu, the trigger would anchor the menu instead of the popover. -->
     <PopoverAnchor as="template" :reference="trigger?.$el" />
-    <UiContextMenu :items="triggerMenu">
+    <UIContextMenu :items="triggerMenu">
       <PopoverTrigger
         ref="trigger"
         :aria-label="`Easy-Switch: channel ${hosts.current + 1}, ${current?.name || 'this computer'}`"
         :title="current?.name || undefined"
-        class="group flex h-8 max-w-full min-w-0 items-center gap-2 rounded-full pr-2.5 pl-1.5 text-sm text-ink-2 ring-1 ring-line ring-inset transition-colors duration-150 hover:bg-fill hover:text-ink data-[state=open]:bg-fill data-[state=open]:text-ink">
-        <LayoutEasySwitchIcon :index="hosts.current" class="size-4 shrink-0 text-ink" />
-        <span class="truncate font-medium">{{ current?.name || "This computer" }}</span>
+        class="group shrink-0 rounded-full flex items-center border-line border hover:bg-ink/5 aria-disabled:pointer-events-none aria-disabled:opacity-40 data-[state=open]:bg-fill data-[state=open]:text-ink">
+        <LayoutDeviceIcon :index="hosts.current" class="size-4.5 m-1.5 shrink-0 text-ink" />
+        <span class="ml-auto text-sm font-normal text-ink inline-block whitespace-nowrap">
+          Connected devices
+        </span>
         <IconCaretDown
-          class="size-3.5 shrink-0 text-ink-3 transition-transform duration-150 group-data-[state=open]:rotate-180" />
+          class="size-4.5 m-1 shrink-0 text-ink-3 transition-transform duration-100 group-data-[state=open]:rotate-180" />
       </PopoverTrigger>
-    </UiContextMenu>
+    </UIContextMenu>
 
-    <UiPopoverContent :open="open" align="start" class="flex w-104 flex-col gap-3 p-3">
-      <h2 class="px-1 pt-1 text-xs font-medium text-ink-3">Easy-Switch</h2>
-      <ul aria-label="Easy-Switch channels" class="grid grid-cols-3 gap-2">
+    <UIPopoverContent :open="open" align="start" class="flex w-104 flex-col gap-3 p-3">
+      <h2 class="px-1 pt-1 text-xs font-medium text-ink-3">Connected devices</h2>
+      <ul aria-label="Connected devices" class="grid grid-cols-3 gap-2">
         <li v-for="channel in hosts.channels" :key="channel.index">
-          <UiContextMenu :items="channelMenu(channel)">
+          <UIContextMenu :items="channelMenu(channel)">
             <div
               class="relative flex h-32 flex-col rounded-xl p-3"
               :class="[
@@ -30,7 +32,7 @@
                     : 'ring-1 ring-line ring-dashed',
               ]">
               <div class="size-8">
-                <LayoutEasySwitchIcon
+                <LayoutDeviceIcon
                   :index="channel.index"
                   class="size-full shrink-0 text-ink-2"
                   :class="channel.index === hosts.current ? 'text-ink' : undefined"
@@ -63,7 +65,7 @@
                 :aria-label="action(channel)"
                 @click="activate(channel)" />
             </div>
-          </UiContextMenu>
+          </UIContextMenu>
         </li>
       </ul>
       <section
@@ -74,7 +76,7 @@
           Keyboard shortcuts
         </h3>
         <div v-for="channel in others" :key="channel.index" class="flex items-center gap-2">
-          <LayoutEasySwitchIcon :index="channel.index" class="size-6 shrink-0 text-xs" />
+          <LayoutDeviceIcon :index="channel.index" class="size-6 shrink-0 text-xs" />
           <span class="w-24 shrink-0 truncate text-sm" :title="label(channel)">{{
             label(channel)
           }}</span>
@@ -95,7 +97,7 @@
         </div>
         <p class="text-xs text-ink-3">These shortcuts work from any app on this computer.</p>
       </section>
-    </UiPopoverContent>
+    </UIPopoverContent>
   </PopoverRoot>
 </template>
 
@@ -107,7 +109,6 @@ import { useAgent } from "~/composables/useAgent";
 import {
   IconArrowsLeftRight,
   IconCaretDown,
-  IconLaptop,
   IconPencilSimple,
   IconPlus,
   IconX,
