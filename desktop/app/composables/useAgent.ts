@@ -262,8 +262,7 @@ export interface RoseMenu {
 
 /**
  * A gesture follows `preset`, which has its clicks and moves. A rose shows the menu
- * `menu` while held, and `action` is what a quick press that never leaves the middle runs. `inherit` runs whatever
- * the base profile does with the button, and carries nothing else.
+ * `menu` while held. `inherit` runs whatever the base profile does with the button, and carries nothing else.
  */
 export interface ButtonBinding {
   button: string;

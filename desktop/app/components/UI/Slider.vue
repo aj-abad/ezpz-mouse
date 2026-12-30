@@ -1,7 +1,7 @@
 <template>
   <div class="flex flex-col gap-3">
     <div class="flex items-baseline justify-between gap-4">
-      <span :id="labelId" class="font-medium">
+      <span :id="labelId" :class="!plainLabel && 'font-medium'">
         {{ label }}
       </span>
       <span class="text-sm text-ink-2 tabular-nums">
@@ -49,6 +49,7 @@ const {
   defaultValue,
   format,
   disabled = false,
+  plainLabel = false,
 } = defineProps<{
   label: string;
   description?: string;
@@ -59,6 +60,8 @@ const {
   defaultValue?: number;
   format?: (value: number) => string;
   disabled?: boolean;
+  /** Sets the label in the weight of a list row rather than a heading. */
+  plainLabel?: boolean;
 }>();
 const value = defineModel<number>({ required: true });
 /** The value once a drag or key press ends; save here rather than on every move. */

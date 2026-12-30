@@ -920,7 +920,7 @@ public sealed class AgentService(IPlatform platform, SettingsStore store) : IAsy
                 }));
                 break;
             case "deleteRoseMenu":
-                // Buttons keep pointing at a deleted menu and run just their quick press, so putting it back with the
+                // Buttons keep pointing at a deleted menu and do their own action, so putting it back with the
                 // same ID, as undo does, brings their rose back too.
                 var dropped = args.GetProperty("id").GetString() ?? "";
                 await _queue.RunAsync(() => ChangeSettingsAsync(s => s with

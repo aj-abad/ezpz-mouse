@@ -34,7 +34,7 @@ public static class PresetLibrary
     /// Settings with each gesture and rose carried whole on a binding, and the clicks of gestures and of buttons with
     /// a double click, turned into a button that follows a preset or shows a radial menu. Ones that do the same share
     /// one. A preset takes the clicks of the first button that follows it, and buttons with others get a copy, so
-    /// every button keeps doing what it did. Returns the same instance when there's nothing to move.
+    /// every button keeps doing what it did. A radial menu button's former quick press is dropped. Returns the same instance when there's nothing to move.
     /// </summary>
     public static AgentSettings Migrated(AgentSettings settings)
     {
@@ -42,7 +42,8 @@ public static class PresetLibrary
             b.IsGesture
                 ? b.Gesture is not null || b.Action is not null || b.DoubleClick is not null || b.TripleClick is not null
                 : b.Mode == ButtonBinding.ActionMode && (b.DoubleClick is { IsSet: true } || b.TripleClick is { IsSet: true });
-        static bool Carried(ButtonBinding b) => OwnClicks(b) || (b.IsRose && b.Rose is not null && b.Menu is null);
+        static bool QuickPress(ButtonBinding b) => b.IsRose && (b.Action is not null || b.DoubleClick is not null || b.TripleClick is not null);
+        static bool Carried(ButtonBinding b) => OwnClicks(b) || QuickPress(b) || (b.IsRose && b.Rose is not null && b.Menu is null);
         static ButtonAction? Set(ButtonAction? action) => action is { IsSet: true } ? action : null;
         var all = settings.AllProfiles.SelectMany(p => p.AllBindings).ToArray();
         if (!all.Any(Carried))
@@ -99,6 +100,8 @@ public static class PresetLibrary
                 settled.Add(preset.Id);
                 return new ButtonBinding(binding.Button, ButtonBinding.GestureMode, Preset: preset.Id);
             }
+            if (QuickPress(binding))
+                binding = binding with { Action = null, DoubleClick = null, TripleClick = null };
             if (binding is { IsRose: true, Rose: { } rose, Menu: null })
             {
                 var menu = menus.FirstOrDefault(m => SameItems(m, rose));

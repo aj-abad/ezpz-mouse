@@ -19,6 +19,8 @@ export interface ControlItem {
   label: string;
   /** What it does now. */
   summary: string;
+  /** Marks a summary that names a gesture preset or a radial menu. */
+  mode?: "gesture" | "rose";
   customized: boolean;
   /** Another app has it too. */
   shared: boolean;
@@ -75,6 +77,7 @@ export function useControls() {
           button,
           label,
           summary: describe(button),
+          mode: modeOf(button),
           customized,
           shared: button.divertedElsewhere && !customized,
         },
@@ -94,7 +97,7 @@ export function useControls() {
   );
 
   // The open control stays remembered when a mouse without it connects, which shows the list.
-  const panelOpen = computed(() => !!selected.value || openControl.value === "pointscroll");
+  const panelOpen = computed(() => !!selected.value || openControl.value === "scrollwheel");
 
   function thumbWheelSummary() {
     const wheel = view.thumbWheel.value!;
@@ -104,6 +107,12 @@ export function useControls() {
     return wheel.speed === 100
       ? `Scroll sideways${extras}`
       : `Scroll sideways ${wheel.speed}%${extras}`;
+  }
+
+  function modeOf(button: ButtonState) {
+    const own = bindingFor(button.id);
+    const mode = (own?.mode === "inherit" ? inheritedBinding(button.id) : own)?.mode;
+    return mode === "gesture" || mode === "rose" ? mode : undefined;
   }
 
   function describe(button: ButtonState) {

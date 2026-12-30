@@ -172,7 +172,7 @@ export function previewState(): AgentState {
       preset: "tiling",
     },
     { button: "haptic", mode: "action", action: { type: "profile", profile: "work" } },
-    { button: "smartshift", mode: "rose", action: { type: "none" }, menu: "tools" },
+    { button: "smartshift", mode: "rose", menu: "tools" },
   ];
   const option = (id: string, more: Partial<RoseItem> = {}): RoseItem => ({
     action: step(id),

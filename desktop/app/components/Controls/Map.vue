@@ -92,7 +92,10 @@
             {{ described.label }}
             <span v-if="described.customized" class="size-1.5 shrink-0 rounded-full bg-accent" />
           </p>
-          <p class="mt-0.5 line-clamp-2 text-caption text-ink-3">{{ described.summary }}</p>
+          <p class="mt-0.5 flex items-center gap-1.5 text-caption text-ink-3">
+            <ControlsModeIcon v-if="described.mode" :mode="described.mode" />
+            <span class="line-clamp-2">{{ described.summary }}</span>
+          </p>
         </motion.div>
       </AnimatePresence>
     </div>

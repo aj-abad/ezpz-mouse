@@ -24,7 +24,7 @@ public interface IWindowShell
     void Configure(PhotinoWindow window);
 
     /// <summary>Styles the window once it exists and returns its native handle. The window's thread.</summary>
-    nint Attach(PhotinoWindow window, int width, int height, int minWidth, int minHeight);
+    nint Attach(PhotinoWindow window, int width, int height, int minWidth, int minHeight, int maxWidth);
 
     void StartDrag(nint window);
 
@@ -62,11 +62,12 @@ internal sealed class MacWindowShell : IWindowShell
         // layout. This is WebKit's usual one, which it no longer changes between versions.
         window.SetUserAgent("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) ezPz");
 
-    public nint Attach(PhotinoWindow window, int width, int height, int minWidth, int minHeight)
+    public nint Attach(PhotinoWindow window, int width, int height, int minWidth, int minHeight, int maxWidth)
     {
         nint native = MacShell.FindWebViewWindow();
         if (native != 0)
             MacShell.Style(native, width, height);
+        window.SetMaxSize(maxWidth, int.MaxValue);
         MacShell.QuitClosesWindow("Close ezPz");
         MacShell.Focus(native);
         return native;
@@ -100,13 +101,14 @@ internal sealed class WindowsWindowShell : IWindowShell
         .SetTemporaryFilesPath(Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "EzPz", "WebView2"));
 
-    public nint Attach(PhotinoWindow window, int width, int height, int minWidth, int minHeight)
+    public nint Attach(PhotinoWindow window, int width, int height, int minWidth, int minHeight, int maxWidth)
     {
         nint hwnd = window.WindowHandle;
         WindowsShell.Style(hwnd, width, height);
         // Photino takes pixels, which depend on the monitor the window opened on.
         var (minW, minH) = WindowsShell.ToPixels(hwnd, minWidth, minHeight);
         window.SetMinSize(minW, minH);
+        window.SetMaxSize(WindowsShell.ToPixels(hwnd, maxWidth, 0).Width, int.MaxValue);
         WindowsShell.Focus(hwnd);
         return hwnd;
     }

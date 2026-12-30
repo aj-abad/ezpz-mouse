@@ -52,7 +52,7 @@
       class="-mr-3 min-h-0 flex-1"
       :viewport-attrs="{ class: 'fade-ends' }"
       content-class="flex flex-col gap-5 pt-4 pr-3 pb-6 text-sm">
-      <PointScroll v-if="!selected" :device />
+      <ScrollWheelSettings v-if="!selected" :device />
       <ThumbWheelSettings v-else :device />
     </UIScrollArea>
   </section>
@@ -63,7 +63,7 @@ import { useAgent } from "~/composables/useAgent";
 import { useControls } from "~/composables/useControls";
 import { usePage } from "~/composables/usePage";
 import type { PanelId } from "~/utils/controlMap";
-import { POINT_SCROLL_LABEL } from "~/utils/controlMap";
+import { SCROLL_WHEEL_LABEL } from "~/utils/controlMap";
 import { IconArrowCounterClockwise, IconArrowLeft } from "~/utils/icons";
 
 const { device } = useAgent();
@@ -73,12 +73,12 @@ const { openControl, selected, bindingFor, menuFor, reset, apply } = useControls
 const panel = computed<{ id: PanelId; label: string }>(() =>
   selected.value
     ? { id: selected.value.control.id, label: selected.value.label }
-    : { id: "pointscroll", label: POINT_SCROLL_LABEL },
+    : { id: "scrollwheel", label: SCROLL_WHEEL_LABEL },
 );
 
 // Each says what the control is; what it does by default is said by its settings.
 const DESCRIPTIONS: Record<PanelId, string> = {
-  pointscroll: "How fast the pointer moves, and how the wheels turn.",
+  scrollwheel: "How the main wheel clicks, spins and scrolls.",
   thumbwheel: "The wheel under your thumb. It scrolls sideways, or runs an action each notch.",
   middle: "Pressing the scroll wheel straight down.",
   smartshift:

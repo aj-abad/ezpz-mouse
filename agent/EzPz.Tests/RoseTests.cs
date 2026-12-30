@@ -109,7 +109,7 @@ public class RoseTests
     {
         ButtonBinding Rose(RoseMenu? menu, ButtonAction? click = null) => new("gesture", ButtonBinding.RoseMode, click, Rose: menu);
         Assert.Null(Rose(Menu(2)).Problem(Platform));
-        Assert.Null(Rose(Menu(8), Press("KeyV")).Problem(Platform));
+        Assert.Null(Rose(Menu(8)).Problem(Platform));
         Assert.Contains("needs a radial menu", Rose(null).Problem(Platform));
         Assert.Contains("2 to 8", Rose(Menu(1)).Problem(Platform));
         Assert.Contains("2 to 8", Rose(Menu(9)).Problem(Platform));
@@ -117,9 +117,8 @@ public class RoseTests
         Assert.Contains("can't repeat", Rose(new([new(Press("KeyC") with { Repeat = true }), RoseItem.Empty])).Problem(Platform));
         Assert.Contains("at most", Rose(new([new(Press("KeyC"), new string('x', 25)), RoseItem.Empty])).Problem(Platform));
         Assert.Contains("icon", Rose(new([new(Press("KeyC"), IconPath: "M 1"), RoseItem.Empty])).Problem(Platform));
-        Assert.Contains("can't be a keyboard key",
-            Rose(Menu(2), new ButtonAction(ActionTypes.Hold, ["KeyC"])).Problem(Platform));
-        Assert.Contains("double or triple",
+        Assert.Contains("no clicks of its own", Rose(Menu(2), Press("KeyC")).Problem(Platform));
+        Assert.Contains("no clicks of its own",
             (Rose(Menu(2)) with { DoubleClick = Press("KeyC") }).Problem(Platform));
     }
 

@@ -3,10 +3,10 @@ import type { ThumbWheelSettings } from "~/composables/useAgent";
 export type ControlId =
   "middle" | "thumbwheel" | "smartshift" | "back" | "forward" | "gesture" | "haptic";
 
-/** What the column beside the drawing can open: a control, or the pointer and wheel settings. */
-export type PanelId = ControlId | "pointscroll";
+/** What the column beside the drawing can open: a control, or the scroll wheel's settings. */
+export type PanelId = ControlId | "scrollwheel";
 
-export const POINT_SCROLL_LABEL = "Point and scroll";
+export const SCROLL_WHEEL_LABEL = "Scroll wheel";
 
 export interface Point {
   x: number;

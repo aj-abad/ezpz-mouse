@@ -251,8 +251,7 @@ public sealed record ClickActions(ButtonAction Single, ButtonAction? Double, But
 /// <param name="TripleClick">What three quick clicks run, or null, as <paramref name="DoubleClick"/>.</param>
 /// <param name="Preset">For <c>gesture</c>: the ID of the <see cref="GesturePreset"/> it follows.</param>
 /// <param name="Rose">
-/// For <c>rose</c>: the options shown while it's held, once resolved. <see cref="Action"/> is then what a quick press
-/// that never leaves the middle runs, if anything.
+/// For <c>rose</c>: the options shown while it's held, once resolved.
 /// </param>
 /// <param name="Menu">For <c>rose</c>: the ID of the library's <see cref="RoseMenu"/> it shows.</param>
 public sealed record ButtonBinding(
@@ -284,7 +283,7 @@ public sealed record ButtonBinding(
     [JsonIgnore]
     public ClickActions Clicks => IsGesture && Gesture is { } gesture
         ? new(gesture.Click, gesture.DoubleClick, gesture.TripleClick)
-        : IsRose ? new(Action ?? ButtonAction.Nothing, null, null) : new(Action!, DoubleClick, TripleClick);
+        : IsRose ? new(ButtonAction.Nothing, null, null) : new(Action!, DoubleClick, TripleClick);
 
     public string? Problem(IPlatform platform)
     {
@@ -300,10 +299,9 @@ public sealed record ButtonBinding(
             GestureMode when Action is null => DoubleClick is not null || TripleClick is not null ? "A gesture's clicks are its preset's." : null,
             GestureMode => Action.Problem(platform) ?? Clicks.Problem(platform),
             RoseMode when Rose is null && Menu is null => "A radial menu binding needs a radial menu.",
-            RoseMode when DoubleClick is not null || TripleClick is not null => "A radial menu's quick press runs alone, without double or triple clicks.",
-            RoseMode when Action is { Type: ActionTypes.Hold } or { Repeat: true } =>
-                "A radial menu's quick press runs when you let go, so it can't be a keyboard key or repeat.",
-            RoseMode => Action?.Problem(platform) ?? Rose?.Problem(platform),
+            RoseMode when Action is not null || DoubleClick is not null || TripleClick is not null =>
+                "A radial menu button has no clicks of its own.",
+            RoseMode => Rose?.Problem(platform),
             InheritMode when Action is not null || Gesture is not null || Rose is not null || Menu is not null
                 || Preset is not null || DoubleClick is not null || TripleClick is not null =>
                 "A button that follows the base profile has nothing of its own.",
@@ -329,7 +327,7 @@ public sealed record ButtonBinding(
         if (IsRose && Rose is null && Menu is not null)
             return findMenu(Menu) is { } menu
                 ? this with { Rose = menu }
-                : new ButtonBinding(Button, ActionMode, Action ?? ButtonAction.Nothing);
+                : new ButtonBinding(Button, ActionMode, MouseButtons.OwnAction(Button));
         if (!IsGesture || Gesture is not null || Preset is null)
             return this;
         var preset = findPreset(Preset);

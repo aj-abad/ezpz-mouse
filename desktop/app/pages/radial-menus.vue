@@ -149,9 +149,7 @@
             ><DialogDescription class="mt-2 text-sm leading-relaxed text-ink-3"
               >{{ uses.join(" and ") }}
               {{
-                uses.length === 1
-                  ? "keeps its quick press and loses its radial menu"
-                  : "keep their quick press and lose their radial menu"
+                uses.length === 1 ? "loses its radial menu" : "lose their radial menu"
               }}.</DialogDescription
             >
             <div class="mt-5 flex justify-end gap-2">

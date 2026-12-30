@@ -45,7 +45,7 @@ const VIEW = {
 
 /**
  * How far the canvas reaches past each side of its host, as a part of the host's size. The mouse fills
- * the host from edge to edge, so its shadow falls outside, and the beam comes in from the top left.
+ * the host from edge to edge, so its shadow falls outside.
  */
 export const BLEED = { left: 0.5, top: 0.9, right: 0.42, bottom: 0.3 };
 const SPREAD = { x: 1 + BLEED.left + BLEED.right, y: 1 + BLEED.top + BLEED.bottom };
@@ -66,11 +66,14 @@ const KEY_LIGHT = {
   penumbra: 0.5,
 } as const;
 
-/** `y` is the underside of the feet. `light` is how bright the lit floor is, `shade` how dark the shadow. */
-const FLOOR = { y: -0.0006, size: 1, light: 0.2, shade: 0.5 };
+/**
+ * The canvas renders at up to `scale` times the screen's pixels, and the browser scales it down. MSAA
+ * smooths only the edges of the geometry, not the glints or the shadows. `maxRatio` limits the GPU cost.
+ */
+const SUPERSAMPLING = { scale: 2, maxRatio: 3 };
 
-/** The haze that the light shows up in, on its way to the mouse. */
-const BEAM = { strength: 0.21, steps: 24 };
+/** `y` is the underside of the feet. `shade` is how dark the shadow is. */
+const FLOOR = { y: -0.0006, size: 1, shade: 0.5 };
 
 /** Softboxes around the mouse: where they are, their size, and how bright they are. They all face it. */
 const SOFTBOXES = [
@@ -260,9 +263,9 @@ function createStudioLight() {
   return softbox;
 }
 
-/** The key light as the floor and the beam see it: one cone, without the mouse in its way. */
+/** The key light as the floor sees it: one cone, without the mouse in its way. */
 const createConeUniforms = () => {
-  const { color, angle, penumbra } = KEY_LIGHT;
+  const { angle, penumbra } = KEY_LIGHT;
   const position = new Vector3(...KEY_LIGHT.position);
   const target = new Vector3(...KEY_LIGHT.target);
   return {
@@ -270,7 +273,6 @@ const createConeUniforms = () => {
     lightAxis: { value: target.clone().sub(position).normalize() },
     lightDistance: { value: position.distanceTo(target) },
     lightCone: { value: new Vector2(Math.cos(angle), Math.cos(angle * (1 - penumbra))) },
-    lightColor: { value: new Color(color).convertLinearToSRGB() },
   };
 };
 
@@ -279,12 +281,11 @@ const CONE_SHADER = `
   uniform vec3 lightAxis;
   uniform float lightDistance;
   uniform vec2 lightCone;
-  uniform vec3 lightColor;
-  // 1 at the target. "core" is the cosine of the angle within which the light is full.
-  float coneLight(vec3 point, float core) {
+  // 1 at the target.
+  float coneLight(vec3 point) {
     vec3 ray = point - lightPosition;
     float reach = length(ray);
-    float spot = smoothstep(lightCone.x, core, dot(ray / reach, lightAxis));
+    float spot = smoothstep(lightCone.x, lightCone.y, dot(ray / reach, lightAxis));
     return spot * lightDistance * lightDistance / (reach * reach);
   }
   // Fades out before the canvas ends.
@@ -297,13 +298,12 @@ const CONE_SHADER = `
     return (fract(52.9829189 * fract(dot(pixel, vec2(0.06711056, 0.00583715)))) - 0.5) / 255.0;
   }`;
 
-/** A floor that shows only the light on it and the shadow, so the page stays its color elsewhere. */
+/** A floor that shows only the shadow on it, so the page stays its color elsewhere. */
 function createFloor() {
   const material = new MeshLambertMaterial({ transparent: true, depthWrite: false });
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, createConeUniforms(), {
       fullLight: { value: KEY_LIGHT.intensity / Math.PI },
-      floorLight: { value: FLOOR.light },
       floorShade: { value: FLOOR.shade },
     });
     shader.vertexShader = shader.vertexShader
@@ -321,22 +321,19 @@ function createFloor() {
         varying vec4 vClip;
         varying vec3 vFloor;
         uniform float fullLight;
-        uniform float floorLight;
         uniform float floorShade;
         ${CONE_SHADER}`,
       )
       .replace(
         "#include <colorspace_fragment>",
-        `float pool = coneLight(vFloor, lightCone.y);
+        `float pool = coneLight(vFloor);
         float slant = normalize(lightPosition - vFloor).y;
         float open = pool * slant * fullLight / (lightDistance * lightDistance);
         // The red of the light is 1, so it stands for all of it.
         float visible = clamp(reflectedLight.directDiffuse.r / max(open, 0.0001), 0.0, 1.0);
-        float fade = edgeFade(vClip.xy / vClip.w);
-        float light = max(floorLight * pool * visible * fade + dither(gl_FragCoord.xy), 0.0);
-        float shadow = floorShade * (1.0 - visible) * smoothstep(0.0, 0.5, pool) * fade;
-        float alpha = light + shadow;
-        gl_FragColor = vec4(lightColor * light / max(alpha, 0.0001), alpha);`,
+        float shadow = floorShade * (1.0 - visible) * smoothstep(0.0, 0.5, pool);
+        float alpha = shadow * edgeFade(vClip.xy / vClip.w) + dither(gl_FragCoord.xy);
+        gl_FragColor = vec4(vec3(0.0), max(alpha, 0.0));`,
       );
   };
   const floor = new Mesh(new PlaneGeometry(FLOOR.size, FLOOR.size), material);
@@ -344,52 +341,6 @@ function createFloor() {
   floor.position.y = FLOOR.y;
   floor.receiveShadow = true;
   return floor;
-}
-
-/** The beam of the key light, behind the mouse. */
-function createBeam() {
-  const material = new ShaderMaterial({
-    uniforms: { ...createConeUniforms(), strength: { value: BEAM.strength } },
-    defines: { STEPS: BEAM.steps, FLOOR_Y: FLOOR.y.toFixed(5) },
-    vertexShader: `
-      varying vec2 vClip;
-      varying vec3 vRay;
-      void main() {
-        vClip = position.xy;
-        vec4 far = inverse(projectionMatrix) * vec4(position.xy, 1.0, 1.0);
-        vRay = (inverse(viewMatrix) * vec4(far.xyz / far.w, 0.0)).xyz;
-        gl_Position = vec4(position.xy, 1.0, 1.0);
-      }`,
-    fragmentShader: `
-      varying vec2 vClip;
-      varying vec3 vRay;
-      uniform float strength;
-      ${CONE_SHADER}
-      void main() {
-        vec3 ray = normalize(vRay);
-        float end = 0.7;
-        if (ray.y < 0.0) end = min(end, (FLOOR_Y - cameraPosition.y) / ray.y);
-        float haze = 0.0;
-        for (int i = 0; i < STEPS; i++) {
-          // Brightest along its axis, or a beam this wide would look like fog.
-          float glare = coneLight(cameraPosition + ray * end * (float(i) + 0.5) / float(STEPS), 1.0);
-          haze += glare * glare;
-        }
-        // Relative to a path as long as the beam is wide.
-        haze *= end / float(STEPS) / 0.2;
-        // It comes in through the top, where a tall window shows the end of the canvas, so it fades slowly.
-        float fade = edgeFade(vec2(vClip.x, min(vClip.y, 0.0))) * smoothstep(0.0, 0.5, 1.0 - vClip.y);
-        float light = max(strength * haze * fade + dither(gl_FragCoord.xy), 0.0);
-        gl_FragColor = vec4(lightColor * light, light);
-      }`,
-    transparent: true,
-    premultipliedAlpha: true,
-    depthWrite: false,
-  });
-  const beam = new Mesh(new PlaneGeometry(2, 2), material);
-  beam.frustumCulled = false;
-  beam.renderOrder = -1;
-  return beam;
 }
 
 function finishMouse(mouse: Object3D) {
@@ -523,7 +474,7 @@ function createRipple(renderer: WebGLRenderer) {
         vec2 away = vUv * SIZE - CENTER;
         float distance = length(away);
         float behind = (distance - REACH * progress) / WAVELENGTH;
-        float wave = sin(behind * 6.2832) * exp(-behind * behind) * (1.0 - progress);
+        float wave = exp(-4.0 * behind * behind) * (1.0 - progress);
         vec2 shift = away / max(distance, 0.001) * wave * SHIFT * smoothstep(0.0, 6.0, distance);
         vec4 color = texture2D(picture, vUv - shift / SIZE);
         gl_FragColor = vec4(clamp(color.rgb + color.a * wave * SHINE, 0.0, color.a), color.a);
@@ -582,7 +533,7 @@ async function createMouseModel(): Promise<MouseModel> {
 
   const scene = new Scene();
   scene.environmentIntensity = 0.6;
-  scene.add(mouse, createStudioLight(), createBeam(), createFloor());
+  scene.add(mouse, createStudioLight(), createFloor());
 
   const camera = new PerspectiveCamera(VIEW.fov, DRAWING.width / DRAWING.height, 0.05, 1);
   camera.position.set(...VIEW.position);
@@ -631,7 +582,8 @@ async function createMouseModel(): Promise<MouseModel> {
   return {
     canvas: renderer.domElement,
     draw(width, height, pixelRatio) {
-      renderer.setPixelRatio(pixelRatio);
+      const { scale, maxRatio } = SUPERSAMPLING;
+      renderer.setPixelRatio(Math.max(pixelRatio, Math.min(pixelRatio * scale, maxRatio)));
       camera.setViewOffset(
         width,
         height,

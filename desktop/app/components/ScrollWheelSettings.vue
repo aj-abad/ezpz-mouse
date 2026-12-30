@@ -1,35 +1,20 @@
 <template>
   <div class="flex flex-col gap-4">
     <UISlider
-      v-model="dpi"
-      label="DPI"
-      :default-value="device.dpi.default"
-      :min="device.dpi.min"
-      :max="device.dpi.max"
-      :step="device.dpi.step"
-      @commit="(value) => save('setDpi', { dpi: value }, 'Couldn\'t change the DPI')" />
-    <SettingRow label="SmartShift" :label-for="`${id}-smartshift`">
-      <UISwitch
-        :id="`${id}-smartshift`"
-        :model-value="settings.smartShift.ratchet"
-        @update:model-value="(ratchet) => saveSmartShift({ ratchet })" />
-    </SettingRow>
-    <!-- Neither means anything while the wheel always spins freely. -->
-    <UISlider
       v-model="threshold"
-      :class="!settings.smartShift.ratchet && 'opacity-40'"
-      :disabled="!settings.smartShift.ratchet"
-      label="Threshold"
+      label="SmartShift"
       :default-value="device.smartShift.defaultAutoDisengage"
-      :min="1"
+      :min="0"
       :max="MAX_THRESHOLD"
-      @commit="(value) => saveSmartShift({ autoDisengage: value })" />
+      :format="(value) => (value ? `${value}` : 'Free spin')"
+      @commit="saveThreshold" />
+    <!-- Means nothing while the wheel always spins freely. -->
     <UISlider
       v-if="device.smartShift.tunableTorque"
       v-model="torque"
       :class="!settings.smartShift.ratchet && 'opacity-40'"
       :disabled="!settings.smartShift.ratchet"
-      label="Scroll detent"
+      label="Detent force"
       :default-value="device.smartShift.defaultTorque"
       :min="1"
       :max="100"
@@ -46,15 +31,6 @@
           (inverted) =>
             save('setScrollInverted', { inverted }, 'Couldn\'t change the scroll direction')
         " />
-    </SettingRow>
-    <SettingRow
-      v-if="device.thumbWheel && profile"
-      label="Reverse thumb wheel"
-      :label-for="`${id}-thumb`">
-      <UISwitch
-        :id="`${id}-thumb`"
-        :model-value="profile.thumbWheel.inverted"
-        @update:model-value="reverseThumbWheel" />
     </SettingRow>
   </div>
 </template>
@@ -75,7 +51,6 @@ const settings = computed(() => {
   const own = profile.value?.pointScroll;
   const { ratchet, autoDisengage, torque } = own?.smartShift ?? device.smartShift;
   return {
-    dpi: own?.dpi ?? device.dpi.current,
     smartShift: { ratchet, autoDisengage, torque },
     scrollInverted: own?.scrollInverted ?? device.scrollInverted,
   };
@@ -84,18 +59,13 @@ const settings = computed(() => {
 const save = (method: string, params: Record<string, unknown>, failure: string) =>
   attempt(method, { ...params, profile: profile.value?.id }, failure);
 
-const dpi = ref(0);
-const threshold = ref(1);
+const threshold = ref(0);
 const torque = ref(1);
-watchEffect(() => (dpi.value = settings.value.dpi));
-// The mouse's 255, for never spinning freely, sits past the slider's end.
-watchEffect(
-  () =>
-    (threshold.value = Math.min(
-      Math.max(settings.value.smartShift.autoDisengage, 1),
-      MAX_THRESHOLD,
-    )),
-);
+// 0 stands for no ratchet. The mouse's 255, for never spinning freely, sits past the slider's end.
+watchEffect(() => {
+  const { ratchet, autoDisengage } = settings.value.smartShift;
+  threshold.value = ratchet ? Math.min(Math.max(autoDisengage, 1), MAX_THRESHOLD) : 0;
+});
 watchEffect(() => (torque.value = settings.value.smartShift.torque));
 
 function saveSmartShift(change: Partial<Pick<SmartShift, "ratchet" | "autoDisengage" | "torque">>) {
@@ -106,12 +76,8 @@ function saveSmartShift(change: Partial<Pick<SmartShift, "ratchet" | "autoDiseng
   );
 }
 
-function reverseThumbWheel(inverted: boolean) {
-  const { id, thumbWheel } = profile.value!;
-  void attempt(
-    "setThumbWheel",
-    { thumbWheel: { ...thumbWheel, inverted }, profile: id },
-    "Couldn't change the thumb wheel",
-  );
+/** Free spin keeps the threshold, which the mouse's own mode switch goes back to. */
+function saveThreshold(value: number) {
+  saveSmartShift(value ? { ratchet: true, autoDisengage: value } : { ratchet: false });
 }
 </script>

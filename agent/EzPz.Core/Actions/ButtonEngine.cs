@@ -43,14 +43,12 @@ public sealed class ButtonEngine : IAsyncDisposable
     /// The rose open on a held control. <see cref="Path"/> is the folders opened on the way to the ring showing, by
     /// index, and <see cref="Level"/> that ring's options.
     /// </summary>
-    private sealed class OpenRose(ushort cid, RoseMenu menu, long pressedAt)
+    private sealed class OpenRose(ushort cid, RoseMenu menu)
     {
         public ushort Cid { get; } = cid;
-        public long PressedAt { get; } = pressedAt;
         public RoseMenu Menu { get; } = menu;
         public List<int> Path { get; } = [];
         public IReadOnlyList<RoseItem> Level { get; set; } = menu.Items;
-        public bool Visible { get; set; }
         /// <summary>Whether an option has been highlighted in this ring, so resting in its middle goes back.</summary>
         public bool LeftLevelCenter { get; set; }
         /// <summary>When resting in a folder's middle goes back to the ring before.</summary>
@@ -85,15 +83,6 @@ public sealed class ButtonEngine : IAsyncDisposable
 
     /// <summary>Waveform played when a gesture direction fires or a rose option is highlighted, or null for none.</summary>
     public HapticWaveform? GestureHaptic { get; set; } = HapticWaveform.SubtleCollision;
-
-    /// <summary>
-    /// How long a rose button is held before the rose shows, unless the pointer leaves the middle first. Without a
-    /// quick press to tell apart, the rose shows at once.
-    /// </summary>
-    public const int RoseShowDelayMs = 140;
-
-    /// <summary>A rose press shorter than this that never left the middle is a click.</summary>
-    public const int RoseClickMs = 250;
 
     /// <summary>How long a rest in a folder's middle, after leaving it, lasts before the ring before comes back.</summary>
     public const int RoseBackMs = 350;
@@ -312,7 +301,7 @@ public sealed class ButtonEngine : IAsyncDisposable
             if (binding.IsRose)
             {
                 if (_rose?.Cid == cid)
-                    ReleaseRose(binding);
+                    ReleaseRose();
                 _runner.End(cid);
                 continue;
             }
@@ -451,14 +440,11 @@ public sealed class ButtonEngine : IAsyncDisposable
         var menu = binding.Rose!;
         if (_rose is not null)
             CloseRose();
-        _rose = new OpenRose(cid, menu, Now);
+        _rose = new OpenRose(cid, menu);
         _roseTracker.CountsToRim = _platform.RoseOverlay?.CountsToRim;
         _roseTracker.Reset(menu.Items.Count);
         _roseTimer ??= new Timer(_ => OnRoseTimer());
-        if (binding.Clicks.Single.IsSet)
-            _roseTimer.Change(RoseShowDelayMs, Timeout.Infinite);
-        else
-            ShowRose(_rose);
+        ShowRose(_rose);
     }
 
     private void OnRoseTimer()
@@ -469,8 +455,6 @@ public sealed class ButtonEngine : IAsyncDisposable
             {
                 if (_rose is not { } rose)
                     return;
-                if (!rose.Visible && Now - rose.PressedAt >= RoseShowDelayMs - 5)
-                    ShowRose(rose);
                 if (rose.BackAt is { } at && rose.Path.Count > 0 && _roseTracker.Selected is null)
                 {
                     // The timer can wake a little before the clock reads the time.
@@ -513,8 +497,7 @@ public sealed class ButtonEngine : IAsyncDisposable
                 Tap(_roseTracker.Selected is { } index && rose.Level[index].IsSet ? reached : HapticWaveform.WhisperCollision);
             RoseChanged?.Invoke(rose.Cid, [.. rose.Path], _roseTracker.Selected, false);
         }
-        if (rose.Visible || _roseTracker.LeftCenter)
-            ShowRose(rose);
+        ShowRose(rose);
     }
 
     /// <summary>The hand pushed on to the rim of a folder: its options take the ring's place, starting from the middle.</summary>
@@ -548,7 +531,6 @@ public sealed class ButtonEngine : IAsyncDisposable
 
     private void ShowRose(OpenRose rose)
     {
-        rose.Visible = true;
         if (_platform.RoseOverlay is not { } overlay)
             return;
         var slots = rose.Level.Select(item => new RoseSlot(Label(item), item.IconPath, !item.IsSet, item.IsFolder)).ToArray();
@@ -558,15 +540,11 @@ public sealed class ButtonEngine : IAsyncDisposable
         overlay.Show(new RoseView(slots, _roseTracker.Selected, _roseTracker.Reach, folder));
     }
 
-    /// <summary>
-    /// The rose's button came up: runs the highlighted option, or the quick press, or nothing from the middle or a
-    /// folder.
-    /// </summary>
-    private void ReleaseRose(ButtonBinding binding)
+    /// <summary>The rose's button came up: runs the highlighted option, or nothing from the middle or a folder.</summary>
+    private void ReleaseRose()
     {
         var rose = _rose!;
         var selected = _roseTracker.Selected;
-        bool click = selected is null && !_roseTracker.LeftCenter && Now - rose.PressedAt < RoseClickMs;
         var action = selected is { } index && rose.Level[index] is { IsFolder: false } item ? item.Action : null;
         CloseRose();
         if (action is { IsSet: true })
@@ -574,8 +552,6 @@ public sealed class ButtonEngine : IAsyncDisposable
             RunOnce(action);
             RoseChanged?.Invoke(rose.Cid, [.. rose.Path], selected, true);
         }
-        else if (click && binding.Clicks.Single.IsSet)
-            Click(rose.Cid, binding);
     }
 
     private void CloseRose()
@@ -584,8 +560,7 @@ public sealed class ButtonEngine : IAsyncDisposable
             return;
         _rose = null;
         _roseTimer?.Change(Timeout.Infinite, Timeout.Infinite);
-        if (rose.Visible)
-            _platform.RoseOverlay?.Hide();
+        _platform.RoseOverlay?.Hide();
     }
 
     /// <summary>What a rose option says: its label, or a short name for its action.</summary>

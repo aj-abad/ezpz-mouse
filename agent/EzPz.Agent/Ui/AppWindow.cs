@@ -17,6 +17,8 @@ public sealed class AppWindow(AgentService service, IWindowShell shell) : IAppUi
     private const int Width = 1124;
     private const int Height = 660;
     private const int MinWidth = 900;
+    // Wider, and the page's mouse grows out of proportion to the list of controls beside it.
+    private const int MaxWidth = 1280;
     private const int MinHeight = 600;
 
     // Touched on the shell's thread only.
@@ -75,7 +77,7 @@ public sealed class AppWindow(AgentService service, IWindowShell shell) : IAppUi
 
         _window = window;
         _pageReady = false;
-        _native = shell.Attach(window, Width, Height, MinWidth, MinHeight);
+        _native = shell.Attach(window, Width, Height, MinWidth, MinHeight, MaxWidth);
         service.Published += Forward;
         Log.Write("Window opened");
     }

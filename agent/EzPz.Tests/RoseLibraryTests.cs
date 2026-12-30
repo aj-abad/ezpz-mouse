@@ -84,7 +84,7 @@ public class RoseLibraryTests
     public void AButtonShowsItsMenuFromTheLibrary()
     {
         var menu = new RoseMenu([Option("Copy"), Option("Paste")], "edit", "Editing");
-        var binding = new ButtonBinding("gesture", ButtonBinding.RoseMode, Press("KeyV"), Menu: "edit");
+        var binding = new ButtonBinding("gesture", ButtonBinding.RoseMode, Menu: "edit");
         Assert.Null(binding.Problem(Platform));
         var resolved = binding.Resolve(_ => null, id => id == "edit" ? menu : null);
         Assert.Same(menu, resolved.Rose);
@@ -92,7 +92,7 @@ public class RoseLibraryTests
 
         var gone = binding.Resolve(_ => null, _ => null);
         Assert.False(gone.IsRose);
-        Assert.Equal(["KeyV"], gone.Clicks.Single.Keys);
+        Assert.False(gone.Clicks.Single.IsSet);
     }
 
     [Fact]

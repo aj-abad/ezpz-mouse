@@ -3,22 +3,24 @@
     <ProfilesList class="relative z-1 -mb-5 -ml-5 w-60 shrink-0" />
 
     <!-- The light on the mouse falls behind the lists and the title, so they are positioned above it. -->
-    <!-- Starts below the nav, so the title and the first control are level with the first profile. -->
-    <div class="flex min-w-0 grow gap-6 pt-20 pl-6">
-      <div class="flex min-w-0 grow flex-col">
-        <!-- Centres the title on a row of the lists beside it. -->
-        <div class="relative z-1 shrink-0 pt-1">
-          <ProfilesBreadcrumb />
-        </div>
-        <ControlsMap v-model:hovered="hovered" :pulse="pulse" class="min-h-0 grow" />
-        <ControlsLastAction class="shrink-0" />
+    <!-- Starts below the nav, so the title is level with the first profile. A grid, so the list of controls can
+         share the mouse's row and sit level with its middle. -->
+    <div
+      class="grid min-w-0 grow grid-cols-[minmax(0,1fr)_auto] grid-rows-[auto_minmax(0,1fr)_auto] gap-x-6 pt-20 pl-6">
+      <!-- Centres the title on a row of the list of profiles. -->
+      <div class="relative z-1 col-start-1 pt-1">
+        <ProfilesBreadcrumb />
       </div>
-      <!-- Settings need more room than the list, which the mouse shrinks to give. -->
+      <ControlsMap v-model:hovered="hovered" :pulse="pulse" class="col-start-1 min-h-0" />
+      <ControlsLastAction class="col-start-1" />
+      <!-- Settings take the full height and more width than the list, which the mouse shrinks to give. -->
       <div
-        class="flat-fields relative flex min-h-0 shrink-0 flex-col"
-        :class="panelOpen ? 'w-80 lg:w-96' : 'w-72'">
+        class="flat-fields relative col-start-2 flex min-h-0 flex-col"
+        :class="
+          panelOpen ? 'row-span-3 row-start-1 w-96 lg:w-96' : 'row-start-2 w-80 justify-center'
+        ">
         <ControlsPanel v-if="panelOpen" :key="openControl!" class="grow" />
-        <ControlsList v-else v-model:hovered="hovered" :pulse="pulse" class="grow" />
+        <ControlsList v-else v-model:hovered="hovered" :pulse="pulse" />
       </div>
     </div>
   </div>

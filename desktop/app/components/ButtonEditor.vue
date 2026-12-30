@@ -29,27 +29,6 @@
       content-class="flex flex-col gap-5 pt-4 pr-3 pb-6">
       <slot v-if="tab === HAPTICS" name="haptics" />
       <template v-else>
-        <section v-if="roseMode" class="flex flex-col gap-3" :aria-label="`${button.name} press`">
-          <h3 class="text-xs font-medium text-ink-3">Quick press</h3>
-          <ActionEditor
-            :key="button.id"
-            v-bind="press"
-            :inherit-label="canInherit ? `Same as ${baseName}` : undefined"
-            :allow-hold="false"
-            :allow-repeat="false"
-            compact
-            @update:model-value="setClick"
-            @default="setClick(null)"
-            @inherit="inherit" />
-          <p class="text-xs leading-relaxed text-ink-3">
-            {{
-              hasAction(draft.click ?? ownAction)
-                ? "Runs on a short press that doesn't open the radial menu. Choose “Do nothing” to open the menu instantly."
-                : "The radial menu opens the instant you press the button."
-            }}
-          </p>
-        </section>
-
         <section
           class="flex flex-col gap-3"
           :aria-label="`${button.name} ${roseMode ? 'radial menu' : 'gestures'}`">
@@ -137,11 +116,8 @@
       </template>
     </UIScrollArea>
     <!-- Always in the page, since a status that arrives with its text isn't read out. -->
-    <p
-      class="shrink-0 text-xs leading-relaxed"
-      :class="unfinished ? 'text-warn' : 'text-ink-3'"
-      role="status">
-      {{ unfinished ?? downgraded }}
+    <p class="shrink-0 text-xs leading-relaxed text-warn" role="status">
+      {{ unfinished }}
     </p>
   </div>
 </template>
@@ -153,7 +129,7 @@ import { useAgent } from "~/composables/useAgent";
 import { useGesturePresets } from "~/composables/useGesturePresets";
 import { useProfileView } from "~/composables/useProfileView";
 import { describeRoseItem, useRoseMenus } from "~/composables/useRoseMenus";
-import { chordLabel, describeAction, hasAction, MOUSE_BUTTONS, NOTHING } from "~/utils/actions";
+import { describeAction, hasAction, MOUSE_BUTTONS, NOTHING } from "~/utils/actions";
 import { describeBinding } from "~/utils/bindings";
 import type { PresetTrigger } from "~/utils/gestures";
 import { canonical, CLICKS, complete, DIRECTIONS, GLYPHS, isClick } from "~/utils/gestures";
@@ -188,7 +164,7 @@ const defaultLabel = computed(() => MOUSE_BUTTONS[button.id] ?? "What it does on
 type Mode = "action" | "gesture" | "rose";
 interface Draft {
   mode: Mode;
-  /** What a press runs, or a quick press with a radial menu; null for the button's default. */
+  /** What a press runs; null for the button's default. */
   click: ButtonAction | null;
   /** The gesture preset followed, once one is chosen. */
   preset: string | null;
@@ -200,8 +176,6 @@ interface Draft {
 const EMPTY: Draft = { mode: "action", click: null, preset: null, menu: null, inherit: false };
 const draft = ref<Draft>({ ...EMPTY });
 const roseMode = computed(() => draft.value.mode === "rose");
-/** Explains when a radial menu changed a key into a shortcut, or stopped repetition. */
-const downgraded = ref("");
 
 const { state, lastGesture, lastClick } = useAgent();
 const presets = useGesturePresets();
@@ -220,7 +194,10 @@ const canInherit = computed(
 const inheritText = computed(() => {
   const base = state.value?.profiles.find((p) => p.id === state.value?.baseProfile);
   const own = base?.bindings.find((b) => b.button === button.id);
-  const does = own ? describeBinding(own) : (MOUSE_BUTTONS[button.id] ?? "what it does on its own");
+  const described = own
+    ? describeBinding(own)
+    : (MOUSE_BUTTONS[button.id] ?? "what it does on its own");
+  const does = own?.mode === "rose" ? `the ${described} radial menu` : described;
   return `Does whatever ${baseName.value} does with this button, gestures and radial menus included: ${does}.`;
 });
 
@@ -233,7 +210,6 @@ function reset() {
     menu: b?.mode === "rose" ? (b.menu ?? null) : null,
     inherit: b?.mode === "inherit",
   };
-  downgraded.value = "";
 }
 
 // Every state the agent pushes, a battery update included, brings new binding objects, so only a
@@ -243,13 +219,11 @@ watch(() => `${button.id}|${canonical(binding ?? null)}`, reset, { immediate: tr
 function setClick(action: ButtonAction | null) {
   draft.value.click = action;
   draft.value.inherit = false;
-  downgraded.value = "";
 }
 
 /** Follows the base profile from now on: everything the button had of its own goes, and Ctrl+Z brings it back. */
 function inherit() {
   draft.value = { ...EMPTY, inherit: true };
-  downgraded.value = "";
 }
 
 /** The action as one that runs when the button comes up, which can't keep keys down or repeat. */
@@ -269,12 +243,7 @@ const mode = computed({
   set: (value) => {
     if (value === draft.value.mode) return;
     const click = preset.value?.click ?? draft.value.click;
-    draft.value = {
-      ...EMPTY,
-      mode: value as Mode,
-      click: value === "rose" && click ? onRelease(click) : click,
-    };
-    downgraded.value = value === "rose" && click ? downgradeText(click) : "";
+    draft.value = { ...EMPTY, mode: value as Mode, click };
   },
 });
 
@@ -300,14 +269,6 @@ const press = computed(() => ({
   defaultAction: ownAction.value,
   profiles: true,
 }));
-
-// Said where it lands; Ctrl+Z puts the press back once it has applied.
-function downgradeText(click: ButtonAction) {
-  const why = "Since the quick press now runs when you let go";
-  if (click.type === "hold")
-    return `${why}, this became a keyboard shortcut that taps ${chordLabel(click.keys)} once.`;
-  return click.repeat ? `${why}, it no longer repeats.` : "";
-}
 
 const menuOptions = computed(() => [
   ...(draft.value.menu ? [] : [{ value: "none", label: "Choose a radial menu" }]),
@@ -395,7 +356,7 @@ const presetUsed = computed(() => {
 const next = computed<ButtonBinding | null>(() => {
   const { mode, click, preset, menu, inherit } = draft.value;
   if (inherit) return { button: button.id, mode: "inherit" };
-  if (mode === "rose") return { button: button.id, mode, action: click ?? ownAction.value, menu };
+  if (mode === "rose") return { button: button.id, mode, menu };
   if (mode === "gesture") return { button: button.id, mode, preset };
   return click && { button: button.id, mode, action: click };
 });
@@ -406,8 +367,8 @@ const unfinished = computed(() => {
   if (inherit) return undefined;
   if (mode === "gesture")
     return preset ? undefined : "Choose a gesture preset to save this button.";
-  if (click && !complete(click)) return "Choose an action to save this button.";
-  return mode === "rose" && !menu ? "Choose a radial menu to save this button." : undefined;
+  if (mode === "rose") return menu ? undefined : "Choose a radial menu to save this button.";
+  return click && !complete(click) ? "Choose an action to save this button." : undefined;
 });
 
 // Changes apply as they're made, with Ctrl+Z to put them back, once the agent would take them.
