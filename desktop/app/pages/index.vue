@@ -38,7 +38,7 @@ definePageMeta({
 });
 
 const { lastPress } = useAgent();
-const { openControl, panelOpen } = useControls();
+const { openControl, panelOpen, back } = useControls();
 
 /** The control under the pointer, on the drawing or in the list. */
 const hovered = ref<ControlId | null>(null);
@@ -48,7 +48,7 @@ watch(openControl, () => (hovered.value = null));
 // Escape closes the panel, unless it's closing a menu or popover first; those are still in the page when it arrives.
 function onKey(event: KeyboardEvent) {
   if (event.defaultPrevented || event.key !== "Escape" || !openControl.value) return;
-  if (!document.querySelector("[data-dismissable-layer]")) openControl.value = null;
+  if (!document.querySelector("[data-dismissable-layer]")) back();
 }
 onMounted(() => window.addEventListener("keydown", onKey));
 onBeforeUnmount(() => window.removeEventListener("keydown", onKey));
@@ -65,7 +65,7 @@ function onMouseButton(event: MouseEvent) {
   // Otherwise the webview takes them as history and leaves the page.
   event.preventDefault();
   if (event.type !== "mouseup") return;
-  if (event.button === MOUSE_BACK) openControl.value = null;
+  if (event.button === MOUSE_BACK) back();
   else if (!openControl.value && closed.value) openControl.value = closed.value;
 }
 onMounted(() => {

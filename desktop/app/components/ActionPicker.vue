@@ -73,7 +73,7 @@ import {
 } from "reka-ui";
 
 import type { ActionChoiceProps } from "~/composables/useActionChoices";
-import { needsKeys, useActionChoices } from "~/composables/useActionChoices";
+import { needsKeys, NO_SHORTCUTS, useActionChoices } from "~/composables/useActionChoices";
 import { IconCheck } from "~/utils/icons";
 
 /** Picks an action from a menu, where it's one setting among several. ActionList shows the same choices in place. */
@@ -113,7 +113,7 @@ watch(open, (isOpen) => {
 let recordAfterClose = false;
 
 function pick(value: string) {
-  if (value === "noShortcuts") return;
+  if (value === NO_SHORTCUTS) return;
   recordAfterClose = needsKeys(value);
   emit("update:modelValue", value, nameOf(value));
   open.value = false;

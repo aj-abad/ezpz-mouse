@@ -22,16 +22,27 @@ export interface ActionChoiceProps {
   inheritLabel?: string;
   /** Offers switching to each profile. */
   profiles?: boolean;
+  /** Choices that aren't actions, such as a gesture preset, listed after the button's own. */
+  extras?: GroupedChoice[];
 }
 
 /** Choices whose keys are recorded next. */
 export const needsKeys = (id: string) => id === "shortcut" || id === "hold";
 
+/** Stands in for an empty list of macOS Shortcuts, and can't be picked. */
+export const NO_SHORTCUTS = "noShortcuts";
+
 export interface Choice {
   id: string;
   label: string;
+  /** What it's called away from its group's heading, where the label alone wouldn't say what it does. */
+  fullLabel?: string;
   hint?: string;
   keywords?: string;
+}
+
+export interface GroupedChoice extends Choice {
+  group: string;
 }
 
 const IS_MAC = navigator.userAgent.includes("Mac");
@@ -49,21 +60,32 @@ function hintFor(action: ButtonAction) {
   return action.keys.map((key) => SHORT_KEYS[key] ?? keyLabel(key)).join(" ");
 }
 
+const OPEN_GROUP = "Open";
+
 const KEYBOARD: Choice[] = [
   {
     id: "shortcut",
     label: "Keyboard shortcut…",
-    hint: "This action",
+    hint: "On press",
     keywords: "custom keys press record combination chord once",
   },
   {
     id: "hold",
     label: "Keyboard key…",
+    hint: "While held",
     keywords: "custom act as modifier hold held keys down repeat",
   },
 ];
 
-/** The choices, grouped and narrowed by `query`. */
+/** How well a choice's name matches what's typed, lowest first; the rest match by group, keys or keywords. */
+function rank(choice: Choice, typed: string) {
+  const name = (choice.fullLabel ?? choice.label).toLowerCase();
+  if (name.startsWith(typed)) return 0;
+  if (name.includes(` ${typed}`)) return 1;
+  return name.includes(typed) ? 2 : 3;
+}
+
+/** The choices, grouped and narrowed by `query`, with the best matches and their groups first. */
 export function useActionChoices(options: () => ActionChoiceProps) {
   const { state, call } = useAgent();
   const shortcuts = ref<ShortcutInfo[] | null>(null);
@@ -79,14 +101,15 @@ export function useActionChoices(options: () => ActionChoiceProps) {
   }
 
   const choices = computed(() => {
-    const { modelValue, currentName, allowHold, defaultLabel, inheritLabel, profiles } = options();
-    const all: (Choice & { group: string })[] = defaultLabel
+    const { modelValue, currentName, allowHold, defaultLabel, inheritLabel, profiles, extras } =
+      options();
+    const all: GroupedChoice[] = defaultLabel
       ? [
           {
             id: "default",
             group: "This button",
             label: defaultLabel,
-            hint: "default",
+            hint: "Default",
             keywords: "reset own",
           },
         ]
@@ -96,11 +119,11 @@ export function useActionChoices(options: () => ActionChoiceProps) {
         id: "inherit",
         group: "This button",
         label: inheritLabel,
-        hint: "Follows it",
         keywords: "inherit base default profile same follow",
       });
+    all.push(...(extras ?? []));
     for (const choice of KEYBOARD)
-      if (allowHold || choice.id !== "hold") all.push({ ...choice, group: "Keyboard" });
+      if (allowHold || choice.id !== "hold") all.push({ ...choice, group: "Keys and shortcuts" });
     all.push(
       ...PRESETS.filter(presetAvailable).map((preset) => ({
         id: preset.id,
@@ -114,20 +137,23 @@ export function useActionChoices(options: () => ActionChoiceProps) {
       all.push(
         {
           id: "open:app",
-          group: "Open",
-          label: "Open app…",
+          group: OPEN_GROUP,
+          label: "App…",
+          fullLabel: "Open app",
           keywords: "launch program application start run",
         },
         {
           id: "open:url",
-          group: "Open",
-          label: "Open website…",
+          group: OPEN_GROUP,
+          label: "Website…",
+          fullLabel: "Open website",
           keywords: "url link web browser address page",
         },
         {
           id: "open:path",
-          group: "Open",
-          label: "Open file or folder…",
+          group: OPEN_GROUP,
+          label: "File or folder…",
+          fullLabel: "Open file or folder",
           keywords: "document directory path explorer finder",
         },
       );
@@ -138,7 +164,7 @@ export function useActionChoices(options: () => ActionChoiceProps) {
           id: `appleShortcut:${shortcut.id}`,
           group: "Shortcuts",
           label: shortcut.name,
-          hint: "Shortcut",
+          fullLabel: `Run “${shortcut.name}”`,
           keywords: "shortcuts app automation run",
         });
       if (modelValue.startsWith("appleShortcut:") && !all.some((c) => c.id === modelValue))
@@ -146,18 +172,19 @@ export function useActionChoices(options: () => ActionChoiceProps) {
           id: modelValue,
           group: "Shortcuts",
           label: currentName ?? "Shortcut",
-          hint: shortcuts.value ? "Not found" : "Shortcut",
+          fullLabel: currentName ? `Run “${currentName}”` : "Run a Shortcut",
+          hint: shortcuts.value ? "Not found" : undefined,
         });
       if (shortcuts.value && !shortcuts.value.length)
         all.push({
-          id: "noShortcuts",
+          id: NO_SHORTCUTS,
           group: "Shortcuts",
           label: "No Shortcuts yet",
           hint: "Make one in Shortcuts",
           keywords: "shortcuts",
         });
     }
-    const group = "Profiles";
+    const group = "Switch profile";
     if (profiles) {
       for (const profile of state.value?.profiles ?? []) {
         // The list leaves it out too where nothing tells which program is in front.
@@ -165,9 +192,9 @@ export function useActionChoices(options: () => ActionChoiceProps) {
         all.push({
           id: `profile:${profile.id}`,
           group,
-          label: `Switch to ${profile.name}`,
-          hint: "Profile",
-          keywords: "profile change",
+          label: profile.name,
+          fullLabel: `Switch to ${profile.name}`,
+          keywords: "to change",
         });
       }
       // A profile that's gone can't be picked again, but the action still says what it was.
@@ -176,7 +203,8 @@ export function useActionChoices(options: () => ActionChoiceProps) {
         all.push({
           id: modelValue,
           group,
-          label: name ? `Switch to ${name}` : "Switch to a deleted profile",
+          label: name ?? "Deleted profile",
+          fullLabel: name ? `Switch to ${name}` : "Switch to a deleted profile",
         });
       }
     }
@@ -186,12 +214,14 @@ export function useActionChoices(options: () => ActionChoiceProps) {
 
   const query = ref("");
   const groups = computed(() => {
-    const words = query.value.toLowerCase().split(/\s+/).filter(Boolean);
+    const typed = query.value.trim().toLowerCase();
+    const words = typed.split(/\s+/).filter(Boolean);
     const found = choices.value.filter((choice) => {
       const text =
         `${choice.label} ${choice.group} ${choice.hint ?? ""} ${choice.keywords ?? ""}`.toLowerCase();
       return words.every((word) => text.includes(word));
     });
+    if (typed) found.sort((a, b) => rank(a, typed) - rank(b, typed));
     const byGroup = new Map<string, Choice[]>();
     for (const choice of found)
       byGroup.set(choice.group, [...(byGroup.get(choice.group) ?? []), choice]);
@@ -201,7 +231,8 @@ export function useActionChoices(options: () => ActionChoiceProps) {
   const current = computed(() => {
     const { modelValue } = options();
     const choice = choices.value.find((c) => c.id === modelValue);
-    return { label: choice?.label.replace(/…$/, "") ?? "Choose an action", hint: choice?.hint };
+    const label = choice?.fullLabel ?? choice?.label.replace(/…$/, "");
+    return { label: label ?? "Choose an action", hint: choice?.hint, group: choice?.group };
   });
 
   const nameOf = (id: string) => choices.value.find((c) => c.id === id)?.label;

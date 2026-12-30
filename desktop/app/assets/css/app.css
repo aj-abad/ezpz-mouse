@@ -61,6 +61,11 @@
   --color-panel: rgb(255 255 255 / 0.06);
 }
 
+/* Windows' acrylic is flatter and lets more through than Liquid Glass, so it gets a heavier scrim. */
+:root[data-glass="windows"] {
+  --color-canvas: rgb(18 18 20 / 0.7);
+}
+
 /* The control map's dots rest as white chips on the dark page, so their idle centre needs a fixed grey. */
 .light-dots {
   --color-fill-strong: #d4d4d8;

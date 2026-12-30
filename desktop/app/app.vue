@@ -25,5 +25,7 @@ useProfileSync();
 useUndoShortcuts();
 
 // The window is see-through over the system's backdrop; app.css makes the page's surfaces see-through to match.
-if (shell) document.documentElement.dataset.glass = "";
+if (shell) {
+  document.documentElement.dataset.glass = navigator.userAgent.includes("Mac") ? "mac" : "windows";
+}
 </script>

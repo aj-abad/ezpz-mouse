@@ -1,6 +1,6 @@
 <template>
   <div class="flex flex-col gap-2.5" :class="inline && 'min-h-0 flex-1'">
-    <!-- Either puts the settings below where they belong: under the menu, or under the chosen row. -->
+    <!-- Either puts the settings below where they belong: under the menu, or in the card of what's assigned. -->
     <component
       :is="inline ? ActionList : ActionPicker"
       :model-value="choice"
@@ -10,8 +10,10 @@
       :inherit-label="inheritLabel"
       :profiles="profiles"
       :current-name="modelValue?.name ?? undefined"
+      v-bind="inline ? { kind, extras, notice } : {}"
       @update:model-value="choose"
       @record="capture?.start()">
+      <slot v-if="extra" name="extra" />
       <div
         class="flex shrink-0 items-center gap-3"
         :class="tight ? 'min-h-10 empty:hidden' : 'h-10'">
@@ -85,6 +87,7 @@
 
 <script setup lang="ts">
 import { ActionList, ActionPicker } from "#components";
+import type { GroupedChoice } from "~/composables/useActionChoices";
 import type { ButtonAction } from "~/composables/useAgent";
 import { DEFAULT_NAVIGATION_KEYS, useAgent } from "~/composables/useAgent";
 import {
@@ -112,6 +115,10 @@ const {
   inline = false,
   inheritHint = "",
   defaultAction,
+  extras,
+  extra,
+  extraKind = "",
+  notice = "",
 } = defineProps<{
   /** Null for the button's default, where `defaultLabel` is given. */
   modelValue: ButtonAction | null;
@@ -138,12 +145,22 @@ const {
   inheritHint?: string;
   /** What the default does, where `defaultLabel` is given, so settings that belong to that action can show. */
   defaultAction?: ButtonAction;
+  /** Choices that aren't actions, for an inline list; picking one emits `extra`. */
+  extras?: GroupedChoice[];
+  /** The ID of the one of `extras` in effect, shown rather than `modelValue`, with the `extra` slot under it. */
+  extra?: string;
+  /** What sort of choice `extra` is. */
+  extraKind?: string;
+  /** What's wrong with an inline list's choice, or still missing from it. */
+  notice?: string;
 }>();
 const emit = defineEmits<{
   "update:modelValue": [action: ButtonAction];
   default: [];
   inherit: [];
+  extra: [id: string];
 }>();
+defineSlots<{ extra?: () => unknown }>();
 
 const tight = computed(() => compact || inline);
 const capture = useTemplateRef("capture");
@@ -154,6 +171,7 @@ const capture = useTemplateRef("capture");
  */
 const custom = ref(false);
 const choice = computed(() => {
+  if (extra) return extra;
   if (inherits) return "inherit";
   if (!modelValue) return "default";
   if (modelValue.type === "open") return `open:${openKind(modelValue.open)}`;
@@ -173,6 +191,15 @@ const choice = computed(() => {
   return "none";
 });
 
+/** When or why what's assigned runs, over its name. */
+const kind = computed(() => {
+  if (extra) return extraKind;
+  if (inherits) return "Follows another profile";
+  if (!modelValue) return "Default";
+  if (modelValue.type === "none") return "Turned off";
+  return modelValue.type === "hold" ? "While held" : "On press";
+});
+
 /** Set as "open an app" is chosen, so its list opens straight away; editing an existing one doesn't. */
 const justChose = ref(false);
 const target = useTemplateRef("target");
@@ -182,6 +209,7 @@ function choose(id: string, name?: string) {
   justChose.value = id.startsWith("open:");
   if (id === "default") return emit("default");
   if (id === "inherit") return emit("inherit");
+  if (extras?.some((e) => e.id === id)) return emit("extra", id);
   if (id.startsWith("open:")) {
     const kind = id.slice(5);
     if (modelValue?.type === "open" && openKind(modelValue.open) === kind) return;
@@ -260,7 +288,7 @@ const { state, attempt } = useAgent();
  */
 const navKeys = computed(() => state.value?.navigationKeys ?? null);
 const navButton = computed(() => {
-  if (inherits || !navKeys.value) return null;
+  if (inherits || extra || !navKeys.value) return null;
   const action = modelValue ?? defaultAction;
   return action?.type === "click" && (action.mouse === "back" || action.mouse === "forward")
     ? action.mouse

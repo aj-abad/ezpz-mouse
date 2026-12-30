@@ -18,34 +18,20 @@
       :key="direction"
       :d="arm(direction)"
       fill="none"
-      :class="highlight && highlight !== direction ? 'stroke-fill-strong' : 'stroke-accent'"
+      class="stroke-accent"
       stroke-width="2.5"
       vector-effect="non-scaling-stroke"
       stroke-linecap="round" />
-    <circle
-      v-if="highlight"
-      :cx="end(highlight).x"
-      :cy="end(highlight).y"
-      :r="dot * 1.4"
-      class="fill-accent" />
     <circle cx="28" cy="28" :r="dot" class="fill-ink-3" />
   </svg>
 </template>
 
 <script setup lang="ts">
 import type { Direction, GesturePreset } from "~/composables/useAgent";
-import { countsText, DIRECTION_LABELS, DIRECTIONS } from "~/utils/gestures";
+import { countsText, DIRECTIONS } from "~/utils/gestures";
 
-/** The directions of a preset that do something, drawn from the centre, with one picked out. */
-const {
-  preset,
-  size = 56,
-  highlight = null,
-} = defineProps<{
-  preset: GesturePreset;
-  size?: number;
-  highlight?: Direction | null;
-}>();
+/** The directions of a preset that do something, drawn from the centre. */
+const { preset, size = 56 } = defineProps<{ preset: GesturePreset; size?: number }>();
 
 const VECTORS: Record<Direction, [number, number]> = {
   up: [0, -1],
@@ -60,9 +46,5 @@ const arm = (d: Direction) => `M28 28L${end(d).x} ${end(d).y}`;
 // The centre dot stays about the same on screen at any size, as the lines do.
 const dot = computed(() => Math.min(2.5, (4 * 56) / size));
 
-const label = computed(() =>
-  highlight
-    ? `${preset.name}, showing ${DIRECTION_LABELS[highlight]}`
-    : `${preset.name}: ${countsText(preset)}`,
-);
+const label = computed(() => `${preset.name}: ${countsText(preset)}`);
 </script>

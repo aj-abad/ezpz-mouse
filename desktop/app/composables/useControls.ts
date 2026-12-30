@@ -38,7 +38,13 @@ const LABELS: Partial<Record<ControlId, string>> = BUTTON_LABELS;
 export function useControls() {
   const { state, device, attempt } = useAgent();
   const view = useProfileView();
-  const { openControl } = usePage();
+  const { openControl, hapticsOpen } = usePage();
+
+  /** Goes up one level: from the haptic settings to their button, or from a control to the list. */
+  function back() {
+    if (openControl.value === "haptic" && hapticsOpen.value) hapticsOpen.value = false;
+    else openControl.value = null;
+  }
 
   const bindingFor = (button: string) => view.bindings.value.find((b) => b.button === button);
 
@@ -204,5 +210,17 @@ export function useControls() {
     return true;
   }
 
-  return { items, groups, openControl, selected, panelOpen, bindingFor, menuFor, reset, apply };
+  return {
+    items,
+    groups,
+    openControl,
+    hapticsOpen,
+    selected,
+    panelOpen,
+    back,
+    bindingFor,
+    menuFor,
+    reset,
+    apply,
+  };
 }

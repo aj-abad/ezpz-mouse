@@ -5,21 +5,21 @@
     <UIContextMenu :items="selected ? menuFor(selected) : []">
       <!-- As tall as a row of the list, so opening one doesn't shift the column. -->
       <header class="flex h-10 shrink-0 items-center gap-1.5 p-1">
-        <UITooltip text="All controls">
+        <UITooltip :text="backLabel">
           <button
             type="button"
-            aria-label="All controls"
+            :aria-label="backLabel"
             class="grid size-8 shrink-0 place-items-center rounded-sm bg-canvas text-ink-2 hover:bg-fill hover:text-ink"
-            @click="openControl = null">
+            @click="back">
             <IconArrowLeft class="size-4.5" />
           </button>
         </UITooltip>
-        <UITooltip :text="DESCRIPTIONS[panel.id]">
+        <UITooltip :text="showHaptics ? hapticsHint : DESCRIPTIONS[panel.id]">
           <h2 tabindex="0" class="min-w-0 truncate rounded-sm px-1 text-sm font-medium">
-            {{ panel.label }}
+            {{ showHaptics ? hapticsLabel : panel.label }}
           </h2>
         </UITooltip>
-        <template v-if="selected?.customized">
+        <template v-if="selected?.customized && !showHaptics">
           <span class="size-1.5 shrink-0 rounded-full bg-accent" />
           <span class="sr-only">, changed</span>
           <UITooltip text="Reset to default">
@@ -35,16 +35,12 @@
       </header>
     </UIContextMenu>
     <ButtonEditor
-      v-if="device && selected?.button && selected.control.id !== 'thumbwheel'"
+      v-if="device && selected?.button && selected.control.id !== 'thumbwheel' && !showHaptics"
       :button="selected.button"
       :binding="bindingFor(selected.button.id)"
       :apply="(binding) => apply(binding, selected!)"
       @open-presets="(id) => goTo('gestures', id)"
-      @open-roses="(id) => goTo('roses', id)">
-      <template v-if="selected.control.id === 'haptic'" #haptics>
-        <HapticSettings :device />
-      </template>
-    </ButtonEditor>
+      @open-roses="(id) => goTo('roses', id)" />
     <!-- Reaches into the page's margin, which keeps the scrollbar clear of the fields. -->
     <UIScrollArea
       v-else-if="device"
@@ -53,8 +49,17 @@
       :viewport-attrs="{ class: 'fade-ends' }"
       content-class="flex flex-col gap-5 pt-4 pr-3 pb-6 text-sm">
       <ScrollWheelSettings v-if="!selected" :device />
+      <HapticSettings v-else-if="showHaptics" :device />
       <ThumbWheelSettings v-else :device />
     </UIScrollArea>
+    <button
+      v-if="device && selected?.control.id === 'haptic' && !showHaptics"
+      type="button"
+      class="mt-2 flex h-11 shrink-0 items-center gap-3 rounded-lg bg-fill px-3 text-left text-sm hover:bg-fill-strong"
+      @click="hapticsOpen = true">
+      <span class="min-w-0 flex-1 truncate">{{ hapticsLabel }}</span>
+      <IconCaretRight class="size-4 shrink-0 text-ink-3" />
+    </button>
   </section>
 </template>
 
@@ -64,11 +69,20 @@ import { useControls } from "~/composables/useControls";
 import { usePage } from "~/composables/usePage";
 import type { PanelId } from "~/utils/controlMap";
 import { SCROLL_WHEEL_LABEL } from "~/utils/controlMap";
-import { IconArrowCounterClockwise, IconArrowLeft } from "~/utils/icons";
+import { IconArrowCounterClockwise, IconArrowLeft, IconCaretRight } from "~/utils/icons";
 
 const { device } = useAgent();
 const { goTo } = usePage();
-const { openControl, selected, bindingFor, menuFor, reset, apply } = useControls();
+const { hapticsOpen, selected, back, bindingFor, menuFor, reset, apply } = useControls();
+
+// Each control opens on what it does.
+hapticsOpen.value = false;
+const showHaptics = computed(() => hapticsOpen.value && selected.value?.control.id === "haptic");
+const hapticsLabel = computed(() =>
+  device.value?.forceButton ? "Press force and haptics" : "Haptics",
+);
+const hapticsHint = "How the panel feels under your thumb, in every profile.";
+const backLabel = computed(() => (showHaptics.value ? "Haptic button" : "All controls"));
 
 const panel = computed<{ id: PanelId; label: string }>(() =>
   selected.value
